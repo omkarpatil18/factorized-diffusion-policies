@@ -1,0 +1,113 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="n_dof_robot">
+
+  <xacro:property name="joint_gap" value="0.005" />
+
+  <material name="teal">
+    <color rgba="0.0 0.5 0.5 1.0"/>
+  </material>  
+  
+  <!-- Include common functions -->
+  <xacro:include filename="$(cwd)/common.xacro"/>
+
+  <xacro:property name="base_height" value="0.1" />
+  <xacro:property name="base_radius" value="0.5" />
+  <xacro:property name="r" value="0.1" />
+
+  <xacro:property name="l1x" value="0.0" />
+  <xacro:property name="l1y" value="${2*r}" />
+  <xacro:property name="l1z" value="0.3" />
+
+  <xacro:property name="l2x" value="0.0" />
+  <xacro:property name="l2y" value="0.01" />
+  <xacro:property name="l2z" value="0.3" />
+
+  <xacro:property name="l3x" value="0.2" />
+  <xacro:property name="l3y" value="${2*r}" />
+  <xacro:property name="l3z" value="0.2" />
+
+  <xacro:property name="l4x" value="0.2" />
+  <xacro:property name="l4y" value="0.01" />
+  <xacro:property name="l4z" value="0.2" />
+
+  <xacro:property name="l5x" value="0.0" />
+  <xacro:property name="l5y" value="${2*r}" />
+  <xacro:property name="l5z" value="0.5" />
+
+  <xacro:property name="l6x" value="0.1" />
+  <xacro:property name="l6y" value="0.01" />
+  <xacro:property name="l6z" value="0.2" />
+
+  <!-- Attach Arm to Ground -->
+  <link name="world"></link>
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="link_m03"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Define the base link -->
+  <link name="link_m03">
+    <visual>
+      <geometry>
+        <cylinder length="${base_height}" radius="${base_radius}"/>
+      </geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder length="${base_height}" radius="${base_radius}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <xacro:revolute_joint prefix="m03" suffix="m11" el="1.0" vl="0.57" fr="0.13" dm="0" ll="-1.57" ul="1.57">
+    <origin xyz="0 0 0.075" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </xacro:revolute_joint>
+
+  <xacro:member m_num="1" pattern="zxy" lx="${l1x}" ly="${l1y}" lz="${l1z}" mx="${l1x/10}" my="${l1y/10}" mz="${l1z/10}" r="${r}" flip_joint="False"/>
+
+  <xacro:revolute_joint prefix="m13" suffix="m21" el="1.0" vl="0.57" fr="0.13" dm="0" ll="-1.57" ul="1.57">
+    <origin xyz="0 ${l1y-r+joint_gap} 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </xacro:revolute_joint>
+
+  <xacro:member m_num="2" pattern="yxz" lx="${l2x}" ly="${l2y}" lz="${l2z}" mx="${l2x/10}" my="${l2y/10}" mz="${l2z/10}" r="${r}" flip_joint="False"/>
+
+  <xacro:revolute_joint prefix="m23" suffix="m31" el="1.0" vl="0.57" fr="0.13" dm="0" ll="-1.57" ul="1.57">
+    <origin xyz="0 0 ${l2z-r+joint_gap}" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </xacro:revolute_joint>
+
+  <xacro:member m_num="3" pattern="zxy" lx="${l3x}" ly="${l3y}" lz="${l3z}" mx="${l3x/10}" my="${l3y/10}" mz="${l3z/10}" r="${r}" flip_joint="True"/>
+
+  <xacro:revolute_joint prefix="m33" suffix="m41" el="1.0" vl="0.57" fr="0.13" dm="0" ll="-1.57" ul="1.57">
+    <origin xyz="0 ${l3y-r+joint_gap} 0" rpy="0 ${-pi/2} 0" />
+    <axis xyz="0 1 0" />
+  </xacro:revolute_joint>
+
+  <xacro:member m_num="4" pattern="yxz" lx="${l4x}" ly="${l4y}" lz="${l4z}" mx="${l4x/10}" my="${l4y/10}" mz="${l4z/10}" r="${r}" flip_joint="False"/>
+
+  <xacro:revolute_joint prefix="m43" suffix="m51" el="1.0" vl="0.57" fr="0.13" dm="0" ll="-1.57" ul="1.57">
+    <origin xyz="0 0 ${l4z-r+joint_gap}" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </xacro:revolute_joint>
+
+  <xacro:member m_num="5" pattern="zxy" lx="${l5x}" ly="${l5y}" lz="${l5z}" mx="${l5x/10}" my="${l5y/10}" mz="${l5z/10}" r="${r}" flip_joint="True"/>
+
+  <xacro:revolute_joint prefix="m53" suffix="m61" el="1.0" vl="0.57" fr="0.13" dm="0" ll="-1.57" ul="1.57">
+    <origin xyz="0 ${l5y-r+joint_gap} 0" rpy="0 ${-pi/2} 0" />
+    <axis xyz="0 1 0" />
+  </xacro:revolute_joint>
+
+  <xacro:member m_num="6" pattern="yxz" lx="${l6x}" ly="${l6y}" lz="${l6z}" mx="${l6x/10}" my="${l6y/10}" mz="${l6z/10}" r="${r}" flip_joint="True"/>
+
+  <xacro:revolute_joint prefix="m63" suffix="m71" el="1.0" vl="0.57" fr="0.13" dm="0" ll="-1.57" ul="1.57">
+    <origin xyz="0 0 ${l6z-r+joint_gap}" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </xacro:revolute_joint>
+  
+  <xacro:gripper m_num="7" h="0.1" r="${r}" mc="0.01" mb="0.1" mf="0.001" s="1.0"/>
+
+</robot>
