@@ -1,7 +1,8 @@
 import sys
 import os
 
-sys.path.append("/home/local/ASUAD/opatil3/src/compositional_dance")
+HOME = "/home/local/ASUAD/opatil3/"
+sys.path.append(os.path.join(HOME, "src/compositional_dance"))
 
 import torch
 import yaml
@@ -16,9 +17,9 @@ from common.rotation_torch import rot6d_to_rotmat, quat_to_rotmat
 from common.utils import get_ik
 
 DEVICE = "cuda"
-DATA_DIR = "/home/local/ASUAD/opatil3/datasets/compositional_dance"
-SAVE_DIR = "/home/local/ASUAD/opatil3/checkpoints"
-URDF_PATH = "dataset_generation/urdf/franka_panda/panda_sample.urdf"
+DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
+SAVE_DIR = os.path.join(HOME, "checkpoints")
+URDF_PATH = "dataset_generation/neural_planner/urdf/franka_panda/panda_sample.urdf"
 MAX_ROLLOUT_STEPS = 100
 
 
@@ -30,14 +31,18 @@ class GenerateDemosFromPolicy:
         self.urdf_handle = URDF.load(URDF_PATH)
         self.js_ret = JointStateRetriever(self.urdf_handle, cost_th=0.5)
 
-        with open("config/robot_point_sampler.yaml") as file:
+        with open(
+            "dataset_generation/neural_planner/config/robot_point_sampler.yaml"
+        ) as file:
             self.robot_point_sampler = RealRobotPointSampler(
                 urdf_path=URDF_PATH,
                 config=yaml.safe_load(file)["neural_planning"],
                 device=DEVICE,
             )
 
-        with open("config/transformer_policy.yaml") as file:
+        with open(
+            "dataset_generation/neural_planner/config/transformer_policy.yaml"
+        ) as file:
             model_config = yaml.safe_load(file)
             self.model = TransformerPolicy(model_config).to(DEVICE)
             checkpoint = torch.load(
@@ -57,7 +62,8 @@ class GenerateDemosFromPolicy:
         end_pos = end_eef[0]
         js_traj = []
         start_js = get_ik(URDF_PATH, np.concatenate(start_eef, axis=0), xyzw=xyzw)
-        assert start_js is not None
+        if start_js is None:
+            return 0
         if self.gui:
             self.sim_handle.set_dummy_state(start_eef[0], start_eef[1], xyzw=xyzw)
 

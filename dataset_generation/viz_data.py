@@ -6,7 +6,7 @@ sys.path.append("/home/local/ASUAD/opatil3/src/compositional_dance")
 import time
 import h5py
 import numpy as np
-from common import BulletRobotEnv
+from neural_planner.common import BulletRobotEnv
 
 FILENAME = "demo_xz.h5"
 DATA_DIR = "/home/local/ASUAD/opatil3/datasets/compositional_dance"

@@ -1,12 +1,14 @@
 import numpy as np
-import torch
+import sys
+
+sys.path.append("/home/local/ASUAD/opatil3/src/compositional_dance")
 import pybullet as p
 from neural_planner.policy_rollout import GenerateDemosFromPolicy
-from common.utils import set_seed
+from neural_planner.common.utils import set_seed
 
 set_seed(42)
 X_BOUNDS = [0.2, 0.6]
-Y_BOUNDS = [-0.3, 0.3]
+Y_BOUNDS = [-0.2, 0.2]
 Z_BOUNDS = [0.2, 0.6]
 XY_PLANE = {
     "name": "xy",
@@ -35,11 +37,11 @@ YZ_PLANE = {
     "pl2_y_bounds": Y_BOUNDS,
     "pl2_z_bounds": Z_BOUNDS,
 }
-NUM_DEMOS = 10
+NUM_DEMOS = 1000
 
 EE_QUAT = np.array(p.getQuaternionFromEuler([0, -np.pi, 0]))  # xyzw
-gen_demos = GenerateDemosFromPolicy(gui=True)
-PLANE = XZ_PLANE  # Change this to XZ_PLANE or YZ_PLANE to generate data for the respective planes
+gen_demos = GenerateDemosFromPolicy(gui=False)
+PLANE = XY_PLANE  # Change this to XZ_PLANE or YZ_PLANE to generate data for the respective planes
 idx = 0
 
 while idx < NUM_DEMOS:
