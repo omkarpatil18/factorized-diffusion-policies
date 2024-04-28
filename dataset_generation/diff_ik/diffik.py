@@ -86,10 +86,10 @@ class GenerateDemosFromDiffIK:
 
         # Structures to store the data
         self.js_traj = []
-        self.start_eef = []
-        self.end_eef = []
+        self.eef_pose = []
 
     def set_control_error(self):
+        """Stores error as a reference to the memory allocated for C functions."""
         # Position error.
         self.error_pos[:] = (
             self.data.mocap_pos[self.mocap_id] - self.data.site(self.site_id).xpos
@@ -143,7 +143,7 @@ class GenerateDemosFromDiffIK:
         # Step the simulation.
         mujoco.mj_step(self.model, self.data)
 
-    def gen_demo(self, start_eef, end_eef, traj_time, traj_func=None, **kwargs):
+    def gen_demo(self, start_eef, traj_time, traj_func=None, **kwargs):
         if self.gui:
             with mujoco.viewer.launch_passive(
                 model=self.model,
@@ -160,23 +160,24 @@ class GenerateDemosFromDiffIK:
                 # Toggle site frame visualization.
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
-                js_traj = self.sim_traj(
-                    start_eef, end_eef, traj_time, traj_func, viewer
+                js_traj, eef_pose = self.sim_traj(
+                    start_eef, traj_time, traj_func, viewer
                 )
         else:
-            js_traj = self.sim_traj(start_eef, end_eef, traj_time, traj_func)
+            mujoco.mj_resetDataKeyframe(self.model, self.data, self.key_id)
+            js_traj, eef_pose = self.sim_traj(start_eef, traj_time, traj_func)
+
         if js_traj is None:
             return 0
         else:
             self.js_traj.append(js_traj)
-            self.start_eef.append(np.concatenate(start_eef, 0))
-            self.end_eef.append(np.concatenate(end_eef, 0))
+            self.eef_pose.append(eef_pose)
             return 1
 
-    def sim_traj(self, start_eef, end_eef, traj_time, traj_func, viewer=None):
+    def sim_traj(self, start_eef, traj_time, traj_func, viewer=None):
         # Fix eef orientation
-        eef_quat = start_eef[1]
         js_traj = []
+        eef_pose = [np.concatenate(start_eef, 0)]
         self.data.mocap_pos[self.mocap_id, 0:3] = start_eef[0]
         self.data.mocap_quat[self.mocap_id, 0:4] = start_eef[1]
 
@@ -193,14 +194,14 @@ class GenerateDemosFromDiffIK:
         #     if start_js is not None:
         #         break
         # if start_js is None:
-        #     return None
+        #     return None, None
         # np.clip(start_js, *self.model.jnt_range.T[:, :-2], out=start_js)
         # self.data.ctrl[self.actuator_ids] = start_js[self.actuator_ids]
         # mujoco.mj_step(self.model, self.data)
         #######################################################################
 
         # DiffIK for initial position
-        err_tol = 1e-4
+        err_tol = 1e-2
         self.set_control_error()
         itr = 0
         while np.linalg.norm(self.error) > err_tol:
@@ -208,37 +209,48 @@ class GenerateDemosFromDiffIK:
             itr += 1
             if itr > 1000:
                 print("DiffIK failed to solve for initial position")
-                return None
+                return None, None
 
         if viewer:
             viewer.sync()
         self.data.time = 0.0
         # Save data
-        js_traj.append(self.data.qpos)
+        js_traj.append(self.data.qpos.copy())
+        eef_pose.append(np.zeros(7))
+        eef_pose[-1][:3] = self.data.site(self.site_id).xpos.copy()
+        mujoco.mju_mat2Quat(eef_pose[-1][3:], self.data.site(self.site_id).xmat)
         while self.data.time < traj_time:
             step_start = time.time()
 
             # Control the js to the desired end-effector position and orientation.
-            self.control_js([traj_func(t=self.data.time), eef_quat])
+            self.control_js([traj_func(t=self.data.time), start_eef[1]])
             if viewer:
                 viewer.sync()
-            js_traj.append(self.data.qpos)
+            js_traj.append(self.data.qpos.copy())
+            eef_pose.append(np.zeros(7))
+            eef_pose[-1][:3] = self.data.site(self.site_id).xpos.copy()
+            mujoco.mju_mat2Quat(eef_pose[-1][3:], self.data.site(self.site_id).xmat)
 
             time_until_next_step = self.dt - (time.time() - step_start)
             if time_until_next_step > 0:
                 time.sleep(time_until_next_step)
-        return js_traj
+        return js_traj, eef_pose
 
     def save_data(self, ds_name):
         with h5py.File(os.path.join(DATA_DIR, f"demo_{ds_name}.h5"), "w") as hf:
             js_traj_grp = hf.create_group("js_traj")
             for idx, js_traj in enumerate(self.js_traj):
-                js_traj_grp.create_dataset(f"{idx}", data=self.js_traj)
+                js_traj_grp.create_dataset(f"{idx}", data=js_traj)
 
-            start_eef_grp = hf.create_group("start_eef")
-            for idx, start_eef in enumerate(self.start_eef):
-                start_eef_grp.create_dataset(f"{idx}", data=self.start_eef)
+            eef_pose_grp = hf.create_group("eef_pose")
+            for idx, eef_pose in enumerate(self.eef_pose):
+                eef_pose_grp.create_dataset(f"{idx}", data=eef_pose)
 
-            end_eef_grp = hf.create_group("end_eef")
-            for idx, end_eef in enumerate(self.end_eef):
-                end_eef_grp.create_dataset(f"{idx}", data=self.end_eef)
+            meta_grp = hf.create_group("meta")
+            meta_grp.create_dataset("integration_dt", data=self.integration_dt)
+            meta_grp.create_dataset("dt", data=self.dt)
+            meta_grp.create_dataset("max_angvel", data=self.max_angvel)
+            meta_grp.create_dataset("site_id", data=self.site_id)
+            meta_grp.create_dataset("actuator_ids", data=self.actuator_ids)
+            meta_grp.create_dataset("key_id", data=self.key_id)
+            meta_grp.create_dataset("mocap_id", data=self.mocap_id)

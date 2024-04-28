@@ -8,6 +8,7 @@ import random
 import torch
 from dataset_generation.neural_planner.common.rotation_torch import quat_to_rotmat
 from tracikpy import TracIKSolver
+from traj_functions import circleX, circleY, circleZ, line
 
 
 class JointConfigTool(object):
@@ -74,9 +75,9 @@ def set_seed(seed: int = 42) -> None:
 
 
 # Defining workspace bounds for the three planes
-X_BOUNDS = [0.2, 0.6]
+X_BOUNDS = [0.3, 0.6]
 Y_BOUNDS = [-0.2, 0.2]
-Z_BOUNDS = [0.2, 0.6]
+Z_BOUNDS = [0.3, 0.6]
 XY_BOUNDS = {
     "name": "xy_plane",
     "pl1_x": X_BOUNDS,
@@ -85,6 +86,7 @@ XY_BOUNDS = {
     "pl2_x": X_BOUNDS,
     "pl2_y": Y_BOUNDS,
     "pl2_z": [Z_BOUNDS[1], Z_BOUNDS[1]],
+    "func": line,
 }
 XZ_BOUNDS = {
     "name": "xz_plane",
@@ -94,6 +96,7 @@ XZ_BOUNDS = {
     "pl2_x": X_BOUNDS,
     "pl2_y": [Y_BOUNDS[1], Y_BOUNDS[1]],
     "pl2_z": Z_BOUNDS,
+    "func": line,
 }
 YZ_BOUNDS = {
     "name": "yz_plane",
@@ -103,7 +106,13 @@ YZ_BOUNDS = {
     "pl2_x": [X_BOUNDS[1], X_BOUNDS[1]],
     "pl2_y": Y_BOUNDS,
     "pl2_z": Z_BOUNDS,
+    "func": line,
 }
+
+# Circles
+CIRCLE_X = {"name": "circle_x", "func": circleX}
+CIRCLE_Y = {"name": "circle_y", "func": circleY}
+CIRCLE_Z = {"name": "circle_z", "func": circleZ}
 
 
 # Sample from the workspace
