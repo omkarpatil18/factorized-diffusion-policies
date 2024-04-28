@@ -9,12 +9,18 @@ import yaml
 import time
 import h5py
 import numpy as np
-from neural_planner.transformer_policy import TransformerPolicy
-from neural_planner.js_retrival import JointStateRetriever
-from common import BulletRobotEnv, RealRobotPointSampler
+from dataset_generation.neural_planner.transformer_policy import TransformerPolicy
+from dataset_generation.neural_planner.js_retrival import JointStateRetriever
+from dataset_generation.neural_planner.common import (
+    BulletRobotEnv,
+    RealRobotPointSampler,
+)
 from urdfpy import URDF
-from common.rotation_torch import rot6d_to_rotmat, quat_to_rotmat
-from common.utils import get_ik
+from dataset_generation.neural_planner.common.rotation_torch import (
+    rot6d_to_rotmat,
+    quat_to_rotmat,
+)
+from dataset_generation.utils import get_ik
 
 DEVICE = "cuda"
 DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
@@ -57,7 +63,7 @@ class GenerateDemosFromPolicy:
         self.start_eef = []
         self.end_eef = []
 
-    def gen_demo(self, start_eef, end_eef, xyzw=False):  # both in xyzw format
+    def gen_demo(self, start_eef, end_eef, xyzw=False, **kwargs):  # both in xyzw format
         start_pos = start_eef[0]
         end_pos = end_eef[0]
         js_traj = []
@@ -76,7 +82,7 @@ class GenerateDemosFromPolicy:
             time.sleep(1)
             self.sim_handle.set_dummy_state(end_eef[0], end_eef[1], xyzw=xyzw)
 
-        # Specify target for local planning
+        # Specify target for local planning, can also use traj_func
         DISCR = int(np.linalg.norm(end_pos - start_pos) / 0.05)
         delta_x = (end_pos[0] - start_pos[0]) / DISCR
         delta_y = (end_pos[1] - start_pos[1]) / DISCR

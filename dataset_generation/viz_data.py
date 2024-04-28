@@ -8,9 +8,9 @@ import h5py
 import numpy as np
 from neural_planner.common import BulletRobotEnv
 
-FILENAME = "demo_xz.h5"
+FILENAME = "demo_yz.h5"
 DATA_DIR = "/home/local/ASUAD/opatil3/datasets/compositional_dance"
-URDF_PATH = "dataset_generation/urdf/franka_panda/panda_sample.urdf"
+URDF_PATH = "dataset_generation/neural_planner/urdf/franka_panda/panda_sample.urdf"
 
 sim_handle = BulletRobotEnv(gui=True)
 sim_handle.load_robot(URDF_PATH)

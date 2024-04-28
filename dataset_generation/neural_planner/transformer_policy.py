@@ -1,7 +1,15 @@
+import sys
+
+sys.path.append("/home/local/ASUAD/opatil3/src/compositional_dance")
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from base_models import TransformerEncoderBlock, FinalLayer, PositionEmbedding
+from .base_models import (
+    TransformerEncoderBlock,
+    FinalLayer,
+    PositionEmbedding,
+)
 
 
 class TransformerModel(nn.Module):
@@ -55,7 +63,7 @@ class TransformerModel(nn.Module):
         return x
 
     def fixed_forward(self, ref_link_poses, target_pose):
-        ref_link_feat = self.ref_pose_proj(ref_link_poses) 
+        ref_link_feat = self.ref_pose_proj(ref_link_poses)
         target_feat = self.ref_pose_proj(target_pose).unsqueeze(1)
         return ref_link_feat, target_feat
 
