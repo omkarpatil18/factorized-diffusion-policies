@@ -18,7 +18,7 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     js_traj_grp = f["js_traj"]
     eef_pose_grp = f["eef_pose"]
     dt = f["meta/dt"][()]
-    actuator_ids = f["meta/actuator_ids"][()]
+    actuator_ids = f["meta/actuator_ids"][()]   
 
     # Load the model and data.
     model = mujoco.MjModel.from_xml_path(

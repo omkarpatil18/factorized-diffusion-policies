@@ -9,15 +9,16 @@ import mujoco.viewer
 import numpy as np
 import time
 import h5py
-from utils import get_ik
+from dataset_generation.traj_generator import Trajectory
 
 DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
-URDF_PATH = "dataset_generation/diff_ik/franka_emika_panda/urdf/panda_mod.urdf"
 
 
 class GenerateDemosFromDiffIK:
-    def __init__(self, gui=False):
+    def __init__(self, tg: Trajectory, gui=False):
         self.gui = gui
+        self.tg = tg  # trajectory generator obj
+
         # Integration timestep in seconds. This corresponds to the amount of time the joint
         # velocities will be integrated for to obtain the desired joint positions.
         self.integration_dt: float = 1.0
@@ -105,15 +106,11 @@ class GenerateDemosFromDiffIK:
 
     def control_js(self, target_eef):
         """Uses Damped L.S. IK to set the state of the robot to the desired end-effector position and orientation."""
-        # Get the desired end-effector position and orientation.
-        target_pos = target_eef[0]
-        target_quat = target_eef[1]
-
         # Set the target position of the end-effector site.
-        self.data.mocap_pos[self.mocap_id, 0:3] = target_pos
+        self.data.mocap_pos[self.mocap_id, 0:3] = target_eef[:3]
 
         # Set the target orientation of the end-effector site.
-        self.data.mocap_quat[self.mocap_id, 0:4] = target_quat
+        self.data.mocap_quat[self.mocap_id, 0:4] = target_eef[3:]
 
         # Calculate the control error: self.error
         self.set_control_error()
@@ -143,7 +140,10 @@ class GenerateDemosFromDiffIK:
         # Step the simulation.
         mujoco.mj_step(self.model, self.data)
 
-    def gen_demo(self, start_eef, traj_time, traj_func=None, **kwargs):
+    def gen_demo(self):
+        # sample a trajectory
+        self.tg.sample()
+
         if self.gui:
             with mujoco.viewer.launch_passive(
                 model=self.model,
@@ -160,12 +160,10 @@ class GenerateDemosFromDiffIK:
                 # Toggle site frame visualization.
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
-                js_traj, eef_pose = self.sim_traj(
-                    start_eef, traj_time, traj_func, viewer
-                )
+                js_traj, eef_pose = self.sim_traj(viewer)
         else:
             mujoco.mj_resetDataKeyframe(self.model, self.data, self.key_id)
-            js_traj, eef_pose = self.sim_traj(start_eef, traj_time, traj_func)
+            js_traj, eef_pose = self.sim_traj()
 
         if js_traj is None:
             return 0
@@ -174,38 +172,19 @@ class GenerateDemosFromDiffIK:
             self.eef_pose.append(eef_pose)
             return 1
 
-    def sim_traj(self, start_eef, traj_time, traj_func, viewer=None):
+    def sim_traj(self, viewer=None):
         # Fix eef orientation
         js_traj = []
-        eef_pose = [np.concatenate(start_eef, 0)]
-        self.data.mocap_pos[self.mocap_id, 0:3] = start_eef[0]
-        self.data.mocap_quat[self.mocap_id, 0:4] = start_eef[1]
-
-        #######################################################################
-        # # TrackIK for initial position : Does not work currently
-        # for _ in range(5):
-        #     start_js = get_ik(
-        #         URDF_PATH,
-        #         np.concatenate(start_eef, axis=0),
-        #         xyzw=False,
-        #         base_link="base_link",
-        #         tip_link="gripper_base_target",
-        #     )
-        #     if start_js is not None:
-        #         break
-        # if start_js is None:
-        #     return None, None
-        # np.clip(start_js, *self.model.jnt_range.T[:, :-2], out=start_js)
-        # self.data.ctrl[self.actuator_ids] = start_js[self.actuator_ids]
-        # mujoco.mj_step(self.model, self.data)
-        #######################################################################
+        eef_pose = [np.array(self.tg.start_eef)]
+        self.data.mocap_pos[self.mocap_id, 0:3] = self.tg.start_eef[:3]
+        self.data.mocap_quat[self.mocap_id, 0:4] = self.tg.start_eef[3:]
 
         # DiffIK for initial position
         err_tol = 1e-2
         self.set_control_error()
         itr = 0
         while np.linalg.norm(self.error) > err_tol:
-            self.control_js(start_eef)
+            self.control_js(eef_pose[0])
             itr += 1
             if itr > 1000:
                 print("DiffIK failed to solve for initial position")
@@ -219,11 +198,20 @@ class GenerateDemosFromDiffIK:
         eef_pose.append(np.zeros(7))
         eef_pose[-1][:3] = self.data.site(self.site_id).xpos.copy()
         mujoco.mju_mat2Quat(eef_pose[-1][3:], self.data.site(self.site_id).xmat)
-        while self.data.time < traj_time:
+        while self.data.time < self.tg.traj_time:
             step_start = time.time()
 
+            # Check for termination
+            pos = self.tg.pos_step(t=self.data.time)
+            if pos is None:
+                break
             # Control the js to the desired end-effector position and orientation.
-            self.control_js([traj_func(t=self.data.time), start_eef[1]])
+            self.control_js(
+                [
+                    *pos,
+                    *self.tg.quat_step(t=self.data.time),
+                ]
+            )
             if viewer:
                 viewer.sync()
             js_traj.append(self.data.qpos.copy())
