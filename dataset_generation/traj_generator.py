@@ -1,7 +1,7 @@
 """task space trajectory generation for the Franka Emika Panda robot."""
 
 import numpy as np
-import pybullet as p
+from scipy.spatial.transform import Rotation as R
 from box_sampler import CUBE_DIM, X_BOUNDS, Y_BOUNDS, Z_BOUNDS
 
 
@@ -9,20 +9,33 @@ class Trajectory:
     """Base class for trajectory generation."""
 
     def __init__(self, key: str, sampler, f: float, oo_box_check=False):
+        """
+        Initialize the trajectory object.
+        key: str, key to identify the trajectory.
+        sampler: Sampler2D or Sampler3D object.
+        f: float, frequency of the trajectory.
+        oo_box_check: bool, whether to check if the trajectory is within the bounds of the workspace.
+        """
         self.key = key
         self.sampler = sampler
         self.f = f
         self.traj_time = 1 / self.f + 0.1
         self.oob_check = oo_box_check
 
-    def sample(self):
-        self.x0, self.y0, self.z0 = self.sampler.sample(self.key)
-        self.start_eef = [
-            self.x0,
-            self.y0,
-            self.z0,
-            *list(np.array(p.getQuaternionFromEuler([0, -np.pi, 0]))[[3, 0, 1, 2]]),
-        ]
+    def sample(self, sample_ori=False):
+        """Sample the initial position of the trajectory."""
+        self.x0, self.y0, self.z0 = self.sampler.sample_pos(self.key)
+        if sample_ori:
+            x_sample = np.random.uniform(-1, 1)
+            y_sample = np.random.uniform(0.75, 1.25)
+            self.euler_angles = [np.pi / 4 * x_sample, np.pi * y_sample, 0]
+            rot = R.from_euler("xyz", self.euler_angles)
+            quat = list(rot.as_quat()[[3, 0, 1, 2]])
+        else:
+            self.euler_angles = [0, np.pi, 0]
+            rot = R.from_euler("xyz", self.euler_angles)
+            quat = list(rot.as_quat()[[3, 0, 1, 2]])
+        self.start_eef = [self.x0, self.y0, self.z0, *quat]
 
     def pos_step(self, t: float) -> np.ndarray:
         """Return the (x, y, z) coordinates as a function of time t."""
@@ -42,47 +55,45 @@ class Trajectory:
         return True
 
 
-# Circle trajectory
-class CircleX(Trajectory):
-    """Return the (x0, y, z) coordinates of an anti-clockwise circle with radius r centered at (x0, y0, z0)
-    as a function of time t and frequency f."""
-
-    def __init__(self, r: float, **kwargs):
-        self.r = r
-        super().__init__(**kwargs)
+# Point trajectories
+class Point(Trajectory):
+    """Return the quat of the eef fixed at a point as a function of time t and frequency f."""
 
     def pos_step(self, t: float) -> np.ndarray:
-        y = self.r * np.sin(2 * np.pi * self.f * t) + self.y0
-        z = self.r * np.cos(2 * np.pi * self.f * t) + self.z0
-        return [self.x0, y, z]
+        pos = [self.x0, self.y0, self.z0]
+        if self.oob_check and not self.oo_box_check(*pos):
+            return None
+        return pos
 
 
-class CircleY(Trajectory):
-    """Return the (x, y0, z) coordinates of an anti-clockwise circle with radius r centered at (x0, y0, z0)
-    as a function of time t and frequency f."""
+class OscillateYAxis(Point):
+    """Return the quat of the eef fixed at a point and oscillating (90) about the Y-axis."""
 
-    def __init__(self, r: float, **kwargs):
-        self.r = r
-        super().__init__(**kwargs)
-
-    def pos_step(self, t: float) -> np.ndarray:
-        x = self.r * np.cos(2 * np.pi * self.f * t) + self.x0
-        z = self.r * np.sin(2 * np.pi * self.f * t) + self.z0
-        return [x, self.y0, z]
+    def quat_step(self, t: float) -> np.ndarray:
+        theta0 = self.euler_angles[1]
+        theta = np.pi / 4 * np.sin(2 * np.pi * self.f * t) + theta0
+        rot = R.from_euler("xyz", [self.euler_angles[0], theta, self.euler_angles[2]])
+        return list(rot.as_quat()[[3, 0, 1, 2]])
 
 
-class CircleZ(Trajectory):
-    """Return the (x, y, z0) coordinates of an anti-clockwise circle with radius r centered at (x0, y0, z0)
-    as a function of time t and frequency f."""
+class OscillateXAxis(Point):
+    """Return the quat of the eef fixed at a point and oscillating (90) about the X-axis."""
 
-    def __init__(self, r: float, **kwargs):
-        self.r = r
-        super().__init__(**kwargs)
+    def quat_step(self, t: float) -> np.ndarray:
+        theta0 = self.euler_angles[0]
+        theta = np.pi / 4 * np.sin(2 * np.pi * self.f * t) + theta0
+        rot = R.from_euler("xyz", [theta, self.euler_angles[1], self.euler_angles[2]])
+        return list(rot.as_quat()[[3, 0, 1, 2]])
 
-    def pos_step(self, t: float) -> np.ndarray:
-        x = self.r * np.cos(2 * np.pi * self.f * t) + self.x0
-        y = self.r * np.sin(2 * np.pi * self.f * t) + self.y0
-        return [x, y, self.z0]
+
+class OscillateZAxis(Point):
+    """Return the quat of the eef fixed at a point and oscillating (90) about the Z-axis."""
+
+    def quat_step(self, t: float) -> np.ndarray:
+        theta0 = self.euler_angles[2]
+        theta = np.pi / 4 * np.sin(2 * np.pi * self.f * t) + theta0
+        rot = R.from_euler("xyz", [self.euler_angles[0], self.euler_angles[1], theta])
+        return list(rot.as_quat()[[3, 0, 1, 2]])
 
 
 # Line trajectories
@@ -104,9 +115,9 @@ class Line(Trajectory):
         return pos
 
 
-# Spiral trajectories
-class SpiralX(Trajectory):
-    """Return the (x, y, z) coordinates of an anti-clockwise spiral with radius r centered at (x0, y0, z0)
+# Circle trajectory
+class CircleX(Trajectory):
+    """Return the (x0, y, z) coordinates of an anti-clockwise circle with radius r centered at (x0, y0, z0)
     as a function of time t and frequency f."""
 
     def __init__(self, r: float, **kwargs):
@@ -116,12 +127,16 @@ class SpiralX(Trajectory):
     def pos_step(self, t: float) -> np.ndarray:
         y = self.r * np.sin(2 * np.pi * self.f * t) + self.y0
         z = self.r * np.cos(2 * np.pi * self.f * t) + self.z0
-        x = self.x0 + CUBE_DIM * self.f * t
-        return [x, y, z]
+        return [self.x0, y, z]
+
+    def sample(self, sample_ori=False):
+        super().sample(sample_ori)
+        self.start_eef[1] = self.y0
+        self.start_eef[2] = self.z0 + self.r
 
 
-class SpiralY(Trajectory):
-    """Return the (x, y, z) coordinates of an anti-clockwise spiral with radius r centered at (x0, y0, z0)
+class CircleY(Trajectory):
+    """Return the (x, y0, z) coordinates of an anti-clockwise circle with radius r centered at (x0, y0, z0)
     as a function of time t and frequency f."""
 
     def __init__(self, r: float, **kwargs):
@@ -131,12 +146,16 @@ class SpiralY(Trajectory):
     def pos_step(self, t: float) -> np.ndarray:
         x = self.r * np.cos(2 * np.pi * self.f * t) + self.x0
         z = self.r * np.sin(2 * np.pi * self.f * t) + self.z0
-        y = self.y0 + CUBE_DIM * self.f * t
-        return [x, y, z]
+        return [x, self.y0, z]
+
+    def sample(self, sample_ori=False):
+        super().sample(sample_ori)
+        self.start_eef[0] = self.x0 + self.r
+        self.start_eef[2] = self.z0
 
 
-class SpiralZ(Trajectory):
-    """Return the (x, y, z) coordinates of an anti-clockwise spiral with radius r centered at (x0, y0, z0)
+class CircleZ(Trajectory):
+    """Return the (x, y, z0) coordinates of an anti-clockwise circle with radius r centered at (x0, y0, z0)
     as a function of time t and frequency f."""
 
     def __init__(self, r: float, **kwargs):
@@ -144,7 +163,45 @@ class SpiralZ(Trajectory):
         super().__init__(**kwargs)
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.r * np.cos(2 * np.pi * self.f * t) + self.x0
+        x = self.r * np.sin(2 * np.pi * self.f * t) + self.x0
+        y = self.r * np.cos(2 * np.pi * self.f * t) + self.y0
+        return [x, y, self.z0]
+
+    def sample(self, sample_ori=False):
+        super().sample(sample_ori)
+        self.start_eef[0] = self.x0
+        self.start_eef[1] = self.y0 + self.r
+
+
+# Spiral trajectories
+class SpiralX(CircleX):
+    """Return the (x, y, z) coordinates of an anti-clockwise spiral with radius r centered at (x0, y0, z0)
+    as a function of time t and frequency f."""
+
+    def pos_step(self, t: float) -> np.ndarray:
         y = self.r * np.sin(2 * np.pi * self.f * t) + self.y0
+        z = self.r * np.cos(2 * np.pi * self.f * t) + self.z0
+        x = self.x0 + CUBE_DIM * self.f * t
+        return [x, y, z]
+
+
+class SpiralY(CircleY):
+    """Return the (x, y, z) coordinates of an anti-clockwise spiral with radius r centered at (x0, y0, z0)
+    as a function of time t and frequency f."""
+
+    def pos_step(self, t: float) -> np.ndarray:
+        x = self.r * np.cos(2 * np.pi * self.f * t) + self.x0
+        z = self.r * np.sin(2 * np.pi * self.f * t) + self.z0
+        y = self.y0 + CUBE_DIM * self.f * t
+        return [x, y, z]
+
+
+class SpiralZ(CircleZ):
+    """Return the (x, y, z) coordinates of an anti-clockwise spiral with radius r centered at (x0, y0, z0)
+    as a function of time t and frequency f."""
+
+    def pos_step(self, t: float) -> np.ndarray:
+        x = self.r * np.sin(2 * np.pi * self.f * t) + self.x0
+        y = self.r * np.cos(2 * np.pi * self.f * t) + self.y0
         z = self.z0 + CUBE_DIM * self.f * t
         return [x, y, z]

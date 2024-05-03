@@ -1,24 +1,26 @@
 import numpy as np
 import sys
 
+sys.path.append("/home/omkar/src/compositional_dance")
 sys.path.append("/home/local/ASUAD/opatil3/src/compositional_dance")
 from dataset_generation.utils import set_seed
 from diff_ik.diffik import GenerateDemosFromDiffIK
 # fmt: off
 from dataset_generation.traj_def import (
-    LINE_X, LINE_Y, LINE_Z, CIRCLE_X, CIRCLE_Y, CIRCLE_Z, 
+    POINT, LINE_X, LINE_Y, LINE_Z, CIRCLE_X, CIRCLE_Y, CIRCLE_Z, 
     LINE_XY, LINE_YZ, LINE_XZ, SPIRAL_X, SPIRAL_Y, SPIRAL_Z
 )
 from dataset_generation.traj_generator import (
-    Line, CircleX, CircleY, CircleZ, SpiralX, SpiralY, SpiralZ
+    OscillateXAxis, OscillateYAxis, OscillateZAxis, Line, 
+    CircleX, CircleY, CircleZ, SpiralX, SpiralY, SpiralZ
 )
 # fmt: on
 
 set_seed(42)
 
 
-tg = Line(**LINE_YZ, oo_box_check=True)
-planner = GenerateDemosFromDiffIK(tg, gui=True)
+tg = OscillateYAxis(**POINT, oo_box_check=True)
+planner = GenerateDemosFromDiffIK(tg, sample_ori=True, gui=True)
 NUM_DEMOS = 10
 idx = 0
 while idx < NUM_DEMOS:

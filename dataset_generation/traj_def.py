@@ -1,5 +1,12 @@
 from box_sampler import Sampler2D, Sampler3D
 
+# Points
+POINT = {
+    "key": "point",
+    "sampler": Sampler3D,
+    "f": 1,
+}
+
 # Lines
 LINE_X = {
     "key": "line_x",

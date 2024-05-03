@@ -14,13 +14,17 @@ class BoxSampler:
     z_bounds = Z_BOUNDS
 
     @classmethod
-    def sample(cls):
+    def sample_pos(cls):
+        pass
+
+    @classmethod
+    def sample_ori(cls):
         pass
 
 
 class Sampler3D(BoxSampler):
     @classmethod
-    def sample(cls, *args, **kwargs):
+    def sample_pos(cls, *args, **kwargs):
         x = np.random.uniform(*cls.x_bounds)
         y = np.random.uniform(*cls.y_bounds)
         z = np.random.uniform(*cls.z_bounds)
@@ -29,7 +33,7 @@ class Sampler3D(BoxSampler):
 
 class Sampler2D(BoxSampler):
     @classmethod
-    def sample(cls, key):
+    def sample_pos(cls, key):
         if "x" in key:  # sample from yz plane
             x = cls.x_bounds[0]
             y = np.random.uniform(*cls.y_bounds)

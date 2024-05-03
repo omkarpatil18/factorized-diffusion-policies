@@ -1,7 +1,9 @@
 import sys
 import os
 
-HOME = "/home/local/ASUAD/opatil3/"
+# HOME = "/home/local/ASUAD/opatil3/"
+HOME = "/home/omkar/"
+
 sys.path.append(os.path.join(HOME, "src/compositional_dance"))
 
 import mujoco
@@ -15,9 +17,10 @@ DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
 
 
 class GenerateDemosFromDiffIK:
-    def __init__(self, tg: Trajectory, gui=False):
+    def __init__(self, tg: Trajectory, sample_ori=False, gui=False):
         self.gui = gui
         self.tg = tg  # trajectory generator obj
+        self.sample_ori = sample_ori
 
         # Integration timestep in seconds. This corresponds to the amount of time the joint
         # velocities will be integrated for to obtain the desired joint positions.
@@ -142,7 +145,7 @@ class GenerateDemosFromDiffIK:
 
     def gen_demo(self):
         # sample a trajectory
-        self.tg.sample()
+        self.tg.sample(sample_ori=self.sample_ori)
 
         if self.gui:
             with mujoco.viewer.launch_passive(
