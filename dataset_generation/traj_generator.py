@@ -66,6 +66,7 @@ class Point(Trajectory):
         return pos
 
 
+# Oscillating eef with fixed position
 class OscillateYAxis(Point):
     """Return the quat of the eef fixed at a point and oscillating (90) about the Y-axis."""
 
@@ -204,4 +205,53 @@ class SpiralZ(CircleZ):
         x = self.r * np.sin(2 * np.pi * self.f * t) + self.x0
         y = self.r * np.cos(2 * np.pi * self.f * t) + self.y0
         z = self.z0 + CUBE_DIM * self.f * t
+        return [x, y, z]
+
+
+# 2D Spring trajectories
+class SpringYZ(CircleX):
+    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius r centered at
+    (x0, y0 + CUBE_DIM * self.f * t, z0) as a function of time t and frequency f.
+    """
+
+    def pos_step(self, t: float) -> np.ndarray:
+        y = (
+            self.r * np.sin(2 * np.pi * self.f * t)
+            + self.y0
+            + CUBE_DIM * self.f * t / 2
+        )
+        z = self.r * np.cos(2 * np.pi * self.f * t) + self.z0
+        x = self.x0
+        return [x, y, z]
+
+
+class SpringXZ(CircleY):
+    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius r centered at
+    (x0, y0, z0 + CUBE_DIM * self.f * t) as a function of time t and frequency f.
+    """
+
+    def pos_step(self, t: float) -> np.ndarray:
+        x = self.r * np.cos(2 * np.pi * self.f * t) + self.x0
+        z = (
+            self.r * np.sin(2 * np.pi * self.f * t)
+            + self.z0
+            + CUBE_DIM * self.f * t / 2
+        )
+        y = self.y0
+        return [x, y, z]
+
+
+class SpringXY(CircleZ):
+    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius r centered at
+    (x0 + CUBE_DIM * self.f * t, y0, z0) as a function of time t and frequency f.
+    """
+
+    def pos_step(self, t: float) -> np.ndarray:
+        x = (
+            self.r * np.sin(2 * np.pi * self.f * t)
+            + self.x0
+            + CUBE_DIM * self.f * t / 2
+        )
+        y = self.r * np.cos(2 * np.pi * self.f * t) + self.y0
+        z = self.z0
         return [x, y, z]

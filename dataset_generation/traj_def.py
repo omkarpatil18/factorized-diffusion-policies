@@ -67,6 +67,27 @@ CIRCLE_Z = {
     "r": 0.05,
 }
 
+# 2D Springs
+SPRING_YZ = {
+    "key": "spring_yz",
+    "sampler": Sampler3D,
+    "f": 1,
+    "r": 0.05,
+}
+SPRING_XZ = {
+    "key": "spring_xz",
+    "sampler": Sampler3D,
+    "f": 1,
+    "r": 0.05,
+}
+SPRING_XY = {
+    "key": "spring_xy",
+    "sampler": Sampler3D,
+    "f": 1,
+    "r": 0.05,
+}
+
+
 # Spirals
 SPIRAL_X = {
     "key": "spiral_x",

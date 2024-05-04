@@ -7,20 +7,20 @@ from dataset_generation.utils import set_seed
 from diff_ik.diffik import GenerateDemosFromDiffIK
 # fmt: off
 from dataset_generation.traj_def import (
-    POINT, LINE_X, LINE_Y, LINE_Z, CIRCLE_X, CIRCLE_Y, CIRCLE_Z, 
+    POINT, LINE_X, LINE_Y, LINE_Z, CIRCLE_X, CIRCLE_Y, CIRCLE_Z, SPRING_XZ, SPRING_XY, SPRING_YZ, 
     LINE_XY, LINE_YZ, LINE_XZ, SPIRAL_X, SPIRAL_Y, SPIRAL_Z
 )
 from dataset_generation.traj_generator import (
     OscillateXAxis, OscillateYAxis, OscillateZAxis, Line, 
-    CircleX, CircleY, CircleZ, SpiralX, SpiralY, SpiralZ
+    CircleX, CircleY, CircleZ, SpiralX, SpiralY, SpiralZ, SpringYZ, SpringXY, SpringXZ
 )
 # fmt: on
 
 set_seed(42)
 
 
-tg = OscillateYAxis(**POINT, oo_box_check=True)
-planner = GenerateDemosFromDiffIK(tg, sample_ori=True, gui=True)
+tg = SpringXY(**SPRING_XY, oo_box_check=True)
+planner = GenerateDemosFromDiffIK(tg, sample_ori=False, gui=True)
 NUM_DEMOS = 10
 idx = 0
 while idx < NUM_DEMOS:
