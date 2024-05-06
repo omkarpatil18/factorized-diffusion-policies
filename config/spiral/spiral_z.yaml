@@ -1,0 +1,12 @@
+# @package _global_ 
+defaults:
+  - /trajectory
+
+traj:
+  generator:
+    key: "spiral_z"
+    _target_: dataset_generation.traj_generator.SpiralZ
+    sampler:
+      _target_: dataset_generation.box_sampler.Sampler2D
+    freq: 0.5
+    radius: 0.05

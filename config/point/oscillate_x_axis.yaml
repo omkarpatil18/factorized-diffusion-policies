@@ -1,0 +1,8 @@
+# @package _global_ 
+defaults:
+  - /point
+
+traj:
+  generator:
+    key: "oscillate_x_axis"
+    _target_: dataset_generation.traj_generator.OscillateXAxis
