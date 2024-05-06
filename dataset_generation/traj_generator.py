@@ -67,23 +67,27 @@ class Point(Trajectory):
 
 
 # Oscillating eef with fixed position
-class OscillateYAxis(Point):
-    """Return the quat of the eef fixed at a point and oscillating (90) about the Y-axis."""
-
-    def quat_step(self, t: float) -> np.ndarray:
-        theta0 = self.euler_angles[1]
-        theta = np.pi / 4 * np.sin(2 * np.pi * self.freq * t) + theta0
-        rot = radius.from_euler("xyz", [self.euler_angles[0], theta, self.euler_angles[2]])
-        return list(rot.as_quat()[[3, 0, 1, 2]])
-
-
 class OscillateXAxis(Point):
     """Return the quat of the eef fixed at a point and oscillating (90) about the X-axis."""
 
     def quat_step(self, t: float) -> np.ndarray:
         theta0 = self.euler_angles[0]
         theta = np.pi / 4 * np.sin(2 * np.pi * self.freq * t) + theta0
-        rot = radius.from_euler("xyz", [theta, self.euler_angles[1], self.euler_angles[2]])
+        rot = radius.from_euler(
+            "xyz", [theta, self.euler_angles[1], self.euler_angles[2]]
+        )
+        return list(rot.as_quat()[[3, 0, 1, 2]])
+
+
+class OscillateYAxis(Point):
+    """Return the quat of the eef fixed at a point and oscillating (90) about the Y-axis."""
+
+    def quat_step(self, t: float) -> np.ndarray:
+        theta0 = self.euler_angles[1]
+        theta = np.pi / 4 * np.sin(2 * np.pi * self.freq * t) + theta0
+        rot = radius.from_euler(
+            "xyz", [self.euler_angles[0], theta, self.euler_angles[2]]
+        )
         return list(rot.as_quat()[[3, 0, 1, 2]])
 
 
@@ -93,7 +97,9 @@ class OscillateZAxis(Point):
     def quat_step(self, t: float) -> np.ndarray:
         theta0 = self.euler_angles[2]
         theta = np.pi / 4 * np.sin(2 * np.pi * self.freq * t) + theta0
-        rot = radius.from_euler("xyz", [self.euler_angles[0], self.euler_angles[1], theta])
+        rot = radius.from_euler(
+            "xyz", [self.euler_angles[0], self.euler_angles[1], theta]
+        )
         return list(rot.as_quat()[[3, 0, 1, 2]])
 
 
@@ -215,7 +221,11 @@ class SpringYZ(CircleX):
     """
 
     def pos_step(self, t: float) -> np.ndarray:
-        y = self.radius * np.sin(2 * np.pi * self.freq * t) + self.y0 + CUBE_DIM * self.freq * t
+        y = (
+            self.radius * np.sin(2 * np.pi * self.freq * t)
+            + self.y0
+            + CUBE_DIM * self.freq * t / 2
+        )
         z = self.radius * np.cos(2 * np.pi * self.freq * t) + self.z0
         x = self.x0
         return [x, y, z]
@@ -228,7 +238,11 @@ class SpringXZ(CircleY):
 
     def pos_step(self, t: float) -> np.ndarray:
         x = self.radius * np.cos(2 * np.pi * self.freq * t) + self.x0
-        z = self.radius * np.sin(2 * np.pi * self.freq * t) + self.z0 + CUBE_DIM * self.freq * t
+        z = (
+            self.radius * np.sin(2 * np.pi * self.freq * t)
+            + self.z0
+            + CUBE_DIM * self.freq * t / 2
+        )
         y = self.y0
         return [x, y, z]
 
@@ -239,7 +253,11 @@ class SpringXY(CircleZ):
     """
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.radius * np.sin(2 * np.pi * self.freq * t) + self.x0 + CUBE_DIM * self.freq * t
+        x = (
+            self.radius * np.sin(2 * np.pi * self.freq * t)
+            + self.x0
+            + CUBE_DIM * self.freq * t / 2
+        )
         y = self.radius * np.cos(2 * np.pi * self.freq * t) + self.y0
         z = self.z0
         return [x, y, z]

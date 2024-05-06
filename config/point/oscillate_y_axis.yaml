@@ -1,8 +1,11 @@
 # @package _global_ 
 defaults:
-  - /point
+  - /trajectory
   
 traj:
   generator:
     key: "oscillate_y_axis"
     _target_: dataset_generation.traj_generator.OscillateYAxis
+    sampler:
+      _target_: dataset_generation.box_sampler.Sampler3D
+    freq: 1
