@@ -1,3 +1,5 @@
+"""Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy"""
+
 import os
 import copy
 import hydra
@@ -11,19 +13,19 @@ import wandb
 import tqdm
 
 from model.diffusion_unet_policy import DiffusionUnetPolicy
+from utils.train_utils import BaseTrainer
 from diffusers.training_utils import EMAModel
-
-from diffusion_policy.common.pytorch_util import dict_apply, optimizer_to
-from diffusion_policy.dataset.base_dataset import BaseLowdimDataset
-from diffusion_policy.env_runner.base_lowdim_runner import BaseLowdimRunner
-from diffusion_policy.common.checkpoint_util import TopKCheckpointManager
-from diffusion_policy.common.json_logger import JsonLogger
-from diffusion_policy.model.common.lr_scheduler import get_scheduler
+from dataset import get_datasets
+from utils.misc import set_seed
+from model.tools.pytorch_util import dict_apply, optimizer_to
+from utils.checkpoint_util import TopKCheckpointManager
+from utils.json_logger import JsonLogger
+from model.tools.lr_scheduler import get_scheduler
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 
-class TrainDiffusion:
+class TrainDiffusion(BaseTrainer):
     include_keys = ["global_step", "epoch"]
 
     def __init__(self, cfg: OmegaConf, output_dir=None):
@@ -31,9 +33,7 @@ class TrainDiffusion:
 
         # set seed
         seed = cfg.training.seed
-        torch.manual_seed(seed)
-        np.random.seed(seed)
-        random.seed(seed)
+        set_seed(seed)
 
         # configure model
         self.model: DiffusionUnetPolicy = hydra.utils.instantiate(cfg.policy)
@@ -59,16 +59,11 @@ class TrainDiffusion:
                 print(f"Resuming from checkpoint {lastest_ckpt_path}")
                 self.load_checkpoint(path=lastest_ckpt_path)
 
-        # configure dataset
-        dataset: BaseLowdimDataset
-        dataset = hydra.utils.instantiate(cfg.task.dataset)
-        assert isinstance(dataset, BaseLowdimDataset)
-        train_dataloader = DataLoader(dataset, **cfg.dataloader)
-        normalizer = dataset.get_normalizer()
-
-        # configure validation dataset
-        val_dataset = dataset.get_validation_dataset()
+        # configure datasets
+        train_dataset, val_dataset = get_datasets(cfg.dataset)
+        train_dataloader = DataLoader(train_dataset, **cfg.dataloader)
         val_dataloader = DataLoader(val_dataset, **cfg.val_dataloader)
+        normalizer = train_dataset.get_normalizer()
 
         self.model.set_normalizer(normalizer)
         if cfg.training.use_ema:
@@ -90,13 +85,6 @@ class TrainDiffusion:
         ema: EMAModel = None
         if cfg.training.use_ema:
             ema = hydra.utils.instantiate(cfg.ema, model=self.ema_model)
-
-        # configure env runner
-        env_runner: BaseLowdimRunner
-        env_runner = hydra.utils.instantiate(
-            cfg.task.env_runner, output_dir=self.output_dir
-        )
-        assert isinstance(env_runner, BaseLowdimRunner)
 
         # configure logging
         wandb_run = wandb.init(
@@ -207,12 +195,6 @@ class TrainDiffusion:
                     policy = self.ema_model
                 policy.eval()
 
-                # run rollout
-                if (self.epoch % cfg.training.rollout_every) == 0:
-                    runner_log = env_runner.run(policy)
-                    # log all
-                    step_log.update(runner_log)
-
                 # run validation
                 if (self.epoch % cfg.training.val_every) == 0:
                     with torch.no_grad():
@@ -306,8 +288,8 @@ def main(cfg: OmegaConf):
     # resolve immediately so all the ${now:} resolvers
     # will use the same time.
     OmegaConf.resolve(cfg)
-    train_class = TrainDiffusion(cfg)
-    train_class.run()
+    train_diff = TrainDiffusion(cfg)
+    train_diff.run()
 
 
 if __name__ == "__main__":

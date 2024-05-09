@@ -3,6 +3,9 @@ import random
 import torch
 import numpy as np
 
+HOME = "/home/omkar/"
+DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
+
 
 def set_seed(seed: int = 42) -> None:
     np.random.seed(seed)

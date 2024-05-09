@@ -2,33 +2,57 @@ import os
 import h5py
 import numpy as np
 from torch.utils.data import Dataset
+from model.tools.normalizer import LinearNormalizer
+
+data_keys = ["js_traj", "eef_pose"]
+metadata_keys = ["dt", "actuator_ids"]
 
 
 class DanceDataset(Dataset):
-    def __init__(self, filepath, obs_h, act_h):
+    def __init__(self, data, n_obs_steps, n_action_steps):
         """
         Args:
             filepath (str): Path to the HDF5 file containing the dataset.
-            obs_h (int): Number of observation steps.
-            act_h (int): Number of action steps.
+                n_obs_steps (int): Number of observation steps.
+            n_action_steps (int): Number of action steps.
         """
-        self.obs_h = obs_h
-        self.act_h = act_h
-
-        with h5py.File(filepath, "r") as f:
-            self.js_traj_grp = f["js_traj"]
-            self.eef_pose_grp = f["eef_pose"]
-            self.dt = f["meta/dt"][()]
-            self.actuator_ids = f["meta/actuator_ids"][()]
+        self.data = data
+        self.n_obs_steps = n_obs_steps
+        self.n_action_steps = n_action_steps
 
     def __len__(self):
-        return len(self.js_traj_grp)
+        return len(self.data[data_keys[0]])
 
     def __getitem__(self, idx):
-        js_traj = self.js_traj_grp[str(idx)][()]
-        eef_pose = self.eef_pose_grp[str(idx)][()]
-        traj_len = js_traj.shape[0]
-        start_ts = np.random.randint(self.obs_h, traj_len - self.act_h)
-        js_traj = js_traj[start_ts - self.obs_h : start_ts + self.act_h]
-        eef_pose = eef_pose[start_ts - self.obs_h : start_ts + self.act_h]
-        return {"js_traj": js_traj, "eef_pose": eef_pose}
+        item = {}
+        start_ts = np.random.randint(self.n_obs_steps, len(self) - self.n_action_steps)
+        for key in data_keys:
+            item[key] = self.data[key][idx][
+                start_ts - self.n_obs_steps : start_ts + self.n_action_steps
+            ]
+        return item
+
+    def get_normalizer(self, mode="limits", **kwargs):
+        normalizer = LinearNormalizer()
+        normalizer.fit(data=self.data, last_n_dims=1, mode=mode, **kwargs)
+        return normalizer
+
+
+def get_datasets(filepath, n_obs_steps, n_action_steps):
+    data = {}
+    with h5py.File(filepath, "r") as f:
+        for keys in data_keys:
+            data[keys] = f[keys].value
+        for keys in metadata_keys:
+            data[keys] = f[f"meta/{keys}"][()].value
+
+    dataset_len = len(data[data_keys[0]])
+    mask = np.random.rand(dataset_len) < 0.8
+    train_data = {key: data[key][mask] for key in data_keys}
+    val_data = {key: data[key][~mask] for key in data_keys}
+    for key in metadata_keys:
+        train_data[key] = data[key]
+        val_data[key] = data[key]
+    train_dataset = DanceDataset(train_data, n_obs_steps, n_action_steps)
+    val_dataset = DanceDataset(val_data, n_obs_steps, n_action_steps)
+    return train_dataset, val_dataset

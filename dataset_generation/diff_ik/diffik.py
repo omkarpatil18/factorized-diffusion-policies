@@ -12,8 +12,7 @@ import numpy as np
 import time
 import h5py
 from dataset_generation.traj_generator import Trajectory
-
-DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
+from utils.misc import DATA_DIR
 
 
 class GenerateDemosFromDiffIK:

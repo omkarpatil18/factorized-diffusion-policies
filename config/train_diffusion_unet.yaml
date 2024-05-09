@@ -1,20 +1,16 @@
 defaults:
   - _self_
-    - task: dance
 
 name: train_diffusion_unet
-obs_dim: ${task.obs_dim}
-action_dim: ${task.action_dim}
-keypoint_dim: ${task.keypoint_dim}
-task_name: ${task.name}
 exp_name: "default"
+obs_dim: 7
+action_dim: 7
 
-horizon: 16
-n_obs_steps: 2
-n_action_steps: 8
+horizon: 1
+n_obs_steps: 3
+n_action_steps: 1
 n_latency_steps: 0
 past_action_visible: False  
-keypoint_visible_rate: 1.0
 obs_as_local_cond: False
 obs_as_global_cond: False
 pred_action_steps_only: False
@@ -24,9 +20,9 @@ policy:
 
   model:
     _target_: model.conditional_unet1d.ConditionalUnet1D
-    input_dim: "${eval: ${task.action_dim} if ${obs_as_local_cond} or ${obs_as_global_cond} else ${task.obs_dim} + ${task.action_dim}}"
-    local_cond_dim: "${eval: ${task.obs_dim} if ${obs_as_local_cond} else None}"
-    global_cond_dim: "${eval: ${task.obs_dim}*${n_obs_steps} if ${obs_as_global_cond} else None}"
+    input_dim: "${eval: ${action_dim} if ${obs_as_local_cond} or ${obs_as_global_cond} else ${obs_dim} + ${action_dim}}"
+    local_cond_dim: "${eval: ${obs_dim} if ${obs_as_local_cond} else None}"
+    global_cond_dim: "${eval: ${obs_dim}*${n_obs_steps} if ${obs_as_global_cond} else None}"
     diffusion_step_embed_dim: 256
     down_dims: [256, 512, 1024]
     kernel_size: 5
@@ -67,6 +63,10 @@ ema:
   power: 0.75
   min_value: 0.0
   max_value: 0.9999
+
+dataset:
+  horizon: ${horizon}
+  n_obs_steps: ${n_obs_steps}
 
 dataloader:
   batch_size: 256
@@ -116,8 +116,8 @@ logging:
   project: diffusion_policy_debug
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
-  tags: ["${name}", "${task_name}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}
+  tags: ["${name}", "${traj.generator.key}", "${exp_name}"]
   id: null
   group: null
 
@@ -131,14 +131,14 @@ checkpoint:
   save_last_snapshot: False
 
 multi_run:
-  run_dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
-  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+  run_dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
   sweep:
-    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
     subdir: ${hydra.job.num}

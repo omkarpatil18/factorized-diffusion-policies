@@ -8,7 +8,7 @@ HOME = "/home/omkar/src/compositional_dance"
 # HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
 sys.path.append(HOME)
 
-from dataset_generation.utils import set_seed
+from utils.misc import set_seed
 from diff_ik.diffik import GenerateDemosFromDiffIK
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
