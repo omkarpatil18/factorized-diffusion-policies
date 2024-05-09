@@ -9,3 +9,4 @@ traj:
     sampler:
       _target_: dataset_generation.box_sampler.Sampler3D
     freq: 1
+    ampl: 0.523

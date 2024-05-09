@@ -70,9 +70,13 @@ class Point(Trajectory):
 class OscillateXAxis(Point):
     """Return the quat of the eef fixed at a point and oscillating (90) about the X-axis."""
 
+    def __init__(self, ampl=np.pi / 4, **kwargs):
+        super().__init__(**kwargs)
+        self.ampl = ampl
+
     def quat_step(self, t: float) -> np.ndarray:
         theta0 = self.euler_angles[0]
-        theta = np.pi / 4 * np.sin(2 * np.pi * self.freq * t) + theta0
+        theta = self.ampl * np.sin(2 * np.pi * self.freq * t) + theta0
         rot = radius.from_euler(
             "xyz", [theta, self.euler_angles[1], self.euler_angles[2]]
         )
@@ -82,9 +86,13 @@ class OscillateXAxis(Point):
 class OscillateYAxis(Point):
     """Return the quat of the eef fixed at a point and oscillating (90) about the Y-axis."""
 
+    def __init__(self, ampl=np.pi / 4, **kwargs):
+        super().__init__(**kwargs)
+        self.ampl = ampl
+
     def quat_step(self, t: float) -> np.ndarray:
         theta0 = self.euler_angles[1]
-        theta = np.pi / 4 * np.sin(2 * np.pi * self.freq * t) + theta0
+        theta = self.ampl * np.sin(2 * np.pi * self.freq * t) + theta0
         rot = radius.from_euler(
             "xyz", [self.euler_angles[0], theta, self.euler_angles[2]]
         )
@@ -94,9 +102,13 @@ class OscillateYAxis(Point):
 class OscillateZAxis(Point):
     """Return the quat of the eef fixed at a point and oscillating (90) about the Z-axis."""
 
+    def __init__(self, ampl=np.pi / 4, **kwargs):
+        super().__init__(**kwargs)
+        self.ampl = ampl
+
     def quat_step(self, t: float) -> np.ndarray:
         theta0 = self.euler_angles[2]
-        theta = np.pi / 4 * np.sin(2 * np.pi * self.freq * t) + theta0
+        theta = self.ampl * np.sin(2 * np.pi * self.freq * t) + theta0
         rot = radius.from_euler(
             "xyz", [self.euler_angles[0], self.euler_angles[1], theta]
         )
