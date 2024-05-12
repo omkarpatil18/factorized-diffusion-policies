@@ -27,12 +27,13 @@ class DanceDataset(Dataset):
     def __getitem__(self, idx):
         item = {}
         start_ts = np.random.randint(self.n_obs_steps, len(self.data[data_keys[0]][idx]) - self.n_action_steps)
+        # dice the input in the policy depending on the type of conditioning imposed
         for key in data_keys:
             item[f"{key}_obs"] = self.data[key][idx][
-                start_ts - self.n_obs_steps : start_ts
+                start_ts - self.n_obs_steps : start_ts + self.n_action_steps
             ]
             item[f"{key}_action"] = self.data[key][idx][
-                start_ts : start_ts + self.n_action_steps
+                start_ts - self.n_obs_steps : start_ts + self.n_action_steps
             ]
         return item
 

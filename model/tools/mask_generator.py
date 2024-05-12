@@ -40,17 +40,13 @@ class LowdimMaskGenerator(ModuleAttrMixin):
         self,
         action_dim,
         obs_dim,
-        # obs mask setup
         max_n_obs_steps=2,
-        fix_obs_steps=True,
-        # action mask
         action_visible=False,
     ):
         super().__init__()
         self.action_dim = action_dim
         self.obs_dim = obs_dim
         self.max_n_obs_steps = max_n_obs_steps
-        self.fix_obs_steps = fix_obs_steps
         self.action_visible = action_visible
 
     @torch.no_grad()
@@ -71,16 +67,7 @@ class LowdimMaskGenerator(ModuleAttrMixin):
         is_obs_dim = ~is_action_dim
 
         # generate obs mask
-        if self.fix_obs_steps:
-            obs_steps = torch.full((B,), fill_value=self.max_n_obs_steps, device=device)
-        else:
-            obs_steps = torch.randint(
-                low=1,
-                high=self.max_n_obs_steps + 1,
-                size=(B,),
-                generator=rng,
-                device=device,
-            )
+        obs_steps = torch.full((B,), fill_value=self.max_n_obs_steps, device=device)
 
         steps = torch.arange(0, T, device=device).reshape(1, T).expand(B, T)
         obs_mask = (steps.T < obs_steps).T.reshape(B, T, 1).expand(B, T, D)

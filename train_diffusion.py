@@ -24,7 +24,7 @@ from dataset import get_datasets
 from utils.misc import set_seed
 from model.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
-from utils.json_logger import JsonLogger
+from utils.misc import JsonLogger
 from model.tools.lr_scheduler import get_scheduler
 from utils.train_utils import obs_key, action_key 
 
@@ -233,15 +233,10 @@ class TrainDiffusion(BaseTrainer):
                         batch = train_sampling_batch
                         obs_dict = {obs_key: batch[obs_key]}
                         gt_action = batch[action_key]
-
+                        if cfg.obs_as_local_cond or cfg.obs_as_global_cond:
+                            gt_action = gt_action[:,  cfg.n_obs_steps:, :]
                         result = policy.predict_action(obs_dict)
-                        if cfg.pred_action_steps_only:
-                            pred_action = result[action_key]
-                            start = cfg.n_obs_steps - 1
-                            end = start + cfg.n_action_steps
-                            gt_action = gt_action[:, start:end]
-                        else:
-                            pred_action = result["action_pred"]
+                        pred_action = result["action_pred"]
                         mse = torch.nn.functional.mse_loss(pred_action, gt_action)
                         # log
                         step_log["train_action_mse_error"] = mse.item()

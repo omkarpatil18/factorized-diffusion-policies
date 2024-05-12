@@ -6,7 +6,7 @@ import einops
 from einops.layers.torch import Rearrange
 
 from model.unet.conv1d_components import Downsample1d, Upsample1d, Conv1dBlock
-from model.unet.positional_embedding import SinusoidalPosEmb
+from model.unet.conv1d_components import SinusoidalPosEmb
 
 logger = logging.getLogger(__name__)
 

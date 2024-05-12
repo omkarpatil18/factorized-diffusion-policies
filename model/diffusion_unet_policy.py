@@ -17,7 +17,6 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         self,
         model: ConditionalUnet1D,
         noise_scheduler: DDPMScheduler,
-        horizon,
         obs_dim,
         action_dim,
         n_action_steps,
@@ -25,34 +24,26 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         num_inference_steps=None,
         obs_as_local_cond=False,
         obs_as_global_cond=False,
-        pred_action_steps_only=False,
-        oa_step_convention=False,
         # parameters passed to step
         **kwargs,
     ):
         super().__init__()
         assert not (obs_as_local_cond and obs_as_global_cond)
-        if pred_action_steps_only:
-            assert obs_as_global_cond
         self.model = model
         self.noise_scheduler = noise_scheduler
         self.mask_generator = LowdimMaskGenerator(
             action_dim=action_dim,
             obs_dim=0 if (obs_as_local_cond or obs_as_global_cond) else obs_dim,
             max_n_obs_steps=n_obs_steps,
-            fix_obs_steps=True,
             action_visible=False,
         )
         self.normalizer = LinearNormalizer()
-        self.horizon = horizon
         self.obs_dim = obs_dim
         self.action_dim = action_dim
         self.n_action_steps = n_action_steps
         self.n_obs_steps = n_obs_steps
         self.obs_as_local_cond = obs_as_local_cond
         self.obs_as_global_cond = obs_as_global_cond
-        self.pred_action_steps_only = pred_action_steps_only
-        self.oa_step_convention = oa_step_convention
         self.kwargs = kwargs
 
         if num_inference_steps is None:
@@ -115,8 +106,8 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         B, _, Do = nobs.shape
         To = self.n_obs_steps
         assert Do == self.obs_dim
-        T = self.horizon
         Da = self.action_dim
+        Ta = self.n_action_steps
 
         # build input
         device = self.device
@@ -129,20 +120,18 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             # condition through local feature
             # all zero except first To timesteps
             local_cond = nobs[:, :To]
-            shape = (B, T, Da)
+            shape = (B, Ta, Da)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
         elif self.obs_as_global_cond:
             # condition throught global feature
             global_cond = nobs[:, :To].reshape(nobs.shape[0], -1)
-            shape = (B, T, Da)
-            if self.pred_action_steps_only:
-                shape = (B, self.n_action_steps, Da)
+            shape = (B, Ta, Da)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
         else:
             # condition through impainting
-            shape = (B, T, Da + Do)
+            shape = (B, Ta+To, Da+Do)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
             cond_data[:, :To, Da:] = nobs[:, :To]
@@ -161,22 +150,10 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         naction_pred = nsample[..., :Da]
         action_pred = self.normalizer[action_key].unnormalize(naction_pred)
 
-        # get action
-        if self.pred_action_steps_only:
-            action = action_pred
-        else:
-            start = To
-            if self.oa_step_convention:
-                start = To - 1
-            end = start + self.n_action_steps
-            action = action_pred[:, start:end]
-
-        result = {action_key: action, "action_pred": action_pred}
+        result = {action_key: action_pred, "action_pred": action_pred}
         if not (self.obs_as_local_cond or self.obs_as_global_cond):
             nobs_pred = nsample[..., Da:]
             obs_pred = self.normalizer[obs_key].unnormalize(nobs_pred)
-            action_obs_pred = obs_pred[:, start:end]
-            result["action_obs_pred"] = action_obs_pred
             result["obs_pred"] = obs_pred
         return result
 
@@ -194,28 +171,17 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         # handle different ways of passing observation
         local_cond = None
         global_cond = None
-        trajectory = action
+        trajectory = action[:,  self.n_obs_steps:, :]
         if self.obs_as_local_cond:
             # zero out observations after n_obs_steps
-            local_cond = obs
-            local_cond[:, self.n_obs_steps :, :] = 0
+            local_cond = obs[:, : self.n_obs_steps, :]
         elif self.obs_as_global_cond:
             global_cond = obs[:, : self.n_obs_steps, :].reshape(obs.shape[0], -1)
-            if self.pred_action_steps_only:
-                To = self.n_obs_steps
-                start = To
-                if self.oa_step_convention:
-                    start = To - 1
-                end = start + self.n_action_steps
-                trajectory = action[:, start:end]
         else:
             trajectory = torch.cat([action, obs], dim=-1)
 
-        # generate impainting mask
-        if self.pred_action_steps_only:
-            condition_mask = torch.zeros_like(trajectory, dtype=torch.bool)
-        else:
-            condition_mask = self.mask_generator(trajectory.shape)
+        # mask for loss
+        condition_mask = self.mask_generator(trajectory.shape)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)

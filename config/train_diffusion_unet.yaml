@@ -2,18 +2,15 @@ defaults:
   - _self_
 
 name: train_diffusion_unet
-exp_name: "default"
+exp_name: "unet"
 obs_dim: 7
 action_dim: 7
 
-horizon: 1
 n_obs_steps: 3
 n_action_steps: 1
-n_latency_steps: 0
 past_action_visible: False  
-obs_as_local_cond: True
+obs_as_local_cond: False
 obs_as_global_cond: False
-pred_action_steps_only: False
 
 policy:
   _target_: model.diffusion_unet_policy.DiffusionUnetPolicy
@@ -44,19 +41,13 @@ policy:
     steps_offset: 0
     prediction_type: epsilon # or sample
 
-  horizon: ${horizon}
   obs_dim: ${obs_dim}
   action_dim: ${action_dim}
-  n_action_steps: ${eval:'${n_action_steps}+${n_latency_steps}'}
+  n_action_steps: ${n_action_steps}
   n_obs_steps: ${n_obs_steps}
   num_inference_steps: 8
   obs_as_local_cond: ${obs_as_local_cond}
   obs_as_global_cond: ${obs_as_global_cond}
-  pred_action_steps_only: ${pred_action_steps_only}
-  oa_step_convention: True
-
-  # scheduler.step params
-  # predict_epsilon: True
 
 ema:
   _target_: model.ema_model.EMAModel
@@ -67,7 +58,6 @@ ema:
   max_value: 0.9999
 
 dataset:
-  horizon: ${horizon}
   filepath: /home/local/ASUAD/opatil3/datasets/compositional_dance/${traj.generator.key}.h5
   n_obs_steps: ${n_obs_steps}
   n_action_steps: ${n_action_steps}
@@ -117,7 +107,7 @@ training:
   tqdm_interval_sec: 1.0
 
 logging:
-  project: diffusion_policy_debug
+  project: compositional_dance
   resume: True
   mode: online
   name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}
