@@ -91,7 +91,7 @@ class GenerateDemosFromDiffIK:
         self.js = []
         self.jv = []
         self.ja = []
-        self.eef_pose = []
+        self.eef = []
 
 
     def set_control_error(self):
@@ -165,10 +165,10 @@ class GenerateDemosFromDiffIK:
                 # Toggle site frame visualization.
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
-                js, jv, ja, eef_pose = self.sim_traj(viewer)
+                js, jv, ja, eef = self.sim_traj(viewer)
         else:
             mujoco.mj_resetDataKeyframe(self.model, self.data, self.key_id)
-            js, jv, ja, eef_pose = self.sim_traj()
+            js, jv, ja, eef = self.sim_traj()
 
         if js is None:
             return 0
@@ -176,7 +176,7 @@ class GenerateDemosFromDiffIK:
             self.js.append(js)
             self.jv.append(jv)
             self.ja.append(ja)
-            self.eef_pose.append(eef_pose)
+            self.eef.append(eef)
             return 1
 
     def sim_traj(self, viewer=None):
@@ -184,7 +184,7 @@ class GenerateDemosFromDiffIK:
         js = []
         jv = []
         ja = []
-        eef_pose = [np.array(self.tg.start_eef)]
+        eef = [np.array(self.tg.start_eef)]
         self.data.mocap_pos[self.mocap_id, 0:3] = self.tg.start_eef[:3]
         self.data.mocap_quat[self.mocap_id, 0:4] = self.tg.start_eef[3:]
 
@@ -193,7 +193,7 @@ class GenerateDemosFromDiffIK:
         self.set_control_error()
         itr = 0
         while np.linalg.norm(self.error) > err_tol:
-            self.control_js(eef_pose[0])
+            self.control_js(eef[0])
             itr += 1
             if itr > 1000:
                 print("DiffIK failed to solve for initial position")
@@ -206,9 +206,9 @@ class GenerateDemosFromDiffIK:
         js.append(self.data.qpos.copy())
         jv.append(self.data.qvel.copy())
         ja.append(self.data.act.copy())
-        eef_pose.append(np.zeros(7))
-        eef_pose[-1][:3] = self.data.site(self.site_id).xpos.copy()
-        mujoco.mju_mat2Quat(eef_pose[-1][3:], self.data.site(self.site_id).xmat)
+        eef.append(np.zeros(7))
+        eef[-1][:3] = self.data.site(self.site_id).xpos.copy()
+        mujoco.mju_mat2Quat(eef[-1][3:], self.data.site(self.site_id).xmat)
         while self.data.time < self.tg.traj_time:
             step_start = time.time()
 
@@ -228,14 +228,14 @@ class GenerateDemosFromDiffIK:
             js.append(self.data.qpos.copy())
             jv.append(self.data.qvel.copy())
             ja.append(self.data.act.copy())
-            eef_pose.append(np.zeros(7))
-            eef_pose[-1][:3] = self.data.site(self.site_id).xpos.copy()
-            mujoco.mju_mat2Quat(eef_pose[-1][3:], self.data.site(self.site_id).xmat)
+            eef.append(np.zeros(7))
+            eef[-1][:3] = self.data.site(self.site_id).xpos.copy()
+            mujoco.mju_mat2Quat(eef[-1][3:], self.data.site(self.site_id).xmat)
 
             time_until_next_step = self.dt - (time.time() - step_start)
             if time_until_next_step > 0:
                 time.sleep(time_until_next_step)
-        return js, jv, ja, eef_pose
+        return js, jv, ja, eef
 
     def save_data(self, ds_name):
         with h5py.File(os.path.join(DATA_DIR, f"{ds_name}.h5"), "w") as hf:
@@ -251,9 +251,9 @@ class GenerateDemosFromDiffIK:
             for idx, ja in enumerate(self.ja):
                 ja_grp.create_dataset(f"{idx}", data=ja)
 
-            eef_pose_grp = hf.create_group("eef")
-            for idx, eef_pose in enumerate(self.eef_pose):
-                eef_pose_grp.create_dataset(f"{idx}", data=eef_pose)
+            eef_grp = hf.create_group("eef")
+            for idx, eef in enumerate(self.eef):
+                eef_grp.create_dataset(f"{idx}", data=eef)
 
             meta_grp = hf.create_group("meta")
             meta_grp.create_dataset("integration_dt", data=self.integration_dt)

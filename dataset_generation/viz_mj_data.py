@@ -17,8 +17,8 @@ FILENAME = "demo_spiral_x.h5"
 DATA_DIR = "/home/omkar/datasets/compositional_dance"
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
-    js_traj_grp = f["js_traj"]
-    eef_pose_grp = f["eef_pose"]
+    js_grp = f["js"]
+    eef_grp = f["eef"]
     dt = f["meta/dt"][()]
     actuator_ids = f["meta/actuator_ids"][()]
 
@@ -49,22 +49,22 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
         mujoco.mjv_defaultFreeCamera(model, viewer.cam)
         viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
-        for idx in np.random.choice(range(len(js_traj_grp)), 10):
-            js_traj = js_traj_grp[str(idx)][()]
-            eef_pose = eef_pose_grp[str(idx)][()]
+        for idx in np.random.choice(range(len(js_grp)), 10):
+            js = js_grp[str(idx)][()]
+            eef = eef_grp[str(idx)][()]
 
             # Wait for the simulator to catch up
-            data.ctrl[actuator_ids] = js_traj[0][actuator_ids]
-            data.mocap_pos[0, 0:3] = eef_pose[0][:3]
-            data.mocap_quat[0, 0:4] = eef_pose[0][3:]
+            data.ctrl[actuator_ids] = js[0][actuator_ids]
+            data.mocap_pos[0, 0:3] = eef[0][:3]
+            data.mocap_quat[0, 0:4] = eef[0][3:]
             step_start = time.time()
             while time.time() - step_start < 1:
                 mujoco.mj_step(model, data)
             viewer.sync()
 
-            for js_idx, js in enumerate(js_traj):
+            for js_idx, js in enumerate(js):
                 step_start = time.time()
-                pose = eef_pose[js_idx]
+                pose = eef[js_idx]
                 target_pos = pose[:3]
                 target_quat = pose[3:]
 
