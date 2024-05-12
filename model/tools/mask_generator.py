@@ -1,6 +1,5 @@
 from typing import Sequence, Optional
 import torch
-from torch import nn
 from model.tools import ModuleAttrMixin
 
 

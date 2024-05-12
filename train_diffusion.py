@@ -1,6 +1,7 @@
 """Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy"""
 
 import os
+import sys
 import copy
 import hydra
 import torch
@@ -12,6 +13,10 @@ import random
 import wandb
 import tqdm
 
+# HOME = "/home/omkar/src/compositional_dance"
+HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
+sys.path.append(HOME)
+
 from model.diffusion_unet_policy import DiffusionUnetPolicy
 from utils.train_utils import BaseTrainer
 from diffusers.training_utils import EMAModel
@@ -21,6 +26,7 @@ from model.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
 from utils.json_logger import JsonLogger
 from model.tools.lr_scheduler import get_scheduler
+from utils.train_utils import obs_key, action_key 
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
@@ -60,7 +66,7 @@ class TrainDiffusion(BaseTrainer):
                 self.load_checkpoint(path=lastest_ckpt_path)
 
         # configure datasets
-        train_dataset, val_dataset = get_datasets(cfg.dataset)
+        train_dataset, val_dataset = get_datasets(**cfg.dataset)
         train_dataloader = DataLoader(train_dataset, **cfg.dataloader)
         val_dataloader = DataLoader(val_dataset, **cfg.val_dataloader)
         normalizer = train_dataset.get_normalizer()
@@ -90,7 +96,7 @@ class TrainDiffusion(BaseTrainer):
         wandb_run = wandb.init(
             dir=str(self.output_dir),
             config=OmegaConf.to_container(cfg, resolve=True),
-            **cfg.logging,
+            **cfg.logging
         )
         wandb.config.update(
             {
@@ -225,12 +231,12 @@ class TrainDiffusion(BaseTrainer):
                     with torch.no_grad():
                         # sample trajectory from training set, and evaluate difference
                         batch = train_sampling_batch
-                        obs_dict = {"obs": batch["obs"]}
-                        gt_action = batch["action"]
+                        obs_dict = {obs_key: batch[obs_key]}
+                        gt_action = batch[action_key]
 
                         result = policy.predict_action(obs_dict)
                         if cfg.pred_action_steps_only:
-                            pred_action = result["action"]
+                            pred_action = result[action_key]
                             start = cfg.n_obs_steps - 1
                             end = start + cfg.n_action_steps
                             gt_action = gt_action[:, start:end]
@@ -282,7 +288,7 @@ class TrainDiffusion(BaseTrainer):
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),
-    config_name=pathlib.Path(__file__).stem,
+    # config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
     # resolve immediately so all the ${now:} resolvers

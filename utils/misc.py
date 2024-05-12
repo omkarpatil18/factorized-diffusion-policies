@@ -3,7 +3,8 @@ import random
 import torch
 import numpy as np
 
-HOME = "/home/omkar/"
+# HOME = "/home/omkar/"
+HOME = "/home/local/ASUAD/opatil3/"
 DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
 
 

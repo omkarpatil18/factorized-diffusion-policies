@@ -1,5 +1,5 @@
 defaults:
-  - _self_
+  - train_diffusion_unet
 
 traj:
   generator:

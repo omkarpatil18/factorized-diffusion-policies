@@ -1,8 +1,8 @@
 import sys
 import os
 
-# HOME = "/home/local/ASUAD/opatil3/"
-HOME = "/home/omkar/"
+HOME = "/home/local/ASUAD/opatil3/"
+# HOME = "/home/omkar/"
 
 sys.path.append(os.path.join(HOME, "src/compositional_dance"))
 
@@ -33,7 +33,7 @@ class GenerateDemosFromDiffIK:
         gravity_compensation: bool = True
 
         # Simulation timestep in seconds.
-        self.dt: float = 0.002
+        self.dt: float = 0.01
 
         # Maximum allowable joint velocity in rad/s. Set to 0 to disable.
         self.max_angvel = 0.0
@@ -227,12 +227,12 @@ class GenerateDemosFromDiffIK:
         return js_traj, eef_pose
 
     def save_data(self, ds_name):
-        with h5py.File(os.path.join(DATA_DIR, f"demo_{ds_name}.h5"), "w") as hf:
-            js_traj_grp = hf.create_group("js_traj")
+        with h5py.File(os.path.join(DATA_DIR, f"{ds_name}.h5"), "w") as hf:
+            js_traj_grp = hf.create_group("js")
             for idx, js_traj in enumerate(self.js_traj):
                 js_traj_grp.create_dataset(f"{idx}", data=js_traj)
 
-            eef_pose_grp = hf.create_group("eef_pose")
+            eef_pose_grp = hf.create_group("eef")
             for idx, eef_pose in enumerate(self.eef_pose):
                 eef_pose_grp.create_dataset(f"{idx}", data=eef_pose)
 

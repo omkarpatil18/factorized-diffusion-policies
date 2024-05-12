@@ -11,7 +11,7 @@ n_obs_steps: 3
 n_action_steps: 1
 n_latency_steps: 0
 past_action_visible: False  
-obs_as_local_cond: False
+obs_as_local_cond: True
 obs_as_global_cond: False
 pred_action_steps_only: False
 
@@ -19,7 +19,7 @@ policy:
   _target_: model.diffusion_unet_policy.DiffusionUnetPolicy
 
   model:
-    _target_: model.conditional_unet1d.ConditionalUnet1D
+    _target_: model.unet.conditional_unet1d.ConditionalUnet1D
     input_dim: "${eval: ${action_dim} if ${obs_as_local_cond} or ${obs_as_global_cond} else ${obs_dim} + ${action_dim}}"
     local_cond_dim: "${eval: ${obs_dim} if ${obs_as_local_cond} else None}"
     global_cond_dim: "${eval: ${obs_dim}*${n_obs_steps} if ${obs_as_global_cond} else None}"
@@ -28,7 +28,9 @@ policy:
     kernel_size: 5
     n_groups: 8
     cond_predict_scale: True
-  
+    n_obs_steps: ${n_obs_steps}
+    n_action_steps: ${n_action_steps}
+
   noise_scheduler:
     _target_: diffusers.schedulers.scheduling_ddim.DDIMScheduler
     num_train_timesteps: 100
@@ -57,7 +59,7 @@ policy:
   # predict_epsilon: True
 
 ema:
-  _target_: diffusion_policy.model.diffusion.ema_model.EMAModel
+  _target_: model.ema_model.EMAModel
   update_after_step: 0
   inv_gamma: 1.0
   power: 0.75
@@ -66,7 +68,9 @@ ema:
 
 dataset:
   horizon: ${horizon}
+  filepath: /home/local/ASUAD/opatil3/datasets/compositional_dance/${traj.generator.key}.h5
   n_obs_steps: ${n_obs_steps}
+  n_action_steps: ${n_action_steps}
 
 dataloader:
   batch_size: 256
@@ -123,10 +127,10 @@ logging:
 
 checkpoint:
   topk:
-    monitor_key: test_mean_score
+    monitor_key: val_loss
     mode: max
     k: 5
-    format_str: 'epoch={epoch:04d}-test_mean_score={test_mean_score:.3f}.ckpt'
+    format_str: 'epoch={epoch:04d}-val-loss={val_loss:.3f}.ckpt'
   save_last_ckpt: True
   save_last_snapshot: False
 

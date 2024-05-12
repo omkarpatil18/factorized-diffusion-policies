@@ -1,8 +1,8 @@
 import sys
 import os
 
-# HOME = "/home/local/ASUAD/opatil3/"
-HOME = "/home/omkar/"
+HOME = "/home/local/ASUAD/opatil3/"
+# HOME = "/home/omkar/"
 
 sys.path.append(os.path.join(HOME, "src/compositional_dance"))
 
@@ -13,8 +13,8 @@ import h5py
 import numpy as np
 
 FILENAME = "demo_spiral_x.h5"
-# DATA_DIR = "/home/local/ASUAD/opatil3/datasets/compositional_dance"
-DATA_DIR = "/home/omkar/datasets/compositional_dance"
+DATA_DIR = "/home/local/ASUAD/opatil3/datasets/compositional_dance"
+# DATA_DIR = "/home/omkar/datasets/compositional_dance"
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     js_traj_grp = f["js_traj"]

@@ -9,6 +9,7 @@ from model.tools.normalizer import LinearNormalizer
 from model.unet.conditional_unet1d import ConditionalUnet1D
 from model.tools.mask_generator import LowdimMaskGenerator
 from model.tools.module_attr_mixin import ModuleAttrMixin
+from utils.train_utils import obs_key, action_key
 
 
 class DiffusionUnetPolicy(ModuleAttrMixin):
@@ -105,12 +106,12 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         self, obs_dict: Dict[str, torch.Tensor]
     ) -> Dict[str, torch.Tensor]:
         """
-        obs_dict: must include "obs" key
-        result: must include "action" key
+        obs_dict: must include obs key
+        result: must include action key
         """
 
-        assert "obs" in obs_dict
-        nobs = self.normalizer["obs"].normalize(obs_dict["obs"])
+        assert obs_key in obs_dict
+        nobs = self.normalizer[obs_key].normalize(obs_dict[obs_key])
         B, _, Do = nobs.shape
         To = self.n_obs_steps
         assert Do == self.obs_dim
@@ -127,8 +128,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         if self.obs_as_local_cond:
             # condition through local feature
             # all zero except first To timesteps
-            local_cond = torch.zeros(size=(B, T, Do), device=device, dtype=dtype)
-            local_cond[:, :To] = nobs[:, :To]
+            local_cond = nobs[:, :To]
             shape = (B, T, Da)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
@@ -159,7 +159,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
 
         # unnormalize prediction
         naction_pred = nsample[..., :Da]
-        action_pred = self.normalizer["action"].unnormalize(naction_pred)
+        action_pred = self.normalizer[action_key].unnormalize(naction_pred)
 
         # get action
         if self.pred_action_steps_only:
@@ -171,10 +171,10 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             end = start + self.n_action_steps
             action = action_pred[:, start:end]
 
-        result = {"action": action, "action_pred": action_pred}
+        result = {action_key: action, "action_pred": action_pred}
         if not (self.obs_as_local_cond or self.obs_as_global_cond):
             nobs_pred = nsample[..., Da:]
-            obs_pred = self.normalizer["obs"].unnormalize(nobs_pred)
+            obs_pred = self.normalizer[obs_key].unnormalize(nobs_pred)
             action_obs_pred = obs_pred[:, start:end]
             result["action_obs_pred"] = action_obs_pred
             result["obs_pred"] = obs_pred
@@ -188,8 +188,8 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         # normalize input
         assert "valid_mask" not in batch
         nbatch = self.normalizer.normalize(batch)
-        obs = nbatch["obs"]
-        action = nbatch["action"]
+        obs = nbatch[obs_key]
+        action = nbatch[action_key]
 
         # handle different ways of passing observation
         local_cond = None

@@ -4,8 +4,8 @@ import hydra
 import numpy as np
 from omegaconf import OmegaConf
 
-HOME = "/home/omkar/src/compositional_dance"
-# HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
+# HOME = "/home/omkar/src/compositional_dance"
+HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
 sys.path.append(HOME)
 
 from utils.misc import set_seed
@@ -19,10 +19,9 @@ def gen_data(cfg: OmegaConf):
     OmegaConf.resolve(cfg)
     print(OmegaConf.to_yaml(cfg))
     tg = hydra.utils.instantiate(cfg.traj.generator)
-    planner = GenerateDemosFromDiffIK(tg, sample_ori=False, gui=True)
-    NUM_DEMOS = 10
+    planner = GenerateDemosFromDiffIK(tg, sample_ori=False, gui=False)
     idx = 0
-    while idx < NUM_DEMOS:
+    while idx < cfg.traj.generator.demos:
         print("Generating demo idx: ", idx)
 
         if planner.gen_demo():

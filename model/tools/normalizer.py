@@ -6,6 +6,8 @@ import torch.nn as nn
 from model.tools.pytorch_util import dict_apply
 from model.tools.dict_of_tensor_mixin import DictOfTensorMixin
 
+def clean(key):
+    return key.replace('obs', '').replace('action', '').replace('_', '')
 
 class LinearNormalizer(DictOfTensorMixin):
     avaliable_modes = ["limits", "gaussian"]
@@ -50,7 +52,7 @@ class LinearNormalizer(DictOfTensorMixin):
         return self.normalize(x)
 
     def __getitem__(self, key: str):
-        return SingleFieldLinearNormalizer(self.params_dict[key])
+        return SingleFieldLinearNormalizer(self.params_dict[clean(key)])
 
     def __setitem__(self, key: str, value: "SingleFieldLinearNormalizer"):
         self.params_dict[key] = value.params_dict
@@ -59,7 +61,7 @@ class LinearNormalizer(DictOfTensorMixin):
         if isinstance(x, dict):
             result = dict()
             for key, value in x.items():
-                params = self.params_dict[key]
+                params = self.params_dict[clean(key)]
                 result[key] = _normalize(value, params, forward=forward)
             return result
         else:
@@ -205,7 +207,7 @@ def _fit(
     assert output_max > output_min
 
     # convert data to torch and type
-    if isinstance(data):
+    if isinstance(data, object):
         data = data[:]
     if isinstance(data, np.ndarray):
         data = torch.from_numpy(data)

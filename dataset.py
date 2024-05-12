@@ -4,9 +4,9 @@ import numpy as np
 from torch.utils.data import Dataset
 from model.tools.normalizer import LinearNormalizer
 
-data_keys = ["js_traj", "eef_pose"]
-metadata_keys = ["dt", "actuator_ids"]
 
+data_keys = ["js", "eef"]
+metadata_keys = ["dt", "actuator_ids"]
 
 class DanceDataset(Dataset):
     def __init__(self, data, n_obs_steps, n_action_steps):
@@ -17,6 +17,7 @@ class DanceDataset(Dataset):
             n_action_steps (int): Number of action steps.
         """
         self.data = data
+        
         self.n_obs_steps = n_obs_steps
         self.n_action_steps = n_action_steps
 
@@ -25,10 +26,13 @@ class DanceDataset(Dataset):
 
     def __getitem__(self, idx):
         item = {}
-        start_ts = np.random.randint(self.n_obs_steps, len(self) - self.n_action_steps)
+        start_ts = np.random.randint(self.n_obs_steps, len(self.data[data_keys[0]][idx]) - self.n_action_steps)
         for key in data_keys:
-            item[key] = self.data[key][idx][
-                start_ts - self.n_obs_steps : start_ts + self.n_action_steps
+            item[f"{key}_obs"] = self.data[key][idx][
+                start_ts - self.n_obs_steps : start_ts
+            ]
+            item[f"{key}_action"] = self.data[key][idx][
+                start_ts : start_ts + self.n_action_steps
             ]
         return item
 
@@ -38,21 +42,24 @@ class DanceDataset(Dataset):
         return normalizer
 
 
-def get_datasets(filepath, n_obs_steps, n_action_steps):
+def get_datasets(filepath, n_obs_steps, n_action_steps, **kwargs):
     data = {}
     with h5py.File(filepath, "r") as f:
-        for keys in data_keys:
-            data[keys] = f[keys].value
-        for keys in metadata_keys:
-            data[keys] = f[f"meta/{keys}"][()].value
+        for key in data_keys:
+            data[key] = []
+            for i in range(len(f[key])):
+                data[key].append(np.array(f[key][f"{i}"]))
+            data[key] = np.array(data[key])
+        # for key in metadata_keys:
+        #     data[key] = f[f"meta/{key}"][()]
 
     dataset_len = len(data[data_keys[0]])
     mask = np.random.rand(dataset_len) < 0.8
     train_data = {key: data[key][mask] for key in data_keys}
     val_data = {key: data[key][~mask] for key in data_keys}
-    for key in metadata_keys:
-        train_data[key] = data[key]
-        val_data[key] = data[key]
+    # for key in metadata_keys:
+    #     train_data[key] = data[key]
+    #     val_data[key] = data[key]
     train_dataset = DanceDataset(train_data, n_obs_steps, n_action_steps)
     val_dataset = DanceDataset(val_data, n_obs_steps, n_action_steps)
     return train_dataset, val_dataset
