@@ -88,8 +88,11 @@ class GenerateDemosFromDiffIK:
         self.error_quat = np.zeros(4)
 
         # Structures to store the data
-        self.js_traj = []
+        self.js = []
+        self.jv = []
+        self.ja = []
         self.eef_pose = []
+
 
     def set_control_error(self):
         """Stores error as a reference to the memory allocated for C functions."""
@@ -162,21 +165,25 @@ class GenerateDemosFromDiffIK:
                 # Toggle site frame visualization.
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
-                js_traj, eef_pose = self.sim_traj(viewer)
+                js, jv, ja, eef_pose = self.sim_traj(viewer)
         else:
             mujoco.mj_resetDataKeyframe(self.model, self.data, self.key_id)
-            js_traj, eef_pose = self.sim_traj()
+            js, jv, ja, eef_pose = self.sim_traj()
 
-        if js_traj is None:
+        if js is None:
             return 0
         else:
-            self.js_traj.append(js_traj)
+            self.js.append(js)
+            self.jv.append(jv)
+            self.ja.append(ja)
             self.eef_pose.append(eef_pose)
             return 1
 
     def sim_traj(self, viewer=None):
         # Fix eef orientation
-        js_traj = []
+        js = []
+        jv = []
+        ja = []
         eef_pose = [np.array(self.tg.start_eef)]
         self.data.mocap_pos[self.mocap_id, 0:3] = self.tg.start_eef[:3]
         self.data.mocap_quat[self.mocap_id, 0:4] = self.tg.start_eef[3:]
@@ -196,7 +203,9 @@ class GenerateDemosFromDiffIK:
             viewer.sync()
         self.data.time = 0.0
         # Save data
-        js_traj.append(self.data.qpos.copy())
+        js.append(self.data.qpos.copy())
+        jv.append(self.data.qvel.copy())
+        ja.append(self.data.act.copy())
         eef_pose.append(np.zeros(7))
         eef_pose[-1][:3] = self.data.site(self.site_id).xpos.copy()
         mujoco.mju_mat2Quat(eef_pose[-1][3:], self.data.site(self.site_id).xmat)
@@ -216,7 +225,9 @@ class GenerateDemosFromDiffIK:
             )
             if viewer:
                 viewer.sync()
-            js_traj.append(self.data.qpos.copy())
+            js.append(self.data.qpos.copy())
+            jv.append(self.data.qvel.copy())
+            ja.append(self.data.act.copy())
             eef_pose.append(np.zeros(7))
             eef_pose[-1][:3] = self.data.site(self.site_id).xpos.copy()
             mujoco.mju_mat2Quat(eef_pose[-1][3:], self.data.site(self.site_id).xmat)
@@ -224,13 +235,21 @@ class GenerateDemosFromDiffIK:
             time_until_next_step = self.dt - (time.time() - step_start)
             if time_until_next_step > 0:
                 time.sleep(time_until_next_step)
-        return js_traj, eef_pose
+        return js, jv, ja, eef_pose
 
     def save_data(self, ds_name):
         with h5py.File(os.path.join(DATA_DIR, f"{ds_name}.h5"), "w") as hf:
-            js_traj_grp = hf.create_group("js")
-            for idx, js_traj in enumerate(self.js_traj):
-                js_traj_grp.create_dataset(f"{idx}", data=js_traj)
+            js_grp = hf.create_group("js")
+            for idx, js in enumerate(self.js):
+                js_grp.create_dataset(f"{idx}", data=js)
+
+            jv_grp = hf.create_group("jv")
+            for idx, jv in enumerate(self.jv):
+                jv_grp.create_dataset(f"{idx}", data=jv)
+
+            ja_grp = hf.create_group("ja")
+            for idx, ja in enumerate(self.ja):
+                ja_grp.create_dataset(f"{idx}", data=ja)
 
             eef_pose_grp = hf.create_group("eef")
             for idx, eef_pose in enumerate(self.eef_pose):
