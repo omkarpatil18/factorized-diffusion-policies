@@ -2,7 +2,7 @@
 
 import numpy as np
 from scipy.spatial.transform import Rotation as radius
-from box_sampler import CUBE_DIM, X_BOUNDS, Y_BOUNDS, Z_BOUNDS
+from .box_sampler import CUBE_DIM, X_BOUNDS, Y_BOUNDS, Z_BOUNDS
 
 
 class Trajectory:

@@ -13,8 +13,8 @@ import random
 import wandb
 import tqdm
 
-# HOME = "/home/omkar/src/compositional_dance"
-HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
+HOME = "/home/omkar/src/compositional_dance"
+# HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
 sys.path.append(HOME)
 
 from model.diffusion_unet_policy import DiffusionUnetPolicy

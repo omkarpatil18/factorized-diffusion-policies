@@ -26,7 +26,7 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     model = mujoco.MjModel.from_xml_path(
         os.path.join(
             HOME,
-            "src/compositional_dance/dataset_generation/diff_ik/franka_emika_panda/mjcf/scene.xml",
+            "src/compositional_dance/dataset_generation/    franka_emika_panda/mjcf/scene.xml",
         )
     )
     # fmt: off

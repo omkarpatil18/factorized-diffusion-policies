@@ -6,3 +6,6 @@ traj:
     demos: 10
     sample_ori: false
     oo_box_check: true
+  
+rollout:
+  num: 10

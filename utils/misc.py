@@ -8,8 +8,8 @@ import json
 import numbers
 
 
-# HOME = "/home/omkar/"
-HOME = "/home/local/ASUAD/opatil3/"
+HOME = "/home/omkar/"
+# HOME = "/home/local/ASUAD/opatil3/"
 DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
 
 
@@ -24,6 +24,7 @@ def set_seed(seed: int = 42) -> None:
     # Set a fixed value for the hash seed
     os.environ["PYTHONHASHSEED"] = str(seed)
     print(f"Random seed set as {seed}")
+
 
 class JsonLogger:
     def __init__(
@@ -103,4 +104,3 @@ class JsonLogger:
 
     def get_last_log(self):
         return copy.deepcopy(self.last_log)
-

@@ -1,8 +1,8 @@
 import sys
 import os
 
-HOME = "/home/local/ASUAD/opatil3/"
-# HOME = "/home/omkar/"
+# HOME = "/home/local/ASUAD/opatil3/"
+HOME = "/home/omkar/"
 
 sys.path.append(os.path.join(HOME, "src/compositional_dance"))
 
@@ -15,7 +15,7 @@ from dataset_generation.traj_generator import Trajectory
 from utils.misc import DATA_DIR
 
 
-class GenerateDemosFromDiffIK:
+class DiffIK:
     def __init__(self, tg: Trajectory, sample_ori=False, gui=False):
         self.gui = gui
         self.tg = tg  # trajectory generator obj
@@ -42,7 +42,7 @@ class GenerateDemosFromDiffIK:
         self.model = mujoco.MjModel.from_xml_path(
             os.path.join(
                 HOME,
-                "src/compositional_dance/dataset_generation/diff_ik/franka_emika_panda/mjcf/scene.xml",
+                "src/compositional_dance/dataset_generation/franka_emika_panda/mjcf/scene.xml",
             )
         )
         self.data = mujoco.MjData(self.model)
@@ -92,7 +92,6 @@ class GenerateDemosFromDiffIK:
         self.jv = []
         self.ja = []
         self.eef = []
-
 
     def set_control_error(self):
         """Stores error as a reference to the memory allocated for C functions."""
@@ -146,9 +145,6 @@ class GenerateDemosFromDiffIK:
         mujoco.mj_step(self.model, self.data)
 
     def gen_demo(self):
-        # sample a trajectory
-        self.tg.sample(sample_ori=self.sample_ori)
-
         if self.gui:
             with mujoco.viewer.launch_passive(
                 model=self.model,
@@ -179,12 +175,10 @@ class GenerateDemosFromDiffIK:
             self.eef.append(eef)
             return 1
 
-    def sim_traj(self, viewer=None):
-        # Fix eef orientation
-        js = []
-        jv = []
-        ja = []
-        eef = [np.array(self.tg.start_eef)]
+    def set_initial_state(self, viewer):
+        # sample a trajectory
+        self.tg.sample(sample_ori=self.sample_ori)
+
         self.data.mocap_pos[self.mocap_id, 0:3] = self.tg.start_eef[:3]
         self.data.mocap_quat[self.mocap_id, 0:4] = self.tg.start_eef[3:]
 
@@ -193,15 +187,24 @@ class GenerateDemosFromDiffIK:
         self.set_control_error()
         itr = 0
         while np.linalg.norm(self.error) > err_tol:
-            self.control_js(eef[0])
+            self.control_js(np.array(self.tg.start_eef))
             itr += 1
             if itr > 1000:
                 print("DiffIK failed to solve for initial position")
                 return None, None
-
         if viewer:
             viewer.sync()
-        self.data.time = 0.0
+
+    def sim_traj(self, viewer=None):
+        # Fix eef orientation
+        js = []
+        jv = []
+        ja = []
+        eef = [np.array(self.tg.start_eef)]
+
+        # Set the initial state
+        self.set_initial_state(viewer)
+
         # Save data
         js.append(self.data.qpos.copy())
         jv.append(self.data.qvel.copy())
@@ -209,6 +212,8 @@ class GenerateDemosFromDiffIK:
         eef.append(np.zeros(7))
         eef[-1][:3] = self.data.site(self.site_id).xpos.copy()
         mujoco.mju_mat2Quat(eef[-1][3:], self.data.site(self.site_id).xmat)
+
+        self.data.time = 0.0
         while self.data.time < self.tg.traj_time:
             step_start = time.time()
 
