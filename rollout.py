@@ -1,27 +1,18 @@
 """Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy"""
 
 import os
-import sys
 import copy
 import torch
-import argparse
 import time
 import mujoco
 import mujoco.viewer
 import hydra
 import numpy as np
 from omegaconf import OmegaConf
-
-
-HOME = "/home/omkar/src/compositional_dance"
-# HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
-sys.path.append(HOME)
-
-from utils.train_utils import obs_key, action_key
+from utils.train_utils import obs_key
 from dataset_generation.diffik import DiffIK
-from model.diffusion_unet_policy import DiffusionUnetPolicy
 from train_diffusion import TrainDiffusion
-from diffusers.training_utils import EMAModel
+from utils.misc import HOME
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
@@ -51,6 +42,10 @@ class PolicyRollout:
             policy = self.trd.ema_model
         policy.to(device)
 
+        # diffusion is slow
+        if self.tg.traj_time < 2:
+            self.tg.traj_time = 2
+
         with mujoco.viewer.launch_passive(
             model=model,
             data=data,
@@ -69,9 +64,10 @@ class PolicyRollout:
                     # Check for OOB termination
                     pos = self.tg.pos_step(t=data.time)
                     if pos is None:
+                        print("-- OOB termination --")
                         break
 
-                    # Control the js to the desired end-effector position and orientation.
+                    # Control the js to the desired end-effector position and orientation.x``
                     with torch.no_grad():
                         obs_dict = {
                             obs_key: np.expand_dims(
@@ -84,19 +80,20 @@ class PolicyRollout:
                     data.ctrl[diffik.actuator_ids] = pred_action.cpu().numpy()[0]
                     mujoco.mj_step(model, data)
                     viewer.sync()
-                    if viewer:
-                        viewer.sync()
 
                     time_until_next_step = diffik.dt - (time.time() - step_start)
                     if time_until_next_step > 0:
                         time.sleep(time_until_next_step)
 
 
-# --config-dir=config/line --config-name=line_x +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/08.15.57_train_diffusion_unet_line_x/checkpoints/latest.ckpt
+# --config-dir=config/line --config-name=line_x +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/17.27.43_train_diffusion_unet_line_x/checkpoints/latest.ckpt
+# --config-dir=config/line --config-name=line_x +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/17.28.21_train_diffusion_unet_line_y/checkpoints/latest.ckpt
 # --config-dir=config/line --config-name=line_x +path=/home/omkar/src/compositional_dance/data/outputs/2024.05.12/08.15.57_train_diffusion_unet_line_x/checkpoints/latest.ckpt
 
 
-@hydra.main(version_base=None, config_path=os.path.join(HOME, "config"))
+@hydra.main(
+    version_base=None, config_path=os.path.join(HOME, "src/compositional_dance/config")
+)
 def main(cfg: OmegaConf):
     rollout = PolicyRollout(cfg)
     rollout.run()

@@ -1,20 +1,13 @@
-import sys
 import os
-
-# HOME = "/home/local/ASUAD/opatil3/"
-HOME = "/home/omkar/"
-
-sys.path.append(os.path.join(HOME, "src/compositional_dance"))
-
 import time
 import mujoco
 import mujoco.viewer
 import h5py
 import numpy as np
+from utils.misc import HOME
 
 FILENAME = "demo_spiral_x.h5"
-# DATA_DIR = "/home/local/ASUAD/opatil3/datasets/compositional_dance"
-DATA_DIR = "/home/omkar/datasets/compositional_dance"
+DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     js_grp = f["js"]

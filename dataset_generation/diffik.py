@@ -1,18 +1,11 @@
-import sys
 import os
-
-# HOME = "/home/local/ASUAD/opatil3/"
-HOME = "/home/omkar/"
-
-sys.path.append(os.path.join(HOME, "src/compositional_dance"))
-
 import mujoco
 import mujoco.viewer
 import numpy as np
 import time
 import h5py
 from dataset_generation.traj_generator import Trajectory
-from utils.misc import DATA_DIR
+from utils.misc import DATA_DIR, HOME
 
 
 class DiffIK:
@@ -196,6 +189,7 @@ class DiffIK:
             viewer.sync()
 
     def sim_traj(self, viewer=None):
+        self.set_initial_state(viewer)
         # Fix eef orientation
         js = []
         jv = []

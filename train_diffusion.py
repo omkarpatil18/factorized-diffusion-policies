@@ -1,7 +1,6 @@
 """Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy"""
 
 import os
-import sys
 import copy
 import hydra
 import torch
@@ -9,14 +8,8 @@ from omegaconf import OmegaConf
 import pathlib
 from torch.utils.data import DataLoader
 import numpy as np
-import random
 import wandb
 import tqdm
-
-HOME = "/home/omkar/src/compositional_dance"
-# HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
-sys.path.append(HOME)
-
 from model.diffusion_unet_policy import DiffusionUnetPolicy
 from utils.train_utils import BaseTrainer
 from diffusers.training_utils import EMAModel
@@ -26,7 +19,7 @@ from model.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
 from utils.misc import JsonLogger
 from model.tools.lr_scheduler import get_scheduler
-from utils.train_utils import obs_key, action_key 
+from utils.train_utils import obs_key, action_key
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
@@ -96,7 +89,7 @@ class TrainDiffusion(BaseTrainer):
         wandb_run = wandb.init(
             dir=str(self.output_dir),
             config=OmegaConf.to_container(cfg, resolve=True),
-            **cfg.logging
+            **cfg.logging,
         )
         wandb.config.update(
             {
@@ -234,7 +227,7 @@ class TrainDiffusion(BaseTrainer):
                         obs_dict = {obs_key: batch[obs_key]}
                         gt_action = batch[action_key]
                         if cfg.obs_as_local_cond or cfg.obs_as_global_cond:
-                            gt_action = gt_action[:,  cfg.n_obs_steps:, :]
+                            gt_action = gt_action[:, cfg.n_obs_steps :, :]
                         result = policy.predict_action(obs_dict)
                         pred_action = result["action_pred"]
                         mse = torch.nn.functional.mse_loss(pred_action, gt_action)

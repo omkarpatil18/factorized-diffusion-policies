@@ -1,14 +1,8 @@
 import os
-import sys
 import hydra
 import numpy as np
 from omegaconf import OmegaConf
-
-HOME = "/home/omkar/src/compositional_dance"
-# HOME = "/home/local/ASUAD/opatil3/src/compositional_dance"
-sys.path.append(HOME)
-
-from utils.misc import set_seed
+from utils.misc import set_seed, HOME
 from dataset_generation.diffik import DiffIK
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
@@ -19,7 +13,7 @@ def gen_data(cfg: OmegaConf):
     OmegaConf.resolve(cfg)
     print(OmegaConf.to_yaml(cfg))
     tg = hydra.utils.instantiate(cfg.traj.generator)
-    planner = DiffIK(tg, sample_ori=False, gui=False)
+    planner = DiffIK(tg, sample_ori=False, gui=True)
     idx = 0
     while idx < cfg.traj.generator.demos:
         print("Generating demo idx: ", idx)
