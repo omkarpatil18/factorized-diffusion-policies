@@ -45,7 +45,7 @@ class Trajectory:
         return self.start_eef[3:]
 
     def oo_box_check(self, x, y, z):
-        PAD = 0.1
+        PAD = 0.01
         if x > X_BOUNDS[1] + PAD or x < X_BOUNDS[0] - PAD:
             return False
         if y > Y_BOUNDS[1] + PAD or y < Y_BOUNDS[0] - PAD:

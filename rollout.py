@@ -11,6 +11,7 @@ import numpy as np
 from omegaconf import OmegaConf
 from utils.train_utils import obs_key
 from dataset_generation.diffik import DiffIK
+from dataset_generation.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
 from utils.misc import HOME
 
@@ -22,7 +23,7 @@ class PolicyRollout:
     def __init__(self, cfg: OmegaConf):
         OmegaConf.resolve(cfg)
         print(OmegaConf.to_yaml(cfg))
-        self.tg = hydra.utils.instantiate(cfg.traj.generator)
+        self.tg: Trajectory = hydra.utils.instantiate(cfg.traj.generator)
         self.diffik = DiffIK(
             self.tg, sample_ori=cfg.traj.generator.sample_ori, gui=False
         )
@@ -43,8 +44,8 @@ class PolicyRollout:
         policy.to(device)
 
         # diffusion is slow
-        if self.tg.traj_time < 2:
-            self.tg.traj_time = 2
+        if self.tg.traj_time < 10:
+            self.tg.traj_time = 10
 
         with mujoco.viewer.launch_passive(
             model=model,
@@ -61,12 +62,6 @@ class PolicyRollout:
                 while data.time < self.tg.traj_time:
                     step_start = time.time()
 
-                    # Check for OOB termination
-                    pos = self.tg.pos_step(t=data.time)
-                    if pos is None:
-                        print("-- OOB termination --")
-                        break
-
                     # Control the js to the desired end-effector position and orientation.x``
                     with torch.no_grad():
                         obs_dict = {
@@ -81,13 +76,18 @@ class PolicyRollout:
                     mujoco.mj_step(model, data)
                     viewer.sync()
 
+                    # Check for OOB termination
+                    if not self.tg.oo_box_check(*data.site(diffik.site_id).xpos.copy()):
+                        print("-- OOB termination --")
+                        break
+
                     time_until_next_step = diffik.dt - (time.time() - step_start)
                     if time_until_next_step > 0:
                         time.sleep(time_until_next_step)
 
 
 # --config-dir=config/line --config-name=line_x +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/17.27.43_train_diffusion_unet_line_x/checkpoints/latest.ckpt
-# --config-dir=config/line --config-name=line_x +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/17.28.21_train_diffusion_unet_line_y/checkpoints/latest.ckpt
+# --config-dir=config/line --config-name=line_y +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/17.28.21_train_diffusion_unet_line_y/checkpoints/latest.ckpt
 # --config-dir=config/line --config-name=line_x +path=/home/omkar/src/compositional_dance/data/outputs/2024.05.12/08.15.57_train_diffusion_unet_line_x/checkpoints/latest.ckpt
 
 

@@ -1,15 +1,21 @@
 import os
+import sys
 import hydra
 import numpy as np
 from omegaconf import OmegaConf
-from utils.misc import set_seed, HOME
-from dataset_generation.diffik import DiffIK
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from utils import set_seed, HOME
+from diffik import DiffIK
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 
-@hydra.main(version_base=None, config_path=os.path.join(HOME, "config"))
+@hydra.main(
+    version_base=None, config_path=os.path.join(HOME, "src/compositional_dance/config")
+)
 def gen_data(cfg: OmegaConf):
+    print(os.path.join(os.path.dirname(__file__), ".."))
     OmegaConf.resolve(cfg)
     print(OmegaConf.to_yaml(cfg))
     tg = hydra.utils.instantiate(cfg.traj.generator)
