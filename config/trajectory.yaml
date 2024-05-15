@@ -3,8 +3,8 @@ defaults:
 
 traj:
   generator:
-    demos: 10
-    sample_ori: false
+    demos: 250
+    sample_ori: true
     oo_box_check: true
   
 rollout:

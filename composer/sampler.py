@@ -4,7 +4,6 @@ import torch
 def compositional_sample(
     condition_data,
     condition_mask,
-    local_cond=None,
     global_cond=None,
     generator=None,
     base_policies=None,
@@ -33,7 +32,7 @@ def compositional_sample(
         outputs = []
         for policy in base_policies:
             outputs.append(
-                policy.model(trajectory, t, local_cond=local_cond, global_cond=global_cond)
+                policy.model(trajectory, t, global_cond=global_cond)
             )
         # 3. compute previous image: x_t -> x_t-1
         trajectory = scheduler.step(

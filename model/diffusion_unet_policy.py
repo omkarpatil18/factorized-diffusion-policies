@@ -22,18 +22,16 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         n_action_steps,
         n_obs_steps,
         num_inference_steps=None,
-        obs_as_local_cond=False,
         obs_as_global_cond=False,
         # parameters passed to step
         **kwargs,
     ):
         super().__init__()
-        assert not (obs_as_local_cond and obs_as_global_cond)
         self.model = model
         self.noise_scheduler = noise_scheduler
         self.mask_generator = LowdimMaskGenerator(
             action_dim=action_dim,
-            obs_dim=0 if (obs_as_local_cond or obs_as_global_cond) else obs_dim,
+            obs_dim=0 if obs_as_global_cond else obs_dim,
             max_n_obs_steps=n_obs_steps,
             action_visible=False,
         )
@@ -42,7 +40,6 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         self.action_dim = action_dim
         self.n_action_steps = n_action_steps
         self.n_obs_steps = n_obs_steps
-        self.obs_as_local_cond = obs_as_local_cond
         self.obs_as_global_cond = obs_as_global_cond
         self.kwargs = kwargs
 
@@ -55,7 +52,6 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         self,
         condition_data,
         condition_mask,
-        local_cond=None,
         global_cond=None,
         generator=None,
         # keyword arguments to scheduler.step
@@ -80,7 +76,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
 
             # 2. predict model output
             model_output = model(
-                trajectory, t, local_cond=local_cond, global_cond=global_cond
+                trajectory, t, global_cond=global_cond
             )
 
             # 3. compute previous image: x_t -> x_t-1
@@ -116,16 +112,8 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         dtype = self.dtype
 
         # handle different ways of passing observation
-        local_cond = None
         global_cond = None
-        if self.obs_as_local_cond:
-            # condition through local feature
-            # all zero except first To timesteps
-            local_cond = nobs[:, :To]
-            shape = (B, Ta, Da)
-            cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
-            cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
-        elif self.obs_as_global_cond:
+        if self.obs_as_global_cond:
             # condition throught global feature
             global_cond = nobs[:, :To].reshape(nobs.shape[0], -1)
             shape = (B, Ta, Da)
@@ -145,7 +133,6 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         nsample = sampler(
             cond_data,
             cond_mask,
-            local_cond=local_cond,
             global_cond=global_cond,
             base_policies=base_policies,
             scheduler=self.noise_scheduler,
@@ -157,7 +144,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         action_pred = self.normalizer[action_key].unnormalize(naction_pred)
 
         result = {action_key: action_pred, "action_pred": action_pred}
-        if not (self.obs_as_local_cond or self.obs_as_global_cond):
+        if not self.obs_as_global_cond:
             nobs_pred = nsample[..., Da:]
             obs_pred = self.normalizer[obs_key].unnormalize(nobs_pred)
             result["obs_pred"] = obs_pred
@@ -175,13 +162,8 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         action = nbatch[action_key]
 
         # handle different ways of passing observation
-        local_cond = None
         global_cond = None
-        if self.obs_as_local_cond:
-            # zero out observations after n_obs_steps
-            local_cond = obs[:, : self.n_obs_steps, :]
-            trajectory = action[:, self.n_obs_steps :, :]
-        elif self.obs_as_global_cond:
+        if self.obs_as_global_cond:
             global_cond = obs[:, : self.n_obs_steps, :].reshape(obs.shape[0], -1)
             trajectory = action[:, self.n_obs_steps :, :]
         else:
@@ -213,7 +195,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
 
         # Predict the noise residual
         pred = self.model(
-            noisy_trajectory, timesteps, local_cond=local_cond, global_cond=global_cond
+            noisy_trajectory, timesteps, global_cond=global_cond
         )
 
         pred_type = self.noise_scheduler.config.prediction_type

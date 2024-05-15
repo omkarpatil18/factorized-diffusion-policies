@@ -226,7 +226,7 @@ class TrainDiffusion(BaseTrainer):
                         batch = train_sampling_batch
                         obs_dict = {obs_key: batch[obs_key]}
                         gt_action = batch[action_key]
-                        if cfg.obs_as_local_cond or cfg.obs_as_global_cond:
+                        if cfg.obs_as_global_cond:
                             gt_action = gt_action[:, cfg.n_obs_steps :, :]
                         result = policy.predict_action(obs_dict)
                         pred_action = result["action_pred"]

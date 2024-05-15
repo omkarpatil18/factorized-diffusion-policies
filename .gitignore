@@ -162,4 +162,5 @@ cython_debug/
 data/*
 */data/*
 outputs/*
-MUJOCO_LOG.txt
+MUJOCO_LOG.*
+multirun/*

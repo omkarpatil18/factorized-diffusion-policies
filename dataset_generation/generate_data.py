@@ -19,7 +19,7 @@ def gen_data(cfg: OmegaConf):
     OmegaConf.resolve(cfg)
     print(OmegaConf.to_yaml(cfg))
     tg = hydra.utils.instantiate(cfg.traj.generator)
-    planner = DiffIK(tg, sample_ori=False, gui=True)
+    planner = DiffIK(tg, sample_ori=False, gui=False)
     idx = 0
     while idx < cfg.traj.generator.demos:
         print("Generating demo idx: ", idx)
