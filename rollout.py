@@ -13,8 +13,10 @@ from utils.train_utils import obs_key
 from dataset_generation.diffik import DiffIK
 from dataset_generation.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
-from utils.misc import HOME
+from utils.misc import HOME, get_model_ckpt
+from composer.sampler import compositional_sample
 
+CKPT_DIR = os.path.join(HOME, "src/compositional_dance/data/outputs")
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 
@@ -27,21 +29,46 @@ class PolicyRollout:
         self.diffik = DiffIK(
             self.tg, sample_ori=cfg.traj.generator.sample_ori, gui=False
         )
-        self.trd = TrainDiffusion.create_from_checkpoint(cfg.path)
-        self.num_rollouts = cfg.rollout.num
+        ckpt_path = get_model_ckpt(
+            CKPT_DIR, cfg.traj.generator.key, ["global", "latest"]
+        )
+        if ckpt_path:
+            self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
+        else:
+            print("Initializing a new TrainDiffusion object.")
+            self.trd = TrainDiffusion(cfg)
+        self.cfg = cfg
 
     def run(self):
         trainer = self.trd
-        cfg = copy.deepcopy(trainer.cfg)
         diffik = self.diffik
         model = diffik.model
         data = diffik.data
+        cfg = self.cfg
 
+        # Check if it is a composition and load the base policies
+        num_rollouts = cfg.rollout.num
         device = torch.device(cfg.training.device)
-        policy = self.trd.model
-        if trainer.ema_model is not None:
-            policy = self.trd.ema_model
-        policy.to(device)
+        compose = cfg.rollout.compose
+        trd_objs = []
+        if compose:
+            base_policy_tags = cfg.base_policies
+            for bpt in base_policy_tags:
+                trd_objs.append(
+                    TrainDiffusion.create_from_checkpoint(
+                        get_model_ckpt(CKPT_DIR, bpt, ["global", "latest"])
+                    )
+                )
+        else:
+            trd_objs.append(trainer)
+        base_policies = []
+        for trd_obj in trd_objs:
+            if trd_obj.ema_model is not None:
+                bp = trd_obj.ema_model
+            else:
+                bp = trd_obj.model
+            bp.to(device)
+            base_policies.append(bp)
 
         # diffusion is slow
         if self.tg.traj_time < 10:
@@ -53,7 +80,7 @@ class PolicyRollout:
             show_left_ui=False,
             show_right_ui=False,
         ) as viewer:
-            for _ in range(self.num_rollouts):
+            for _ in range(num_rollouts):
                 mujoco.mj_resetDataKeyframe(model, data, 0)
                 mujoco.mjv_defaultFreeCamera(model, viewer.cam)
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
@@ -62,14 +89,21 @@ class PolicyRollout:
                 while data.time < self.tg.traj_time:
                     step_start = time.time()
 
-                    # Control the js to the desired end-effector position and orientation.x``
+                    # Control the js to the desired end-effector position and orientation.
                     with torch.no_grad():
                         obs_dict = {
                             obs_key: np.expand_dims(
-                                np.tile(data.qpos.copy(), (policy.n_obs_steps, 1)), 0
+                                np.tile(data.qpos.copy(), (bp.n_obs_steps, 1)), 0
                             )
                         }
-                        result = policy.predict_action(obs_dict)
+                        if compose:
+                            result = bp.predict_action(
+                                obs_dict,
+                                sampler=compositional_sample,
+                                base_policies=base_policies,
+                            )
+                        else:
+                            result = bp.predict_action(obs_dict)
                         pred_action = result["action_pred"]
 
                     data.ctrl[diffik.actuator_ids] = pred_action.cpu().numpy()[0]
@@ -86,11 +120,8 @@ class PolicyRollout:
                         time.sleep(time_until_next_step)
 
 
-# --config-dir=config/line --config-name=line_x +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/17.27.43_train_diffusion_unet_line_x/checkpoints/latest.ckpt
-# --config-dir=config/line --config-name=line_y +path=/home/local/ASUAD/opatil3/src/compositional_dance/data/outputs/2024.05.12/17.28.21_train_diffusion_unet_line_y/checkpoints/latest.ckpt
-# --config-dir=config/line --config-name=line_x +path=/home/omkar/src/compositional_dance/data/outputs/2024.05.12/08.15.57_train_diffusion_unet_line_x/checkpoints/latest.ckpt
-
-
+# --config-dir=config/line --config-name=line_x
+# --config-dir=config/line --config-name=line_y
 @hydra.main(
     version_base=None, config_path=os.path.join(HOME, "src/compositional_dance/config")
 )

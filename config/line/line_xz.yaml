@@ -10,3 +10,5 @@ traj:
       _target_: dataset_generation.box_sampler.Sampler2D
     freq: 1
     dir_vec: [1, 0, 1]
+
+base_policies: [line_x, line_z]

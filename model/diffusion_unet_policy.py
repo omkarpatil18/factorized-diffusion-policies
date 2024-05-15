@@ -85,7 +85,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
 
             # 3. compute previous image: x_t -> x_t-1
             trajectory = scheduler.step(
-                model_output, t, trajectory, generator=generator, **kwargs
+                model_output, t, trajectory, generator=generator  # , **kwargs
             ).prev_sample
 
         # finally make sure conditioning is enforced
@@ -94,11 +94,13 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         return trajectory
 
     def predict_action(
-        self, obs_dict: Dict[str, torch.Tensor]
+        self, obs_dict: Dict[str, torch.Tensor], sampler=None, base_policies=None
     ) -> Dict[str, torch.Tensor]:
         """
         obs_dict: must include obs key
         result: must include action key
+        sampler: If a compositional sampler is to be used
+        base_policies: Policies to compose for prediction
         """
 
         assert obs_key in obs_dict
@@ -131,18 +133,22 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
         else:
             # condition through impainting
-            shape = (B, Ta+To, Da+Do)
+            shape = (B, Ta + To, Da + Do)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
             cond_data[:, :To, Da:] = nobs[:, :To]
             cond_mask[:, :To, Da:] = True
 
+        if sampler is None:
+            sampler = self.conditional_sample
         # run sampling
-        nsample = self.conditional_sample(
+        nsample = sampler(
             cond_data,
             cond_mask,
             local_cond=local_cond,
             global_cond=global_cond,
+            base_policies=base_policies,
+            scheduler=self.noise_scheduler,
             **self.kwargs,
         )
 
@@ -171,13 +177,15 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         # handle different ways of passing observation
         local_cond = None
         global_cond = None
-        trajectory = action[:,  self.n_obs_steps:, :]
         if self.obs_as_local_cond:
             # zero out observations after n_obs_steps
             local_cond = obs[:, : self.n_obs_steps, :]
+            trajectory = action[:, self.n_obs_steps :, :]
         elif self.obs_as_global_cond:
             global_cond = obs[:, : self.n_obs_steps, :].reshape(obs.shape[0], -1)
+            trajectory = action[:, self.n_obs_steps :, :]
         else:
+            assert False, "Not implemented"
             trajectory = torch.cat([action, obs], dim=-1)
 
         # mask for loss

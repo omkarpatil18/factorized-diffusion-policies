@@ -9,3 +9,4 @@ traj:
   
 rollout:
   num: 10
+  compose: false

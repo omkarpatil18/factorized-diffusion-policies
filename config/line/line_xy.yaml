@@ -11,3 +11,4 @@ traj:
     freq: 1
     dir_vec: [1, 1, 0]
   
+base_policies: [line_x, line_y]

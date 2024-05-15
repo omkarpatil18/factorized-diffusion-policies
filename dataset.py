@@ -8,6 +8,7 @@ from model.tools.normalizer import LinearNormalizer
 data_keys = ["js", "eef"]
 metadata_keys = ["dt", "actuator_ids"]
 
+
 class DanceDataset(Dataset):
     def __init__(self, data, n_obs_steps, n_action_steps):
         """
@@ -17,7 +18,6 @@ class DanceDataset(Dataset):
             n_action_steps (int): Number of action steps.
         """
         self.data = data
-        
         self.n_obs_steps = n_obs_steps
         self.n_action_steps = n_action_steps
 
@@ -26,7 +26,9 @@ class DanceDataset(Dataset):
 
     def __getitem__(self, idx):
         item = {}
-        start_ts = np.random.randint(self.n_obs_steps, len(self.data[data_keys[0]][idx]) - self.n_action_steps)
+        start_ts = np.random.randint(
+            self.n_obs_steps, len(self.data[data_keys[0]][idx]) - self.n_action_steps
+        )
         # dice the input in the policy depending on the type of conditioning imposed
         for key in data_keys:
             item[f"{key}_obs"] = self.data[key][idx][

@@ -25,6 +25,21 @@ def set_seed(seed: int = 42) -> None:
     print(f"Random seed set as {seed}")
 
 
+def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tags=None):
+    """Recursively search for a model ckpt in a directory and its subdirectories."""
+    assert os.path.isdir(directory)
+    for root, dirnames, filenames in os.walk(directory):
+        for filename in filenames:
+            abs_path = os.path.join(root, filename)
+            if ckpt_name in os.path.join(root, abs_path):
+                sat = True
+                for tag in ckpt_tags:
+                    if tag not in abs_path:
+                        sat = False
+                if sat:
+                    return abs_path
+
+
 class JsonLogger:
     def __init__(
         self, path: str, filter_fn: Optional[Callable[[str, Any], bool]] = None
