@@ -35,7 +35,7 @@ class PolicyRollout:
         if ckpt_path:
             self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
         else:
-            print("Initializing a new TrainDiffusion object.")
+            print(">>>>>>>>>>>> Initializing a new TrainDiffusion object. <<<<<<<<<<<<")
             self.trd = TrainDiffusion(cfg)
         self.cfg = cfg
 
@@ -120,8 +120,6 @@ class PolicyRollout:
                         time.sleep(time_until_next_step)
 
 
-# --config-dir=config/line --config-name=line_x
-# --config-dir=config/line --config-name=line_y
 @hydra.main(
     version_base=None, config_path=os.path.join(HOME, "src/compositional_dance/config")
 )

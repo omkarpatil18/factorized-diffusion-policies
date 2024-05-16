@@ -83,7 +83,8 @@ class ConditionalUnet1D(nn.Module):
         n_groups=8,
         cond_predict_scale=False,
         n_obs_steps=1,
-        n_action_steps=1
+        n_action_steps=1,
+        **kwargs
     ):
         super().__init__()
         all_dims = [input_dim] + list(down_dims)

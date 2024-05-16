@@ -101,7 +101,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
 
         assert obs_key in obs_dict
         nobs = self.normalizer[obs_key].normalize(obs_dict[obs_key])
-        B, _, Do = nobs.shape
+        B, H, Do = nobs.shape
         To = self.n_obs_steps
         assert Do == self.obs_dim
         Da = self.action_dim
@@ -121,7 +121,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
         else:
             # condition through impainting
-            shape = (B, Ta + To, Da + Do)
+            shape = (B, H, Da + Do)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
             cond_data[:, :To, Da:] = nobs[:, :To]
@@ -167,7 +167,6 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             global_cond = obs[:, : self.n_obs_steps, :].reshape(obs.shape[0], -1)
             trajectory = action[:, self.n_obs_steps :, :]
         else:
-            assert False, "Not implemented"
             trajectory = torch.cat([action, obs], dim=-1)
 
         # mask for loss

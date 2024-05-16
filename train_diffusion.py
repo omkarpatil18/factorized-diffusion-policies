@@ -89,6 +89,7 @@ class TrainDiffusion(BaseTrainer):
         wandb_run = wandb.init(
             dir=str(self.output_dir),
             config=OmegaConf.to_container(cfg, resolve=True),
+            allow_val_change=True,
             **cfg.logging,
         )
         wandb.config.update(
@@ -273,6 +274,7 @@ class TrainDiffusion(BaseTrainer):
                 self.epoch += 1
 
 
+# set: traj, name, obs_as_global_cond, logging.mode
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),

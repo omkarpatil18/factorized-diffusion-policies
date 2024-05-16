@@ -10,33 +10,46 @@ metadata_keys = ["dt", "actuator_ids"]
 
 
 class DanceDataset(Dataset):
-    def __init__(self, data, n_obs_steps, n_action_steps):
+
+    def __init__(
+        self, data, n_obs_steps, n_action_steps, obs_as_global_cond, max_traj_len
+    ):
         """
         Args:
             filepath (str): Path to the HDF5 file containing the dataset.
                 n_obs_steps (int): Number of observation steps.
             n_action_steps (int): Number of action steps.
+            obs_as_global_cond (bool): Whether to use the observation as global conditioning.
+            max_traj_len (int): Maximum length of the trajectory.
         """
         self.data = data
         self.n_obs_steps = n_obs_steps
         self.n_action_steps = n_action_steps
+        self.obs_as_global_cond = obs_as_global_cond
+        self.max_traj_len = max_traj_len
 
     def __len__(self):
         return len(self.data[data_keys[0]])
 
     def __getitem__(self, idx):
         item = {}
-        start_ts = np.random.randint(
-            self.n_obs_steps, len(self.data[data_keys[0]][idx]) - self.n_action_steps
-        )
-        # dice the input in the policy depending on the type of conditioning imposed
-        for key in data_keys:
-            item[f"{key}_obs"] = self.data[key][idx][
-                start_ts - self.n_obs_steps : start_ts + self.n_action_steps
-            ]
-            item[f"{key}_action"] = self.data[key][idx][
-                start_ts - self.n_obs_steps : start_ts + self.n_action_steps
-            ]
+        if self.obs_as_global_cond:
+            start_ts = np.random.randint(
+                self.n_obs_steps,
+                len(self.data[data_keys[0]][idx]) - self.n_action_steps,
+            )
+            # dice the input in the policy depending on the type of conditioning imposed
+            for key in data_keys:
+                item[f"{key}_obs"] = self.data[key][idx][
+                    start_ts - self.n_obs_steps : start_ts + self.n_action_steps
+                ]
+                item[f"{key}_action"] = self.data[key][idx][
+                    start_ts - self.n_obs_steps : start_ts + self.n_action_steps
+                ]
+        else:
+            for key in data_keys:
+                item[f"{key}_obs"] = self.data[key][idx][: self.max_traj_len]
+                item[f"{key}_action"] = self.data[key][idx][: self.max_traj_len]
         return item
 
     def get_normalizer(self, mode="limits", **kwargs):
@@ -45,7 +58,9 @@ class DanceDataset(Dataset):
         return normalizer
 
 
-def get_datasets(filepath, n_obs_steps, n_action_steps, **kwargs):
+def get_datasets(
+    filepath, n_obs_steps, n_action_steps, obs_as_global_cond, max_traj_len, **kwargs
+):
     data = {}
     with h5py.File(filepath, "r") as f:
         for key in data_keys:
@@ -63,6 +78,10 @@ def get_datasets(filepath, n_obs_steps, n_action_steps, **kwargs):
     # for key in metadata_keys:
     #     train_data[key] = data[key]
     #     val_data[key] = data[key]
-    train_dataset = DanceDataset(train_data, n_obs_steps, n_action_steps)
-    val_dataset = DanceDataset(val_data, n_obs_steps, n_action_steps)
+    train_dataset = DanceDataset(
+        train_data, n_obs_steps, n_action_steps, obs_as_global_cond, max_traj_len
+    )
+    val_dataset = DanceDataset(
+        val_data, n_obs_steps, n_action_steps, obs_as_global_cond, max_traj_len
+    )
     return train_dataset, val_dataset
