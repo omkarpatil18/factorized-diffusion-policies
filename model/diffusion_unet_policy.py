@@ -115,7 +115,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         global_cond = None
         if self.obs_as_global_cond:
             # condition throught global feature
-            global_cond = nobs[:, :To].reshape(nobs.shape[0], -1)
+            global_cond = nobs.reshape(nobs.shape[0], -1)
             shape = (B, Ta, Da)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
@@ -164,8 +164,8 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         # handle different ways of passing observation
         global_cond = None
         if self.obs_as_global_cond:
-            global_cond = obs[:, : self.n_obs_steps, :].reshape(obs.shape[0], -1)
-            trajectory = action[:, self.n_obs_steps :, :]
+            global_cond = obs.reshape(obs.shape[0], -1)
+            trajectory = action
         else:
             trajectory = torch.cat([action, obs], dim=-1)
 

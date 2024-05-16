@@ -82,8 +82,6 @@ class ConditionalUnet1D(nn.Module):
         kernel_size=5,
         n_groups=8,
         cond_predict_scale=False,
-        n_obs_steps=1,
-        n_action_steps=1,
         **kwargs
     ):
         super().__init__()

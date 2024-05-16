@@ -35,16 +35,22 @@ class DanceDataset(Dataset):
         item = {}
         if self.obs_as_global_cond:
             start_ts = np.random.randint(
-                self.n_obs_steps,
-                len(self.data[data_keys[0]][idx]) - self.n_action_steps,
-            )
-            # dice the input in the policy depending on the type of conditioning imposed
+                0, len(self.data[data_keys[0]][idx]) - self.n_action_steps
+            )  # start action here
             for key in data_keys:
                 item[f"{key}_obs"] = self.data[key][idx][
-                    start_ts - self.n_obs_steps : start_ts + self.n_action_steps
+                    max(start_ts - self.n_obs_steps, 0) : start_ts
                 ]
+                # add padding
+                deficit = self.n_obs_steps - item[f"{key}_obs"].shape[0]
+                if deficit > 0:
+                    item[f"{key}_obs"] = np.pad(
+                        item[f"{key}_obs"],
+                        pad_width=((deficit, 0), (0, 0)),
+                        constant_values=0,
+                    )
                 item[f"{key}_action"] = self.data[key][idx][
-                    start_ts - self.n_obs_steps : start_ts + self.n_action_steps
+                    start_ts : start_ts + self.n_action_steps
                 ]
         else:
             for key in data_keys:

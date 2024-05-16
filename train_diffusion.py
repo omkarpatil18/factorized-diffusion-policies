@@ -94,6 +94,7 @@ class TrainDiffusion(BaseTrainer):
         )
         wandb.config.update(
             {
+                "allow_val_change": True,
                 "output_dir": self.output_dir,
             }
         )
@@ -227,8 +228,6 @@ class TrainDiffusion(BaseTrainer):
                         batch = train_sampling_batch
                         obs_dict = {obs_key: batch[obs_key]}
                         gt_action = batch[action_key]
-                        if cfg.obs_as_global_cond:
-                            gt_action = gt_action[:, cfg.n_obs_steps :, :]
                         result = policy.predict_action(obs_dict)
                         pred_action = result["action_pred"]
                         mse = torch.nn.functional.mse_loss(pred_action, gt_action)
