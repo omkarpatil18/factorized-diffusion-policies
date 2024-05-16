@@ -1,12 +1,16 @@
 import os
+import sys
 import time
 import mujoco
 import mujoco.viewer
 import h5py
 import numpy as np
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+
 from utils.misc import HOME
 
-FILENAME = "demo_spiral_x.h5"
+FILENAME = "line_x.h5"
 DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
@@ -19,7 +23,7 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     model = mujoco.MjModel.from_xml_path(
         os.path.join(
             HOME,
-            "src/compositional_dance/dataset_generation/    franka_emika_panda/mjcf/scene.xml",
+            "src/compositional_dance/dataset_generation/franka_emika_panda/mjcf/scene.xml",
         )
     )
     # fmt: off
@@ -43,21 +47,20 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
         viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
         for idx in np.random.choice(range(len(js_grp)), 10):
-            js = js_grp[str(idx)][()]
-            eef = eef_grp[str(idx)][()]
+            js_traj = js_grp[str(idx)][()]
+            eef_traj = eef_grp[str(idx)][()]
 
             # Wait for the simulator to catch up
-            data.ctrl[actuator_ids] = js[0][actuator_ids]
-            data.mocap_pos[0, 0:3] = eef[0][:3]
-            data.mocap_quat[0, 0:4] = eef[0][3:]
+            data.ctrl[actuator_ids] = js_traj[0][actuator_ids]
+            data.mocap_pos[0, 0:3] = eef_traj[0][:3]
+            data.mocap_quat[0, 0:4] = eef_traj[0][3:]
             step_start = time.time()
-            while time.time() - step_start < 1:
+            while time.time() - step_start < 2:
                 mujoco.mj_step(model, data)
             viewer.sync()
-
-            for js_idx, js in enumerate(js):
+            for js_idx, js in enumerate(js_traj):
                 step_start = time.time()
-                pose = eef[js_idx]
+                pose = eef_traj[js_idx]
                 target_pos = pose[:3]
                 target_quat = pose[3:]
 

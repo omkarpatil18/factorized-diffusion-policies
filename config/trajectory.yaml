@@ -1,11 +1,15 @@
 defaults:
   - train_diffusion_unet
 
+demos: 250
+gui: False
+
 traj:
   generator:
-    demos: 250
+    gui: ${gui}
+    demos: ${demos}
     sample_ori: true
-    oo_box_check: true
+    oo_box_check: True
   
 rollout:
   num: 10

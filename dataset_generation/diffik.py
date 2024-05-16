@@ -189,15 +189,12 @@ class DiffIK:
             viewer.sync()
 
     def sim_traj(self, viewer=None):
+        # Set the initial state
         self.set_initial_state(viewer)
-        # Fix eef orientation
         js = []
         jv = []
         ja = []
-        eef = [np.array(self.tg.start_eef)]
-
-        # Set the initial state
-        self.set_initial_state(viewer)
+        eef = []
 
         # Save data
         js.append(self.data.qpos.copy())

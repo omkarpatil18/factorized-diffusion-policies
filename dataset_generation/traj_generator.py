@@ -27,8 +27,8 @@ class Trajectory:
         self.x0, self.y0, self.z0 = self.sampler.sample_pos(self.key)
         if sample_ori:
             x_sample = np.random.uniform(-1, 1)
-            y_sample = np.random.uniform(0.75, 1.25)
-            self.euler_angles = [np.pi / 4 * x_sample, np.pi * y_sample, 0]
+            y_sample = np.random.uniform(0.775, 1.225)
+            self.euler_angles = [np.pi / 8 * x_sample, np.pi * y_sample, 0]
             rot = radius.from_euler("xyz", self.euler_angles)
             quat = list(rot.as_quat()[[3, 0, 1, 2]])
         else:

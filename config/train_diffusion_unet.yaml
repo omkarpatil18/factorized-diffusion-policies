@@ -8,7 +8,7 @@ action_dim: 7
 
 n_obs_steps: 3
 n_action_steps: 1
-obs_as_global_cond: true
+obs_as_global_cond: false
 
 policy:
   _target_: model.diffusion_unet_policy.DiffusionUnetPolicy
@@ -57,6 +57,7 @@ dataset:
   filepath: /home/local/ASUAD/opatil3/datasets/compositional_dance/${traj.generator.key}.h5
   n_obs_steps: ${n_obs_steps}
   n_action_steps: ${n_action_steps}
+  obs_as_global_cond: ${obs_as_global_cond}
 
 dataloader:
   batch_size: 256
