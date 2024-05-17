@@ -30,14 +30,34 @@ class PolicyRollout:
             self.tg, sample_ori=cfg.traj.generator.sample_ori, gui=False
         )
         ckpt_path = get_model_ckpt(
-            CKPT_DIR, cfg.traj.generator.key, ["global", "latest"]
+            CKPT_DIR, cfg.traj.generator.key, [cfg.rollout.tags, "latest"]
         )
         if ckpt_path:
             self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
         else:
             print(">>>>>>>>>>>> Initializing a new TrainDiffusion object. <<<<<<<<<<<<")
             self.trd = TrainDiffusion(cfg)
+        self.compose = cfg.rollout.compose
         self.cfg = cfg
+
+    def get_model_pred(self, base_policies):
+        """Get the model prediction for the current state."""
+        diffik = self.diffik
+        data = diffik.data
+        policy = base_policies[0]  # for normalizer
+        with torch.no_grad():
+            obs_dict = {obs_key: self.obs_history}
+            if self.compose:
+                result = policy.predict_action(
+                    obs_dict,
+                    sampler=compositional_sample,
+                    base_policies=base_policies,
+                    horizon=self.cfg.max_traj_len,
+                )
+            else:
+                result = policy.predict_action(obs_dict)
+            pred_action = result["action_pred"]
+        return pred_action
 
     def run(self):
         trainer = self.trd
@@ -49,16 +69,13 @@ class PolicyRollout:
         # Check if it is a composition and load the base policies
         num_rollouts = cfg.rollout.num
         device = torch.device(cfg.training.device)
-        compose = cfg.rollout.compose
         trd_objs = []
-        if compose:
+        if self.compose:
             base_policy_tags = cfg.base_policies
             for bpt in base_policy_tags:
-                trd_objs.append(
-                    TrainDiffusion.create_from_checkpoint(
-                        get_model_ckpt(CKPT_DIR, bpt, ["global", "latest"])
-                    )
-                )
+                ckpt_path = get_model_ckpt(CKPT_DIR, bpt, [cfg.rollout.tags, "latest"])
+                print(f"Loading base policy from {ckpt_path}")
+                trd_objs.append(TrainDiffusion.create_from_checkpoint(ckpt_path))
         else:
             trd_objs.append(trainer)
         base_policies = []
@@ -86,40 +103,48 @@ class PolicyRollout:
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
                 diffik.set_initial_state(viewer)
-                while data.time < self.tg.traj_time:
-                    step_start = time.time()
+                if cfg.obs_as_global_cond:
+                    self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
+                    self.obs_history[-1] = data.qpos.copy().unsqueeze(0)
 
-                    # Control the js to the desired end-effector position and orientation.
-                    with torch.no_grad():
-                        obs_dict = {
-                            obs_key: np.expand_dims(
-                                np.tile(data.qpos.copy(), (bp.n_obs_steps, 1)), 0
-                            )
-                        }
-                        if compose:
-                            result = bp.predict_action(
-                                obs_dict,
-                                sampler=compositional_sample,
-                                base_policies=base_policies,
-                            )
-                        else:
-                            result = bp.predict_action(obs_dict)
-                        pred_action = result["action_pred"]
+                    while data.time < self.tg.traj_time:
+                        step_start = time.time()
+                        pred_action = self.get_model_pred(base_policies)
+                        data.ctrl[diffik.actuator_ids] = pred_action.cpu().numpy()[0]
+                        mujoco.mj_step(model, data)
+                        viewer.sync()
+                        # Check for OOB termination
+                        if not self.tg.oo_box_check(
+                            *data.site(diffik.site_id).xpos.copy()
+                        ):
+                            print("-- OOB termination --")
+                            break
+                        time_until_next_step = diffik.dt - (time.time() - step_start)
+                        if time_until_next_step > 0:
+                            time.sleep(time_until_next_step)
+                        self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
+                        self.obs_history[-1] = data.qpos.copy().unsqueeze(0)
+                
+                
+                else:  # predicts the whole traj in one-go
+                    self.obs_history = np.tile(data.qpos.copy(), (self.cfg.n_obs_steps, 1))
+                    self.obs_history.unsqueeze(0)
+                    pred_action = self.get_model_pred(base_policies).squeeze(0)
 
-                    data.ctrl[diffik.actuator_ids] = pred_action.cpu().numpy()[0]
-                    mujoco.mj_step(model, data)
-                    viewer.sync()
+                    for js_idx in range(pred_action.shape[0]):
+                        js = (pred_action[js_idx, : trainer.model.action_dim].cpu().numpy())
+                        step_start = time.time()
+                        # Control the robot
+                        data.ctrl[diffik.actuator_ids] = js[diffik.actuator_ids]
+                        mujoco.mj_step(model, data)
+                        viewer.sync()
+                        # Run the simulation in real time
+                        time_until_next_step = diffik.dt - (time.time() - step_start)
+                        if time_until_next_step > 0:
+                            time.sleep(time_until_next_step)
 
-                    # Check for OOB termination
-                    if not self.tg.oo_box_check(*data.site(diffik.site_id).xpos.copy()):
-                        print("-- OOB termination --")
-                        break
 
-                    time_until_next_step = diffik.dt - (time.time() - step_start)
-                    if time_until_next_step > 0:
-                        time.sleep(time_until_next_step)
-
-
+# task, obs_as_global_cond, rollout.compose, rollout.num, rollout.tags, demos, gui
 @hydra.main(
     version_base=None, config_path=os.path.join(HOME, "src/compositional_dance/config")
 )

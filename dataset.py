@@ -49,6 +49,7 @@ class DanceDataset(Dataset):
                         pad_width=((deficit, 0), (0, 0)),
                         constant_values=0,
                     )
+
                 item[f"{key}_action"] = self.data[key][idx][
                     start_ts : start_ts + self.n_action_steps
                 ]

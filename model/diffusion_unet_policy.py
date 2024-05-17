@@ -75,9 +75,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             trajectory[condition_mask] = condition_data[condition_mask]
 
             # 2. predict model output
-            model_output = model(
-                trajectory, t, global_cond=global_cond
-            )
+            model_output = model(trajectory, t, global_cond=global_cond)
 
             # 3. compute previous image: x_t -> x_t-1
             trajectory = scheduler.step(
@@ -90,7 +88,11 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         return trajectory
 
     def predict_action(
-        self, obs_dict: Dict[str, torch.Tensor], sampler=None, base_policies=None
+        self,
+        obs_dict: Dict[str, torch.Tensor],
+        sampler=None,
+        base_policies=None,
+        horizon=105,
     ) -> Dict[str, torch.Tensor]:
         """
         obs_dict: must include obs key
@@ -101,7 +103,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
 
         assert obs_key in obs_dict
         nobs = self.normalizer[obs_key].normalize(obs_dict[obs_key])
-        B, H, Do = nobs.shape
+        B, _, Do = nobs.shape
         To = self.n_obs_steps
         assert Do == self.obs_dim
         Da = self.action_dim
@@ -121,7 +123,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
         else:
             # condition through impainting
-            shape = (B, H, Da + Do)
+            shape = (B, horizon, Da + Do)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
             cond_data[:, :To, Da:] = nobs[:, :To]
@@ -193,9 +195,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         noisy_trajectory[condition_mask] = trajectory[condition_mask]
 
         # Predict the noise residual
-        pred = self.model(
-            noisy_trajectory, timesteps, global_cond=global_cond
-        )
+        pred = self.model(noisy_trajectory, timesteps, global_cond=global_cond)
 
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":
