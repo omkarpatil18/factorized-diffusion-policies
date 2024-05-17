@@ -105,7 +105,7 @@ class PolicyRollout:
                 diffik.set_initial_state(viewer)
                 if cfg.obs_as_global_cond:
                     self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
-                    self.obs_history[-1] = data.qpos.copy().unsqueeze(0)
+                    self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
                     while data.time < self.tg.traj_time:
                         step_start = time.time()
@@ -123,16 +123,21 @@ class PolicyRollout:
                         if time_until_next_step > 0:
                             time.sleep(time_until_next_step)
                         self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
-                        self.obs_history[-1] = data.qpos.copy().unsqueeze(0)
-                
-                
+                        self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
+
                 else:  # predicts the whole traj in one-go
-                    self.obs_history = np.tile(data.qpos.copy(), (self.cfg.n_obs_steps, 1))
-                    self.obs_history.unsqueeze(0)
+                    self.obs_history = np.tile(
+                        data.qpos.copy(), (self.cfg.n_obs_steps, 1)
+                    )
+                    self.obs_history = np.expand_dims(self.obs_history, 0)
                     pred_action = self.get_model_pred(base_policies).squeeze(0)
 
                     for js_idx in range(pred_action.shape[0]):
-                        js = (pred_action[js_idx, : trainer.model.action_dim].cpu().numpy())
+                        js = (
+                            pred_action[js_idx, : trainer.model.action_dim]
+                            .cpu()
+                            .numpy()
+                        )
                         step_start = time.time()
                         # Control the robot
                         data.ctrl[diffik.actuator_ids] = js[diffik.actuator_ids]
