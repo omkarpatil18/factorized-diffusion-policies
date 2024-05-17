@@ -5,6 +5,7 @@ name: train_diffusion_unet
 exp_name: "unet"
 obs_dim: 7
 action_dim: 7
+max_traj_len: 105
 
 n_obs_steps: 3
 n_action_steps: 1 # has to be 4n+1
@@ -54,7 +55,7 @@ ema:
   max_value: 0.9999
 
 dataset:
-  max_traj_len: 105 # has to be 4n+1
+  max_traj_len: ${max_traj_len} # has to be 4n+1
   filepath: /home/local/ASUAD/opatil3/datasets/compositional_dance/${traj.generator.key}.h5
   n_obs_steps: ${n_obs_steps}
   n_action_steps: ${n_action_steps}

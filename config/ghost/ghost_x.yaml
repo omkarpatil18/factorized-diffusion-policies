@@ -1,0 +1,14 @@
+# @package _global_ 
+defaults:
+  - /trajectory
+
+traj:
+  generator:
+    key: "ghost_x"
+    _target_: dataset_generation.traj_generator.GhostX
+    sampler:
+      _target_: dataset_generation.box_sampler.Sampler2D
+    freq: 0.5
+    radius: 0.05
+
+base_policies: [line_x, oscillate_x_axis]

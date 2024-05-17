@@ -273,3 +273,34 @@ class SpringXY(CircleZ):
         y = self.radius * np.cos(2 * np.pi * self.freq * t) + self.y0
         z = self.z0
         return [x, y, z]
+
+
+# Ghost trajectories
+class GhostX(OscillateXAxis):
+    """Return the (x, y0, z0) coordinates of a ghost trajectory as a function of time t and frequency freq."""
+
+    def pos_step(self, t: float) -> np.ndarray:
+        y = self.y0
+        z = self.z0
+        x = self.x0 + CUBE_DIM * self.freq * t
+        return [x, y, z]
+
+
+class GhostY(OscillateYAxis):
+    """Return the (x0, y, z0) coordinates of a ghost trajectory as a function of time t and frequency freq."""
+
+    def pos_step(self, t: float) -> np.ndarray:
+        x = self.x0
+        z = self.z0
+        y = self.y0 + CUBE_DIM * self.freq * t
+        return [x, y, z]
+
+
+class GhostZ(OscillateZAxis):
+    """Return the (x0, y0, z) coordinates of a ghost trajectory as a function of time t and frequency freq."""
+
+    def pos_step(self, t: float) -> np.ndarray:
+        x = self.x0
+        y = self.y0
+        z = self.z0 + CUBE_DIM * self.freq * t
+        return [x, y, z]
