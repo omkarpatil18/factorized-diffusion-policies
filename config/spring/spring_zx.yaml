@@ -4,8 +4,8 @@ defaults:
 
 traj:
   generator:
-    key: "spring xz"
-    _target_: dataset_generation.traj_generator.SpringXZ
+    key: "spring zx"
+    _target_: dataset_generation.traj_generator.SpringZX
     sampler:
       _target_: dataset_generation.box_sampler.Sampler3D
     freq: 1

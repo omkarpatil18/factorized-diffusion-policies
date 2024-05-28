@@ -8,10 +8,9 @@ import numpy as np
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
-from utils.misc import HOME
+from utils.misc import HOME, DATA_DIR
 
 FILENAME = "line_x.h5"
-DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     js_grp = f["js"]

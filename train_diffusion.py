@@ -89,14 +89,10 @@ class TrainDiffusion(BaseTrainer):
         wandb_run = wandb.init(
             dir=str(self.output_dir),
             config=OmegaConf.to_container(cfg, resolve=True),
-            allow_val_change=True,
             **cfg.logging,
         )
         wandb.config.update(
-            {
-                "allow_val_change": True,
-                "output_dir": self.output_dir,
-            }
+            {"output_dir": self.output_dir}, allow_val_change=True
         )
 
         # configure checkpoint

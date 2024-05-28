@@ -8,9 +8,10 @@ import json
 import numbers
 
 # HOME = "/home/omkar/"
-HOME = "/home/local/ASUAD/opatil3/"
-DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
-
+# HOME = "/home/local/ASUAD/opatil3/"
+# DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
+HOME = "/home/local/ASURITE/opatil3/"
+DATA_DIR = "/media/scratch2/omkar/datasets/compositional_dance"
 
 def set_seed(seed: int = 42) -> None:
     np.random.seed(seed)

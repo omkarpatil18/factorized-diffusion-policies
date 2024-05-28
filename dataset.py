@@ -3,6 +3,7 @@ import h5py
 import numpy as np
 from torch.utils.data import Dataset
 from model.tools.normalizer import LinearNormalizer
+from utils.misc import DATA_DIR
 
 
 data_keys = ["js", "eef"]
@@ -69,7 +70,7 @@ def get_datasets(
     filepath, n_obs_steps, n_action_steps, obs_as_global_cond, max_traj_len, **kwargs
 ):
     data = {}
-    with h5py.File(filepath, "r") as f:
+    with h5py.File(os.path.join(DATA_DIR, filepath), "r") as f:
         for key in data_keys:
             data[key] = []
             for i in range(len(f[key])):

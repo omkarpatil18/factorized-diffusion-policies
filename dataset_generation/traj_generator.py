@@ -55,9 +55,9 @@ class Trajectory:
         return True
 
 
-# Point trajectories
-class Point(Trajectory):
-    """Return the quat of the eef fixed at a point as a function of time t and frequency freq."""
+# Pendulum trajectories
+class Pendulum(Trajectory):
+    """Return the quat of the eef fixed at a Pendulum as a function of time t and frequency freq."""
 
     def pos_step(self, t: float) -> np.ndarray:
         pos = [self.x0, self.y0, self.z0]
@@ -67,8 +67,8 @@ class Point(Trajectory):
 
 
 # Oscillating eef with fixed position
-class OscillateXAxis(Point):
-    """Return the quat of the eef fixed at a point and oscillating (90) about the X-axis."""
+class OscillateXAxis(Pendulum):
+    """Return the quat of the eef fixed at a Pendulum and oscillating (90) about the X-axis."""
 
     def __init__(self, ampl=np.pi / 4, **kwargs):
         super().__init__(**kwargs)
@@ -83,8 +83,8 @@ class OscillateXAxis(Point):
         return list(rot.as_quat()[[3, 0, 1, 2]])
 
 
-class OscillateYAxis(Point):
-    """Return the quat of the eef fixed at a point and oscillating (90) about the Y-axis."""
+class OscillateYAxis(Pendulum):
+    """Return the quat of the eef fixed at a Pendulum and oscillating (90) about the Y-axis."""
 
     def __init__(self, ampl=np.pi / 4, **kwargs):
         super().__init__(**kwargs)
@@ -99,8 +99,8 @@ class OscillateYAxis(Point):
         return list(rot.as_quat()[[3, 0, 1, 2]])
 
 
-class OscillateZAxis(Point):
-    """Return the quat of the eef fixed at a point and oscillating (90) about the Z-axis."""
+class OscillateZAxis(Pendulum):
+    """Return the quat of the eef fixed at a Pendulum and oscillating (90) about the Z-axis."""
 
     def __init__(self, ampl=np.pi / 4, **kwargs):
         super().__init__(**kwargs)
@@ -228,8 +228,13 @@ class SpiralZ(CircleZ):
 
 # 2D Spring trajectories
 class SpringYZ(CircleX):
-    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius radius centered at
-    (x0, y0 + CUBE_DIM * self.freq * t, z0) as a function of time t and frequency freq.
+    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
+    (
+        x0, 
+        y0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t, 
+        z0 + self.radius * np.cos(2 * np.pi * self.freq * t)
+    ) 
+    as a function of time t and frequency freq.
     """
 
     def pos_step(self, t: float) -> np.ndarray:
@@ -242,10 +247,14 @@ class SpringYZ(CircleX):
         x = self.x0
         return [x, y, z]
 
-
-class SpringXZ(CircleY):
-    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius radius centered at
-    (x0, y0, z0 + CUBE_DIM * self.freq * t) as a function of time t and frequency freq.
+class SpringZX(CircleY):
+    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
+    (
+        x0 + self.radius * np.cos(2 * np.pi * self.freq * t), 
+        y0, 
+        z0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
+    ) 
+    as a function of time t and frequency freq.
     """
 
     def pos_step(self, t: float) -> np.ndarray:
@@ -260,10 +269,14 @@ class SpringXZ(CircleY):
 
 
 class SpringXY(CircleZ):
-    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius radius centered at
-    (x0 + CUBE_DIM * self.freq * t, y0, z0) as a function of time t and frequency freq.
+    """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
+    (
+        x0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
+        y0 + self.radius * np.cos(2 * np.pi * self.freq * t), 
+        z0
+    ) 
+    as a function of time t and frequency freq.
     """
-
     def pos_step(self, t: float) -> np.ndarray:
         x = (
             self.radius * np.sin(2 * np.pi * self.freq * t)
