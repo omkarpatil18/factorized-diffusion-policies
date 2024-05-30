@@ -10,7 +10,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.misc import HOME, DATA_DIR
 
-FILENAME = "line_x.h5"
+FILENAME = "line_z.h5"
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     js_grp = f["js"]
@@ -25,6 +25,9 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
             "src/compositional_dance/dataset_generation/franka_emika_panda/mjcf/scene.xml",
         )
     )
+    # Override the simulation timestep.
+    model.opt.timestep = dt
+
     # fmt: off
     # Name of bodies we wish to apply gravity compensation to.
     body_names = [

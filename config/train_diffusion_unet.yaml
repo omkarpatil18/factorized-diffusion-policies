@@ -6,7 +6,7 @@ exp_name: "unet"
 obs_dim: 7
 action_dim: 7
 max_traj_len: 105
-n_obs_steps: 3
+n_obs_steps: 1
 n_action_steps: 1 # has to be 4n+1
 obs_as_global_cond: true
 

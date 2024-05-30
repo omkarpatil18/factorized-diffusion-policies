@@ -8,7 +8,7 @@ traj:
   generator:
     gui: ${gui}
     demos: ${demos}
-    sample_ori: true
+    sample_ori: false
     oo_box_check: True
   
 rollout:

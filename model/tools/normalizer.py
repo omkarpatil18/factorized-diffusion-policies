@@ -5,8 +5,18 @@ import torch
 import torch.nn as nn
 from model.tools.pytorch_util import dict_apply
 
+FRANKA_JOINT_LIMITS = np.asarray(
+    [
+        [-2.8973, -1.7628, -2.8973, -3.0718, -2.8973, -0.0175, -2.8973],
+        [2.8973, 1.7628, 2.8973, -0.0698, 2.8973, 3.7525, 2.8973],
+    ],
+    dtype=np.float32,
+).T
+
+
 def clean(key):
-    return key.replace('obs', '').replace('action', '').replace('_', '')
+    return key.replace("obs", "").replace("action", "").replace("_", "")
+
 
 class DictOfTensorMixin(nn.Module):
     def __init__(self, params_dict=None):
@@ -19,7 +29,16 @@ class DictOfTensorMixin(nn.Module):
     def device(self):
         return next(iter(self.parameters())).device
 
-    def _load_from_state_dict(self, state_dict, prefix, local_metadata, strict, missing_keys, unexpected_keys, error_msgs):
+    def _load_from_state_dict(
+        self,
+        state_dict,
+        prefix,
+        local_metadata,
+        strict,
+        missing_keys,
+        unexpected_keys,
+        error_msgs,
+    ):
         def dfs_add(dest, keys, value: torch.Tensor):
             if len(keys) == 1:
                 dest[keys[0]] = value
@@ -34,15 +53,16 @@ class DictOfTensorMixin(nn.Module):
             for key, value in state_dict.items():
                 value: torch.Tensor
                 if key.startswith(prefix):
-                    param_keys = key[len(prefix):].split('.')[1:]
+                    param_keys = key[len(prefix) :].split(".")[1:]
                     # if len(param_keys) == 0:
                     #     import pdb; pdb.set_trace()
                     dfs_add(out_dict, param_keys, value.clone())
             return out_dict
- 
-        self.params_dict = load_dict(state_dict, prefix + 'params_dict')
+
+        self.params_dict = load_dict(state_dict, prefix + "params_dict")
         self.params_dict.requires_grad_(False)
-        return 
+        return
+
 
 class LinearNormalizer(DictOfTensorMixin):
     avaliable_modes = ["limits", "gaussian"]
@@ -61,6 +81,8 @@ class LinearNormalizer(DictOfTensorMixin):
     ):
         if isinstance(data, dict):
             for key, value in data.items():
+                if key == "js":  # min-max normalization
+                    mode = "joint_limits"
                 self.params_dict[key] = _fit(
                     value,
                     last_n_dims=last_n_dims,
@@ -237,32 +259,44 @@ def _fit(
     range_eps=1e-4,
     fit_offset=True,
 ):
-    assert mode in ["limits", "gaussian"]
+    assert mode in ["joint_limits", "limits", "gaussian"]
     assert last_n_dims >= 0
     assert output_max > output_min
 
-    # convert data to torch and type
-    if isinstance(data, object):
-        data = data[:]
-    if isinstance(data, np.ndarray):
-        data = torch.from_numpy(data)
-    if dtype is not None:
-        data = data.type(dtype)
+    if data:
+        # convert data to torch and type
+        if isinstance(data, object):
+            data = data[:]
+        if isinstance(data, np.ndarray):
+            data = torch.from_numpy(data)
+        if dtype is not None:
+            data = data.type(dtype)
 
-    # convert shape
-    dim = 1
-    if last_n_dims > 0:
-        dim = np.prod(data.shape[-last_n_dims:])
-    data = data.reshape(-1, dim)
+        # convert shape
+        dim = 1
+        if last_n_dims > 0:
+            dim = np.prod(data.shape[-last_n_dims:])
+        data = data.reshape(-1, dim)
 
-    # compute input stats min max mean std
-    input_min, _ = data.min(axis=0)
-    input_max, _ = data.max(axis=0)
-    input_mean = data.mean(axis=0)
-    input_std = data.std(axis=0)
+        # compute input stats min max mean std
+        input_min, _ = data.min(axis=0)
+        input_max, _ = data.max(axis=0)
+        input_mean = data.mean(axis=0)
+        input_std = data.std(axis=0)
+    else:
+        input_min = torch.tensor([-1], dtype=dtype)
+        input_max = torch.tensor([1], dtype=dtype)
+        input_mean = torch.tensor([0], dtype=dtype)
+        input_std = torch.tensor([1], dtype=dtype)
+        print("Warning: Normalizer initialized with None data")
+
+    if "joint" in mode:
+        # change to Franka joint limits
+        input_min = torch.tensor(FRANKA_JOINT_LIMITS[:, 0], dtype=dtype)
+        input_max = torch.tensor(FRANKA_JOINT_LIMITS[:, 1], dtype=dtype)
 
     # compute scale and offset
-    if mode == "limits":
+    if "limits" in mode:
         if fit_offset:
             # unit scale
             input_range = input_max - input_min

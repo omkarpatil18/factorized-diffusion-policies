@@ -8,10 +8,11 @@ import json
 import numbers
 
 # HOME = "/home/omkar/"
-# HOME = "/home/local/ASUAD/opatil3/"
-# DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
-HOME = "/home/local/ASURITE/opatil3/"
-DATA_DIR = "/media/scratch2/omkar/datasets/compositional_dance"
+HOME = "/home/local/ASUAD/opatil3/"
+DATA_DIR = os.path.join(HOME, "datasets/compositional_dance")
+# HOME = "/home/local/ASURITE/opatil3/"
+# DATA_DIR = "/media/scratch2/omkar/datasets/compositional_dance"
+
 
 def set_seed(seed: int = 42) -> None:
     np.random.seed(seed)
@@ -38,7 +39,8 @@ def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tags=None):
                     if tag not in abs_path:
                         sat = False
                 if sat:
-                    return abs_path
+                    return root, abs_path
+    return None, None
 
 
 class JsonLogger:

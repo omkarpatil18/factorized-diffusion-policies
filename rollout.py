@@ -7,6 +7,7 @@ import time
 import mujoco
 import mujoco.viewer
 import hydra
+from hydra import compose as config_compose
 import numpy as np
 from omegaconf import OmegaConf
 from utils.train_utils import obs_key
@@ -14,7 +15,7 @@ from dataset_generation.diffik import DiffIK
 from dataset_generation.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
 from utils.misc import HOME, get_model_ckpt
-from composer.sampler import compositional_sample
+from composer import comp_inference
 
 CKPT_DIR = os.path.join(HOME, "src/compositional_dance/data/outputs")
 OmegaConf.register_new_resolver("eval", eval, replace=True)
@@ -24,33 +25,40 @@ class PolicyRollout:
 
     def __init__(self, cfg: OmegaConf):
         OmegaConf.resolve(cfg)
-        print(OmegaConf.to_yaml(cfg))
         self.tg: Trajectory = hydra.utils.instantiate(cfg.traj.generator)
+        self.compose = cfg.rollout.compose
         self.diffik = DiffIK(
             self.tg, sample_ori=cfg.traj.generator.sample_ori, gui=False
         )
-        ckpt_path = get_model_ckpt(
+        ckpt_root, ckpt_path = get_model_ckpt(
             CKPT_DIR, cfg.traj.generator.key, [cfg.rollout.tags, "latest"]
         )
-        if ckpt_path:
+        if ckpt_path and not self.compose:
+            cfg_path = os.path.join(
+                os.path.abspath(os.path.join(ckpt_root, os.pardir)),
+                ".hydra/config.yaml",
+            )
+            ori_cfg = OmegaConf.load(cfg_path)
+            for key in ori_cfg.keys():  # override with the original config
+                cfg[key] = ori_cfg[key]
             self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
-        else:
-            print(">>>>>>>>>>>> Initializing a new TrainDiffusion object. <<<<<<<<<<<<")
+            print(f"############ Initializing model from: {ckpt_path}")
+        elif self.compose:
             self.trd = TrainDiffusion(cfg)
-        self.compose = cfg.rollout.compose
+            print(">>>>>>>>>>>> Initializing a new TrainDiffusion object. <<<<<<<<<<<<")
+        else:
+            raise ValueError("No checkpoint found for the given key")
         self.cfg = cfg
 
     def get_model_pred(self, base_policies):
         """Get the model prediction for the current state."""
-        diffik = self.diffik
-        data = diffik.data
         policy = base_policies[0]  # for normalizer
         with torch.no_grad():
             obs_dict = {obs_key: self.obs_history}
             if self.compose:
-                result = policy.predict_action(
-                    obs_dict,
-                    sampler=compositional_sample,
+                result = comp_inference.predict_action(
+                    cfg=self.cfg,
+                    obs_dict=obs_dict,
                     base_policies=base_policies,
                     horizon=self.cfg.max_traj_len,
                 )
@@ -73,7 +81,9 @@ class PolicyRollout:
         if self.compose:
             base_policy_tags = cfg.base_policies
             for bpt in base_policy_tags:
-                ckpt_path = get_model_ckpt(CKPT_DIR, bpt, [cfg.rollout.tags, "latest"])
+                _, ckpt_path = get_model_ckpt(
+                    CKPT_DIR, bpt, [cfg.rollout.tags, "latest"]
+                )
                 print(f"Loading base policy from {ckpt_path}")
                 trd_objs.append(TrainDiffusion.create_from_checkpoint(ckpt_path))
         else:

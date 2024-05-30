@@ -171,16 +171,16 @@ class DiffIK:
     def set_initial_state(self, viewer):
         # sample a trajectory
         self.tg.sample(sample_ori=self.sample_ori)
-
-        self.data.mocap_pos[self.mocap_id, 0:3] = self.tg.start_eef[:3]
-        self.data.mocap_quat[self.mocap_id, 0:4] = self.tg.start_eef[3:]
+        start_eef = self.tg.start_eef
+        self.data.mocap_pos[self.mocap_id, 0:3] = start_eef[:3]
+        self.data.mocap_quat[self.mocap_id, 0:4] = start_eef[3:]
 
         # DiffIK for initial position
         err_tol = 1e-2
-        self.set_control_error()
+        self.control_js(np.array(start_eef))
         itr = 0
         while np.linalg.norm(self.error) > err_tol:
-            self.control_js(np.array(self.tg.start_eef))
+            self.control_js(np.array(start_eef))
             itr += 1
             if itr > 1000:
                 print("DiffIK failed to solve for initial position")
@@ -202,7 +202,7 @@ class DiffIK:
         ja.append(self.data.act.copy())
         eef.append(np.zeros(7))
         eef[-1][:3] = self.data.site(self.site_id).xpos.copy()
-        mujoco.mju_mat2Quat(eef[-1][3:], self.data.site(self.site_id).xmat)
+        mujoco.mju_mat2Quat(eef[-1][3:], self.data.site(self.site_id).xmat.copy())
 
         self.data.time = 0.0
         while self.data.time < self.tg.traj_time:
@@ -226,7 +226,7 @@ class DiffIK:
             ja.append(self.data.act.copy())
             eef.append(np.zeros(7))
             eef[-1][:3] = self.data.site(self.site_id).xpos.copy()
-            mujoco.mju_mat2Quat(eef[-1][3:], self.data.site(self.site_id).xmat)
+            mujoco.mju_mat2Quat(eef[-1][3:], self.data.site(self.site_id).xmat.copy())
 
             time_until_next_step = self.dt - (time.time() - step_start)
             if time_until_next_step > 0:
