@@ -184,13 +184,16 @@ class DiffIK:
             itr += 1
             if itr > 1000:
                 print("DiffIK failed to solve for initial position")
-                return None, None
+                raise InvalidIKException()
         if viewer:
             viewer.sync()
 
     def sim_traj(self, viewer=None):
         # Set the initial state
-        self.set_initial_state(viewer)
+        try:
+            self.set_initial_state(viewer)
+        except InvalidIKException:
+            return [None]*4
         js = []
         jv = []
         ja = []
@@ -259,3 +262,7 @@ class DiffIK:
             meta_grp.create_dataset("actuator_ids", data=self.actuator_ids)
             meta_grp.create_dataset("key_id", data=self.key_id)
             meta_grp.create_dataset("mocap_id", data=self.mocap_id)
+
+    
+class InvalidIKException(Exception):
+    pass
