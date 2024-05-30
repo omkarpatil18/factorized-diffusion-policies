@@ -1,7 +1,7 @@
 import os
 import sys
 import hydra
-import numpy as np
+import pathlib
 from omegaconf import OmegaConf
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
@@ -12,16 +12,17 @@ OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 
 @hydra.main(
-    version_base=None, config_path=os.path.join(HOME, "src/compositional_dance/config")
+    version_base=None,
+    config_path=str(pathlib.Path(__file__).parent.parent.joinpath("config")),
+    config_name=pathlib.Path(__file__).stem,
 )
 def gen_data(cfg: OmegaConf):
     print(os.path.join(os.path.dirname(__file__), ".."))
     OmegaConf.resolve(cfg)
-    print(OmegaConf.to_yaml(cfg))
     tg = hydra.utils.instantiate(cfg.traj.generator)
-    planner = DiffIK(tg, sample_ori=cfg.traj.generator.sample_ori, gui=cfg.gui)
+    planner = DiffIK(tg, sample_ori=cfg.sample_ori, gui=cfg.gui)
     idx = 0
-    while idx < cfg.traj.generator.demos:
+    while idx < cfg.demos:
         print("Generating demo idx: ", idx)
 
         if planner.gen_demo():

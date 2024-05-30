@@ -8,7 +8,7 @@ from .box_sampler import CUBE_DIM, X_BOUNDS, Y_BOUNDS, Z_BOUNDS
 class Trajectory:
     """Base class for trajectory generation."""
 
-    def __init__(self, key: str, sampler, freq: float, oo_box_check=False, **kwargs):
+    def __init__(self, key: str, sampler, freq: float, oo_box_check=True, **kwargs):
         """
         Initialize the trajectory object.
         key: str, key to identify the trajectory.

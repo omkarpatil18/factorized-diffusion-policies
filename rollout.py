@@ -1,7 +1,7 @@
 """Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy"""
 
 import os
-import copy
+import pathlib
 import torch
 import time
 import mujoco
@@ -26,12 +26,10 @@ class PolicyRollout:
     def __init__(self, cfg: OmegaConf):
         OmegaConf.resolve(cfg)
         self.tg: Trajectory = hydra.utils.instantiate(cfg.traj.generator)
-        self.compose = cfg.rollout.compose
-        self.diffik = DiffIK(
-            self.tg, sample_ori=cfg.traj.generator.sample_ori, gui=False
-        )
+        self.compose = cfg.compose
+        self.diffik = DiffIK(self.tg, sample_ori=cfg.sample_ori, gui=False)
         ckpt_root, ckpt_path = get_model_ckpt(
-            CKPT_DIR, cfg.traj.generator.key, [cfg.rollout.tags, "latest"]
+            CKPT_DIR, cfg.traj.generator.key, [cfg.ckpt_tag, "latest"]
         )
         if ckpt_path and not self.compose:
             cfg_path = os.path.join(
@@ -40,7 +38,8 @@ class PolicyRollout:
             )
             ori_cfg = OmegaConf.load(cfg_path)
             for key in ori_cfg.keys():  # override with the original config
-                cfg[key] = ori_cfg[key]
+                if key in cfg.keys():
+                    cfg[key] = ori_cfg[key]
             self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
             print(f"############ Initializing model from: {ckpt_path}")
         elif self.compose:
@@ -75,15 +74,13 @@ class PolicyRollout:
         cfg = self.cfg
 
         # Check if it is a composition and load the base policies
-        num_rollouts = cfg.rollout.num
-        device = torch.device(cfg.training.device)
+        num_rollouts = cfg.num_rollouts
+        device = torch.device(cfg.device)
         trd_objs = []
         if self.compose:
-            base_policy_tags = cfg.base_policies
+            base_policy_tags = cfg.traj.base_trajs
             for bpt in base_policy_tags:
-                _, ckpt_path = get_model_ckpt(
-                    CKPT_DIR, bpt, [cfg.rollout.tags, "latest"]
-                )
+                _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, [cfg.ckpt_tag, "latest"])
                 print(f"Loading base policy from {ckpt_path}")
                 trd_objs.append(TrainDiffusion.create_from_checkpoint(ckpt_path))
         else:
@@ -159,9 +156,11 @@ class PolicyRollout:
                             time.sleep(time_until_next_step)
 
 
-# task, obs_as_global_cond, rollout.compose, rollout.num, rollout.tags, demos, gui
+# traj, obs_as_global_cond, compose, num_rollouts, ckpt_tag, gui
 @hydra.main(
-    version_base=None, config_path=os.path.join(HOME, "src/compositional_dance/config")
+    version_base=None,
+    config_path=str(pathlib.Path(__file__).parent.joinpath("config")),
+    config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
     rollout = PolicyRollout(cfg)

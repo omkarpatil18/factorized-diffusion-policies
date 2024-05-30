@@ -1,0 +1,35 @@
+defaults:
+  - /model/unet@_here_
+  - _self_
+  - override hydra/hydra_logging: disabled  
+  - override hydra/job_logging: disabled 
+
+name: rollout_diffusion_unet
+exp_name: mk_ultra
+num_rollouts: 10
+compose: false
+sample_ori: true
+ckpt_tag: "planning"
+device: "cuda:0"
+
+logging:
+  project: compositional_dance
+  resume: True
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}
+  tags: ["${name}", "${traj.generator.key}", "${exp_name}"]
+  id: null
+  group: null
+
+multi_run:
+  run_dir: rollout/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: rollout/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
+  sweep:
+    dir: rollout/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
+    subdir: ${hydra.job.num}

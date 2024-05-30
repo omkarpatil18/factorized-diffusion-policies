@@ -1,0 +1,9 @@
+generator:
+  key: "line_xy"
+  _target_: dataset_generation.traj_generator.Line
+  sampler:
+    _target_: dataset_generation.box_sampler.Sampler2D
+  freq: 1
+  dir_vec: [1, 1, 0]
+
+base_trajs: [line_x, line_y]

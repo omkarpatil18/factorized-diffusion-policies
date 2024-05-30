@@ -263,7 +263,7 @@ def _fit(
     assert last_n_dims >= 0
     assert output_max > output_min
 
-    if data:
+    if len(data)!=0:
         # convert data to torch and type
         if isinstance(data, object):
             data = data[:]
