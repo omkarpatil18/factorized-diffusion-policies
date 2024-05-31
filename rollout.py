@@ -14,7 +14,7 @@ from utils.train_utils import obs_key
 from dataset_generation.diffik import DiffIK, InvalidIKException
 from dataset_generation.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
-from utils.misc import HOME, get_model_ckpt
+from utils.misc import HOME, get_model_ckpt, add_visual_capsule
 from composer import comp_inference
 
 CKPT_DIR = os.path.join(HOME, "src/compositional_dance/training/results")
@@ -112,7 +112,7 @@ class PolicyRollout:
                     print("InvalidIKException")
                     continue
                 if cfg.obs_as_global_cond:
-                    self.obs_history = np   .zeros((1, cfg.n_obs_steps, cfg.obs_dim))
+                    self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
                     self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
                     while data.time < self.tg.traj_time:
@@ -139,18 +139,28 @@ class PolicyRollout:
                     )
                     self.obs_history = np.expand_dims(self.obs_history, 0)
                     pred_action = self.get_model_pred(base_policies).squeeze(0)
+                    og_xpos = data.site(diffik.site_id).xpos.copy()
 
                     for js_idx in range(pred_action.shape[0]):
-                        js = (
-                            pred_action[js_idx, : cfg.action_dim]
-                            .cpu()
-                            .numpy()
-                        )
+                        js = pred_action[js_idx, : cfg.action_dim].cpu().numpy()
                         step_start = time.time()
                         # Control the robot
                         data.ctrl[diffik.actuator_ids] = js[diffik.actuator_ids]
                         mujoco.mj_step(model, data)
+
+                        # Visualize the trajectory
+                        xpos = data.site(diffik.site_id).xpos.copy()
+                        add_visual_capsule(
+                            viewer.user_scn,
+                            og_xpos,
+                            xpos,
+                            0.005,
+                            np.array([0.0, 1.0, 0.0, 1.0]),
+                        )
+                        viewer.user_scn.ngeom += 1
+                        og_xpos = xpos
                         viewer.sync()
+                        
                         # Run the simulation in real time
                         time_until_next_step = diffik.dt - (time.time() - step_start)
                         if time_until_next_step > 0:

@@ -5,12 +5,14 @@ import mujoco
 import mujoco.viewer
 import h5py
 import numpy as np
+import itertools
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
-from utils.misc import HOME, DATA_DIR
+from utils.misc import HOME, DATA_DIR, add_visual_capsule
 
 FILENAME = "line_z.h5"
+
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     js_grp = f["js"]
@@ -59,7 +61,21 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
             step_start = time.time()
             while time.time() - step_start < 2:
                 mujoco.mj_step(model, data)
+
+            viewer.user_scn.ngeom = 0
+            i = 0
+            for i in range(1, len(eef_traj)):
+                add_visual_capsule(
+                    viewer.user_scn,
+                    eef_traj[i - 1][:3],
+                    eef_traj[i][:3],
+                    0.001,
+                    np.array([0.0, 1.0, 0.0, 1.0]),
+                )
+                i += 1
+            viewer.user_scn.ngeom = i
             viewer.sync()
+
             for js_idx, js in enumerate(js_traj):
                 step_start = time.time()
                 pose = eef_traj[js_idx]

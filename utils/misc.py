@@ -6,6 +6,7 @@ from typing import Optional, Callable, Any
 import copy
 import json
 import numbers
+import mujoco
 
 # HOME = "/home/omkar/"
 HOME = "/home/local/ASUAD/opatil3/"
@@ -41,6 +42,34 @@ def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tag=None):
                 if sat:
                     return root, abs_path
     return None, None
+
+
+def add_visual_capsule(scene, point1, point2, radius, rgba):
+    """Adds one capsule to an mjvScene."""
+
+    # if model.ngeom >= model.maxgeom:
+    #     return
+    scene.ngeom += 1  # increment ngeom
+    # initialise a new capsule, add it to the model using mjv_makeConnector
+    mujoco.mjv_initGeom(
+        scene.geoms[scene.ngeom - 1],
+        mujoco.mjtGeom.mjGEOM_CAPSULE,
+        np.zeros(3),
+        np.zeros(3),
+        np.zeros(9),
+        rgba.astype(np.float32),
+    )
+    mujoco.mjv_makeConnector(
+        scene.geoms[scene.ngeom - 1],
+        mujoco.mjtGeom.mjGEOM_CAPSULE,
+        radius,
+        point1[0],
+        point1[1],
+        point1[2],
+        point2[0],
+        point2[1],
+        point2[2],
+    )
 
 
 class JsonLogger:
