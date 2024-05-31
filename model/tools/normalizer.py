@@ -79,6 +79,7 @@ class LinearNormalizer(DictOfTensorMixin):
         range_eps=1e-4,
         fit_offset=True,
     ):
+        ori_mode = mode
         if isinstance(data, dict):
             for key, value in data.items():
                 if key == "js":  # min-max normalization
@@ -93,6 +94,7 @@ class LinearNormalizer(DictOfTensorMixin):
                     range_eps=range_eps,
                     fit_offset=fit_offset,
                 )
+                mode = ori_mode
         else:
             self.params_dict["_default"] = _fit(
                 data,
@@ -263,7 +265,7 @@ def _fit(
     assert last_n_dims >= 0
     assert output_max > output_min
 
-    if len(data)!=0:
+    if len(data) != 0:
         # convert data to torch and type
         if isinstance(data, object):
             data = data[:]
@@ -288,7 +290,7 @@ def _fit(
         input_max = torch.tensor([1], dtype=dtype)
         input_mean = torch.tensor([0], dtype=dtype)
         input_std = torch.tensor([1], dtype=dtype)
-        print("Warning: Normalizer initialized with None data")
+        # print("Warning: Normalizer initialized with None data")
 
     if "joint" in mode:
         # change to Franka joint limits

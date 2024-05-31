@@ -11,13 +11,13 @@ from hydra import compose as config_compose
 import numpy as np
 from omegaconf import OmegaConf
 from utils.train_utils import obs_key
-from dataset_generation.diffik import DiffIK
+from dataset_generation.diffik import DiffIK, InvalidIKException
 from dataset_generation.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
 from utils.misc import HOME, get_model_ckpt
 from composer import comp_inference
 
-CKPT_DIR = os.path.join(HOME, "src/compositional_dance/data/outputs")
+CKPT_DIR = os.path.join(HOME, "src/compositional_dance/training/results")
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 
@@ -41,10 +41,9 @@ class PolicyRollout:
                 if key in cfg.keys():
                     cfg[key] = ori_cfg[key]
             self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
-            print(f"############ Initializing model from: {ckpt_path}")
+            print(f">>>>>>>>>>>> Initializing model from: {ckpt_path}")
         elif self.compose:
-            self.trd = TrainDiffusion(cfg)
-            print(">>>>>>>>>>>> Initializing a new TrainDiffusion object. <<<<<<<<<<<<")
+            self.trd = None
         else:
             raise ValueError("No checkpoint found for the given key")
         self.cfg = cfg
@@ -67,7 +66,6 @@ class PolicyRollout:
         return pred_action
 
     def run(self):
-        trainer = self.trd
         diffik = self.diffik
         model = diffik.model
         data = diffik.data
@@ -83,8 +81,8 @@ class PolicyRollout:
                 _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, [cfg.ckpt_tag, "latest"])
                 print(f"Loading base policy from {ckpt_path}")
                 trd_objs.append(TrainDiffusion.create_from_checkpoint(ckpt_path))
-        else:
-            trd_objs.append(trainer)
+        elif self.trd is not None:
+            trd_objs.append(self.trd)
         base_policies = []
         for trd_obj in trd_objs:
             if trd_obj.ema_model is not None:
@@ -108,10 +106,13 @@ class PolicyRollout:
                 mujoco.mj_resetDataKeyframe(model, data, 0)
                 mujoco.mjv_defaultFreeCamera(model, viewer.cam)
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
-
-                diffik.set_initial_state(viewer)
+                try:
+                    diffik.set_initial_state(viewer)
+                except InvalidIKException:
+                    print("InvalidIKException")
+                    continue
                 if cfg.obs_as_global_cond:
-                    self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
+                    self.obs_history = np   .zeros((1, cfg.n_obs_steps, cfg.obs_dim))
                     self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
                     while data.time < self.tg.traj_time:
@@ -141,7 +142,7 @@ class PolicyRollout:
 
                     for js_idx in range(pred_action.shape[0]):
                         js = (
-                            pred_action[js_idx, : trainer.model.action_dim]
+                            pred_action[js_idx, : cfg.action_dim]
                             .cpu()
                             .numpy()
                         )

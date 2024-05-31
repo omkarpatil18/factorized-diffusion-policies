@@ -169,7 +169,10 @@ class DiffIK:
             return 1
 
     def set_initial_state(self, viewer):
-        # sample a trajectory
+        """
+        Sample a trajectory starting point. Raises InvalidIkException
+        if the initial position cannot be solved for.
+        """
         self.tg.sample(sample_ori=self.sample_ori)
         start_eef = self.tg.start_eef
         self.data.mocap_pos[self.mocap_id, 0:3] = start_eef[:3]
@@ -193,7 +196,7 @@ class DiffIK:
         try:
             self.set_initial_state(viewer)
         except InvalidIKException:
-            return [None]*4
+            return [None] * 4
         js = []
         jv = []
         ja = []
@@ -263,6 +266,6 @@ class DiffIK:
             meta_grp.create_dataset("key_id", data=self.key_id)
             meta_grp.create_dataset("mocap_id", data=self.mocap_id)
 
-    
+
 class InvalidIKException(Exception):
     pass

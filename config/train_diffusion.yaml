@@ -1,5 +1,6 @@
 defaults:
   - /model/unet@_here_
+  - traj: line_x
   - _self_
 
 name: train_diffusion_unet

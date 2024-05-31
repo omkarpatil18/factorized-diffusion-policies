@@ -121,7 +121,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             shape = (B, horizon, Da + Do)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
-            cond_data[:, :To, Da:] = nobs[:, :To]
+            cond_data[:, :To, Da:] = nobs[:, :To, :]
             cond_mask[:, :To, Da:] = True
 
         # run sampling
