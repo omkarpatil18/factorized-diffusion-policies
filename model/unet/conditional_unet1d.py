@@ -95,9 +95,9 @@ class ConditionalUnet1D(nn.Module):
             nn.Mish(),
             nn.Linear(dsed * 4, dsed),
         )
-        cond_dim = dsed
+        global_cond_dim = dsed
         if cond_dim is not None:
-            cond_dim += cond_dim
+            global_cond_dim += cond_dim
 
         in_out = list(zip(all_dims[:-1], all_dims[1:]))
         mid_dim = all_dims[-1]
@@ -106,7 +106,7 @@ class ConditionalUnet1D(nn.Module):
                 ConditionalResidualBlock1D(
                     mid_dim,
                     mid_dim,
-                    cond_dim=cond_dim,
+                    cond_dim=global_cond_dim,
                     kernel_size=kernel_size,
                     n_groups=n_groups,
                     cond_predict_scale=cond_predict_scale,
@@ -114,7 +114,7 @@ class ConditionalUnet1D(nn.Module):
                 ConditionalResidualBlock1D(
                     mid_dim,
                     mid_dim,
-                    cond_dim=cond_dim,
+                    cond_dim=global_cond_dim,
                     kernel_size=kernel_size,
                     n_groups=n_groups,
                     cond_predict_scale=cond_predict_scale,
@@ -131,7 +131,7 @@ class ConditionalUnet1D(nn.Module):
                         ConditionalResidualBlock1D(
                             dim_in,
                             dim_out,
-                            cond_dim=cond_dim,
+                            cond_dim=global_cond_dim,
                             kernel_size=kernel_size,
                             n_groups=n_groups,
                             cond_predict_scale=cond_predict_scale,
@@ -139,7 +139,7 @@ class ConditionalUnet1D(nn.Module):
                         ConditionalResidualBlock1D(
                             dim_out,
                             dim_out,
-                            cond_dim=cond_dim,
+                            cond_dim=global_cond_dim,
                             kernel_size=kernel_size,
                             n_groups=n_groups,
                             cond_predict_scale=cond_predict_scale,
@@ -158,7 +158,7 @@ class ConditionalUnet1D(nn.Module):
                         ConditionalResidualBlock1D(
                             dim_out * 2,
                             dim_in,
-                            cond_dim=cond_dim,
+                            cond_dim=global_cond_dim,
                             kernel_size=kernel_size,
                             n_groups=n_groups,
                             cond_predict_scale=cond_predict_scale,
@@ -166,7 +166,7 @@ class ConditionalUnet1D(nn.Module):
                         ConditionalResidualBlock1D(
                             dim_in,
                             dim_in,
-                            cond_dim=cond_dim,
+                            cond_dim=global_cond_dim,
                             kernel_size=kernel_size,
                             n_groups=n_groups,
                             cond_predict_scale=cond_predict_scale,
