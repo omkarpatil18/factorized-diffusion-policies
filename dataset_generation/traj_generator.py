@@ -45,12 +45,12 @@ class Trajectory:
         return self.start_eef[3:]
 
     def oo_box_check(self, x, y, z):
-        PAD = 0.01
-        if x > X_BOUNDS[1] + PAD or x < X_BOUNDS[0] - PAD:
+        PAD = -0.05
+        if x > X_BOUNDS[1] + PAD or x < X_BOUNDS[0] - abs(PAD):
             return False
-        if y > Y_BOUNDS[1] + PAD or y < Y_BOUNDS[0] - PAD:
+        if y > Y_BOUNDS[1] + abs(PAD) or y < Y_BOUNDS[0] - abs(PAD):
             return False
-        if z > Z_BOUNDS[1] + PAD or z < Z_BOUNDS[0] - PAD:
+        if z > Z_BOUNDS[1] + abs(PAD) or z < Z_BOUNDS[0] - abs(PAD):
             return False
         return True
 
@@ -230,10 +230,10 @@ class SpiralZ(CircleZ):
 class SpringYZ(CircleX):
     """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
     (
-        x0, 
-        y0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t, 
+        x0,
+        y0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t,
         z0 + self.radius * np.cos(2 * np.pi * self.freq * t)
-    ) 
+    )
     as a function of time t and frequency freq.
     """
 
@@ -247,13 +247,14 @@ class SpringYZ(CircleX):
         x = self.x0
         return [x, y, z]
 
+
 class SpringZX(CircleY):
     """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
     (
-        x0 + self.radius * np.cos(2 * np.pi * self.freq * t), 
-        y0, 
+        x0 + self.radius * np.cos(2 * np.pi * self.freq * t),
+        y0,
         z0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
-    ) 
+    )
     as a function of time t and frequency freq.
     """
 
@@ -272,11 +273,12 @@ class SpringXY(CircleZ):
     """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
     (
         x0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
-        y0 + self.radius * np.cos(2 * np.pi * self.freq * t), 
+        y0 + self.radius * np.cos(2 * np.pi * self.freq * t),
         z0
-    ) 
+    )
     as a function of time t and frequency freq.
     """
+
     def pos_step(self, t: float) -> np.ndarray:
         x = (
             self.radius * np.sin(2 * np.pi * self.freq * t)

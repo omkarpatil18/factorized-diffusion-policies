@@ -1,5 +1,5 @@
 defaults:
-  - /model/unet@_here_
+  - model@_here_: unet
   - _self_
   - override hydra/hydra_logging: disabled  
   - override hydra/job_logging: disabled 

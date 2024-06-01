@@ -6,7 +6,6 @@ from einops import rearrange, reduce
 from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
 from model.tools.normalizer import LinearNormalizer
-from model.unet.conditional_unet1d import ConditionalUnet1D
 from model.tools.mask_generator import LowdimMaskGenerator
 from model.tools.module_attr_mixin import ModuleAttrMixin
 from utils.train_utils import obs_key, action_key

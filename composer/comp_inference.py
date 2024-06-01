@@ -24,7 +24,7 @@ def predict_action(
     normalizer.fit(data={key: {} for key in data_keys}, last_n_dims=1, mode="limits")
 
     assert obs_key in obs_dict
-    nobs = normalizer[obs_key].normalize(obs_dict[obs_key])
+    nobs = normalizer[obs_key].normalize(obs_dict[obs_key]).to(cfg.device)
     B, _, Do = nobs.shape
     To = cfg.n_obs_steps
     assert Do == cfg.obs_dim

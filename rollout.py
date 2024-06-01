@@ -67,6 +67,45 @@ class PolicyRollout:
             pred_action = result["action_pred"]
         return pred_action
 
+    def rollout_traj(self, pred_action, viewer):
+        diffik = self.diffik
+        model = diffik.model
+        data = diffik.data
+        cfg = self.cfg
+        og_xpos = data.site(diffik.site_id).xpos.copy()
+
+        for js_idx in range(pred_action.shape[0]):
+            self.rollout_steps += 1
+            js = pred_action[js_idx, : cfg.action_dim].cpu().numpy()
+            step_start = time.time()
+            # Control the robot
+            data.ctrl[diffik.actuator_ids] = js[diffik.actuator_ids]
+            mujoco.mj_step(model, data)
+
+            # Visualize the trajectory
+            xpos = data.site(diffik.site_id).xpos.copy()
+            add_visual_capsule(
+                viewer.user_scn,
+                og_xpos,
+                xpos,
+                0.005,
+                np.array([0.0, 1.0, 0.0, 1.0]),
+            )
+            viewer.user_scn.ngeom += 1
+            og_xpos = xpos
+            viewer.sync()
+
+            # Run the simulation in real time
+            time_until_next_step = diffik.dt - (time.time() - step_start)
+            if time_until_next_step > 0:
+                time.sleep(time_until_next_step)
+
+            # Check for OOB termination
+            if not self.tg.oo_box_check(*data.site(diffik.site_id).xpos.copy()):
+                print("-- OOB termination --")
+                return True
+        return False
+
     def run(self):
         diffik = self.diffik
         model = diffik.model
@@ -94,10 +133,6 @@ class PolicyRollout:
             bp.to(device)
             base_policies.append(bp)
 
-        # diffusion is slow
-        if self.tg.traj_time < 10:
-            self.tg.traj_time = 10
-
         with mujoco.viewer.launch_passive(
             model=model,
             data=data,
@@ -108,6 +143,7 @@ class PolicyRollout:
                 mujoco.mj_resetDataKeyframe(model, data, 0)
                 mujoco.mjv_defaultFreeCamera(model, viewer.cam)
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
+                self.rollout_steps = 0
                 try:
                     diffik.set_initial_state(viewer)
                 except InvalidIKException:
@@ -116,22 +152,11 @@ class PolicyRollout:
                 if cfg.obs_as_cond:
                     self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
                     self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
-
-                    while data.time < self.tg.traj_time:
-                        step_start = time.time()
-                        pred_action = self.get_model_pred(base_policies)
-                        data.ctrl[diffik.actuator_ids] = pred_action.cpu().numpy()[0]
-                        mujoco.mj_step(model, data)
-                        viewer.sync()
-                        # Check for OOB termination
-                        if not self.tg.oo_box_check(
-                            *data.site(diffik.site_id).xpos.copy()
-                        ):
-                            print("-- OOB termination --")
+                    while self.rollout_steps < cfg.max_traj_len:
+                        pred_action = self.get_model_pred(base_policies).squeeze(0)
+                        oob = self.rollout_traj(pred_action, viewer)
+                        if oob:
                             break
-                        time_until_next_step = diffik.dt - (time.time() - step_start)
-                        if time_until_next_step > 0:
-                            time.sleep(time_until_next_step)
                         self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
                         self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
@@ -141,32 +166,7 @@ class PolicyRollout:
                     )
                     self.obs_history = np.expand_dims(self.obs_history, 0)
                     pred_action = self.get_model_pred(base_policies).squeeze(0)
-                    og_xpos = data.site(diffik.site_id).xpos.copy()
-
-                    for js_idx in range(pred_action.shape[0]):
-                        js = pred_action[js_idx, : cfg.action_dim].cpu().numpy()
-                        step_start = time.time()
-                        # Control the robot
-                        data.ctrl[diffik.actuator_ids] = js[diffik.actuator_ids]
-                        mujoco.mj_step(model, data)
-
-                        # Visualize the trajectory
-                        xpos = data.site(diffik.site_id).xpos.copy()
-                        add_visual_capsule(
-                            viewer.user_scn,
-                            og_xpos,
-                            xpos,
-                            0.005,
-                            np.array([0.0, 1.0, 0.0, 1.0]),
-                        )
-                        viewer.user_scn.ngeom += 1
-                        og_xpos = xpos
-                        viewer.sync()
-
-                        # Run the simulation in real time
-                        time_until_next_step = diffik.dt - (time.time() - step_start)
-                        if time_until_next_step > 0:
-                            time.sleep(time_until_next_step)
+                    self.rollout_traj(pred_action, viewer)
 
 
 # traj, obs_as_cond, compose, num_rollouts, ckpt_tag, gui
