@@ -76,7 +76,7 @@ class ConditionalUnet1D(nn.Module):
     def __init__(
         self,
         input_dim,
-        global_cond_dim=None,
+        cond_dim=None,
         diffusion_step_embed_dim=256,
         down_dims=[256, 512, 1024],
         kernel_size=5,
@@ -96,8 +96,8 @@ class ConditionalUnet1D(nn.Module):
             nn.Linear(dsed * 4, dsed),
         )
         cond_dim = dsed
-        if global_cond_dim is not None:
-            cond_dim += global_cond_dim
+        if cond_dim is not None:
+            cond_dim += cond_dim
 
         in_out = list(zip(all_dims[:-1], all_dims[1:]))
         mid_dim = all_dims[-1]
@@ -194,13 +194,13 @@ class ConditionalUnet1D(nn.Module):
         self,
         sample: torch.Tensor,
         timestep: Union[torch.Tensor, float, int],
-        global_cond=None,
+        cond=None,
         **kwargs
     ):
         """
         x: (B,T,input_dim)
         timestep: (B,) or int, diffusion step
-        global_cond: (B,global_cond_dim)
+        cond: (B,cond_dim)
         output: (B,T,input_dim)
         """
         sample = einops.rearrange(sample, "b h t -> b t h")
@@ -219,8 +219,8 @@ class ConditionalUnet1D(nn.Module):
 
         global_feature = self.diffusion_step_encoder(timesteps)
 
-        if global_cond is not None:
-            global_feature = torch.cat([global_feature, global_cond], axis=-1)
+        if cond is not None:
+            global_feature = torch.cat([global_feature, cond], axis=-1)
 
         x = sample
         h = []

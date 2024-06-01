@@ -36,10 +36,10 @@ def predict_action(
     dtype = base_policies[0].dtype
 
     # handle different ways of passing observation
-    global_cond = None
-    if cfg.obs_as_global_cond:
+    cond = None
+    if cfg.obs_as_cond:
         # condition throught global feature
-        global_cond = nobs.reshape(nobs.shape[0], -1)
+        cond = nobs.reshape(nobs.shape[0], -1)
         shape = (B, Ta, Da)
         cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
         cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
@@ -55,7 +55,7 @@ def predict_action(
     nsample = conditional_sample(
         cond_data,
         cond_mask,
-        global_cond=global_cond,
+        cond=cond,
         base_policies=base_policies,
         scheduler=noise_scheduler,
     )
@@ -65,7 +65,7 @@ def predict_action(
     action_pred = normalizer[action_key].unnormalize(naction_pred)
 
     result = {action_key: action_pred, "action_pred": action_pred}
-    if not cfg.obs_as_global_cond:
+    if not cfg.obs_as_cond:
         nobs_pred = nsample[..., Da:]
         obs_pred = normalizer[obs_key].unnormalize(nobs_pred)
         result["obs_pred"] = obs_pred
@@ -75,7 +75,7 @@ def predict_action(
 def conditional_sample(
     condition_data,
     condition_mask,
-    global_cond=None,
+    cond=None,
     generator=None,
     base_policies=None,
     scheduler=None,
@@ -102,7 +102,7 @@ def conditional_sample(
         # 2. predict model outputs
         outputs = []
         for policy in base_policies:
-            outputs.append(policy.model(trajectory, t, global_cond=global_cond))
+            outputs.append(policy.model(trajectory, t, cond=cond))
         # 3. compute previous image: x_t -> x_t-1
         trajectory = scheduler.step(
             sum(outputs) / len(outputs), t, trajectory, generator=generator, **kwargs

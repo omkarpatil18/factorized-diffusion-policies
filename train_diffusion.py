@@ -10,7 +10,7 @@ from torch.utils.data import DataLoader
 import numpy as np
 import wandb
 import tqdm
-from model.diffusion_unet_policy import DiffusionUnetPolicy
+from model.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
 from diffusers.training_utils import EMAModel
 from dataset import get_datasets
@@ -35,8 +35,8 @@ class TrainDiffusion(BaseTrainer):
         set_seed(seed)
 
         # configure model
-        self.model: DiffusionUnetPolicy = hydra.utils.instantiate(cfg.policy)
-        self.ema_model: DiffusionUnetPolicy = None
+        self.model: DiffusionPolicy = hydra.utils.instantiate(cfg.policy)
+        self.ema_model: DiffusionPolicy = None
         if cfg.training.use_ema:
             self.ema_model = copy.deepcopy(self.model)
 
@@ -91,9 +91,7 @@ class TrainDiffusion(BaseTrainer):
             config=OmegaConf.to_container(cfg, resolve=True),
             **cfg.logging,
         )
-        wandb.config.update(
-            {"output_dir": self.output_dir}, allow_val_change=True
-        )
+        wandb.config.update({"output_dir": self.output_dir}, allow_val_change=True)
 
         # configure checkpoint
         topk_manager = TopKCheckpointManager(
@@ -224,7 +222,9 @@ class TrainDiffusion(BaseTrainer):
                         batch = train_sampling_batch
                         obs_dict = {obs_key: batch[obs_key]}
                         gt_action = batch[action_key]
-                        result = policy.predict_action(obs_dict)
+                        result = policy.predict_action(
+                            obs_dict=obs_dict, horizon=cfg.max_traj_len
+                        )
                         pred_action = result["action_pred"]
                         mse = torch.nn.functional.mse_loss(pred_action, gt_action)
                         # log
@@ -269,7 +269,7 @@ class TrainDiffusion(BaseTrainer):
                 self.epoch += 1
 
 
-# set: traj, name, obs_as_global_cond, logging.mode
+# set: traj, name, obs_as_cond, logging.mode
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),

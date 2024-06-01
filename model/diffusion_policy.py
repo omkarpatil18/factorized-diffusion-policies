@@ -12,17 +12,17 @@ from model.tools.module_attr_mixin import ModuleAttrMixin
 from utils.train_utils import obs_key, action_key
 
 
-class DiffusionUnetPolicy(ModuleAttrMixin):
+class DiffusionPolicy(ModuleAttrMixin):
     def __init__(
         self,
-        model: ConditionalUnet1D,
+        model: nn.Module,
         noise_scheduler: DDPMScheduler,
         obs_dim,
         action_dim,
         n_action_steps,
         n_obs_steps,
         num_inference_steps=None,
-        obs_as_global_cond=False,
+        obs_as_cond=False,
         # parameters passed to step
         **kwargs,
     ):
@@ -31,7 +31,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         self.noise_scheduler = noise_scheduler
         self.mask_generator = LowdimMaskGenerator(
             action_dim=action_dim,
-            obs_dim=0 if obs_as_global_cond else obs_dim,
+            obs_dim=0 if obs_as_cond else obs_dim,
             max_n_obs_steps=n_obs_steps,
             action_visible=False,
         )
@@ -40,7 +40,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         self.action_dim = action_dim
         self.n_action_steps = n_action_steps
         self.n_obs_steps = n_obs_steps
-        self.obs_as_global_cond = obs_as_global_cond
+        self.obs_as_cond = obs_as_cond
         self.kwargs = kwargs
 
         if num_inference_steps is None:
@@ -52,7 +52,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         self,
         condition_data,
         condition_mask,
-        global_cond=None,
+        cond=None,
         generator=None,
         # keyword arguments to scheduler.step
     ):
@@ -74,7 +74,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
             trajectory[condition_mask] = condition_data[condition_mask]
 
             # 2. predict model output
-            model_output = model(trajectory, t, global_cond=global_cond)
+            model_output = model(trajectory, t, cond=cond)
 
             # 3. compute previous image: x_t -> x_t-1
             trajectory = scheduler.step(
@@ -109,10 +109,10 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         dtype = self.dtype
 
         # handle different ways of passing observation
-        global_cond = None
-        if self.obs_as_global_cond:
+        cond = None
+        if self.obs_as_cond:
             # condition throught global feature
-            global_cond = nobs.reshape(nobs.shape[0], -1)
+            cond = nobs.reshape(nobs.shape[0], -1)
             shape = (B, Ta, Da)
             cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
             cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
@@ -128,7 +128,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         nsample = self.conditional_sample(
             cond_data,
             cond_mask,
-            global_cond=global_cond,
+            cond=cond,
             **self.kwargs,
         )
 
@@ -137,7 +137,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         action_pred = self.normalizer[action_key].unnormalize(naction_pred)
 
         result = {action_key: action_pred, "action_pred": action_pred}
-        if not self.obs_as_global_cond:
+        if not self.obs_as_cond:
             nobs_pred = nsample[..., Da:]
             obs_pred = self.normalizer[obs_key].unnormalize(nobs_pred)
             result["obs_pred"] = obs_pred
@@ -155,9 +155,9 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         action = nbatch[action_key]
 
         # handle different ways of passing observation
-        global_cond = None
-        if self.obs_as_global_cond:
-            global_cond = obs.reshape(obs.shape[0], -1)
+        cond = None
+        if self.obs_as_cond:
+            cond = obs.reshape(obs.shape[0], -1)
             trajectory = action
         else:
             trajectory = torch.cat([action, obs], dim=-1)
@@ -186,7 +186,7 @@ class DiffusionUnetPolicy(ModuleAttrMixin):
         noisy_trajectory[condition_mask] = trajectory[condition_mask]
 
         # Predict the noise residual
-        pred = self.model(noisy_trajectory, timesteps, global_cond=global_cond)
+        pred = self.model(noisy_trajectory, timesteps, cond=cond)
 
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":

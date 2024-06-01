@@ -61,7 +61,9 @@ class PolicyRollout:
                     horizon=self.cfg.max_traj_len,
                 )
             else:
-                result = policy.predict_action(obs_dict)
+                result = policy.predict_action(
+                    obs_dict=obs_dict, horizon=self.cfg.max_traj_len
+                )
             pred_action = result["action_pred"]
         return pred_action
 
@@ -111,7 +113,7 @@ class PolicyRollout:
                 except InvalidIKException:
                     print("InvalidIKException")
                     continue
-                if cfg.obs_as_global_cond:
+                if cfg.obs_as_cond:
                     self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
                     self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
@@ -160,14 +162,14 @@ class PolicyRollout:
                         viewer.user_scn.ngeom += 1
                         og_xpos = xpos
                         viewer.sync()
-                        
+
                         # Run the simulation in real time
                         time_until_next_step = diffik.dt - (time.time() - step_start)
                         if time_until_next_step > 0:
                             time.sleep(time_until_next_step)
 
 
-# traj, obs_as_global_cond, compose, num_rollouts, ckpt_tag, gui
+# traj, obs_as_cond, compose, num_rollouts, ckpt_tag, gui
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),

@@ -1,5 +1,5 @@
 defaults:
-  - /model/unet@_here_
+  - model@_here_: unet
   - traj: line_x
   - _self_
 
@@ -11,7 +11,7 @@ dataset:
   filepath: ${traj.generator.key}.h5
   n_obs_steps: ${n_obs_steps}
   n_action_steps: ${n_action_steps}
-  obs_as_global_cond: ${obs_as_global_cond}
+  obs_as_cond: ${obs_as_cond}
 
 dataloader:
   batch_size: 64
