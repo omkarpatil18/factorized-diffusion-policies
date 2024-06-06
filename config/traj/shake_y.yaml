@@ -1,0 +1,7 @@
+generator:
+  key: "shake_y"
+  _target_: dataset_generation.traj_generator.Shake
+  sampler: 
+    _target_: dataset_generation.box_sampler.Sampler2D
+  freq: 1
+  dir_vec: [0, 1, 0]

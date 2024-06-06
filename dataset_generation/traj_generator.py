@@ -134,6 +134,23 @@ class Line(Trajectory):
         return pos
 
 
+class Shake(Line):
+    """Return the (x, y, z) coordinates of shaking about a point along the
+    direction vector dir as a function of time t and frequency freq."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+    def pos_step(self, t: float) -> np.ndarray:
+        pos = list(
+            np.array([self.x0, self.y0, self.z0])
+            + 0.01 * np.sin(8 * np.pi * self.freq * t) * np.array(self.dir_vec)
+        )
+        if self.oob_check and not self.oo_box_check(*pos):
+            return None
+        return pos
+
+
 # Circle trajectory
 class CircleX(Trajectory):
     """Return the (x0, y, z) coordinates of an anti-clockwise circle with radius radius centered at (x0, y0, z0)
@@ -144,8 +161,8 @@ class CircleX(Trajectory):
         super().__init__(**kwargs)
 
     def pos_step(self, t: float) -> np.ndarray:
-        y = self.radius * np.sin(2 * np.pi * self.freq * t) + self.y0
-        z = self.radius * np.cos(2 * np.pi * self.freq * t) + self.z0
+        y = self.radius * np.sin(4 * np.pi * self.freq * t) + self.y0
+        z = self.radius * np.cos(4 * np.pi * self.freq * t) + self.z0
         return [self.x0, y, z]
 
     def sample(self, sample_ori=False):
@@ -163,8 +180,8 @@ class CircleY(Trajectory):
         super().__init__(**kwargs)
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.radius * np.cos(2 * np.pi * self.freq * t) + self.x0
-        z = self.radius * np.sin(2 * np.pi * self.freq * t) + self.z0
+        x = self.radius * np.cos(4 * np.pi * self.freq * t) + self.x0
+        z = self.radius * np.sin(4 * np.pi * self.freq * t) + self.z0
         return [x, self.y0, z]
 
     def sample(self, sample_ori=False):
@@ -182,8 +199,8 @@ class CircleZ(Trajectory):
         super().__init__(**kwargs)
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.radius * np.sin(2 * np.pi * self.freq * t) + self.x0
-        y = self.radius * np.cos(2 * np.pi * self.freq * t) + self.y0
+        x = self.radius * np.sin(4 * np.pi * self.freq * t) + self.x0
+        y = self.radius * np.cos(4 * np.pi * self.freq * t) + self.y0
         return [x, y, self.z0]
 
     def sample(self, sample_ori=False):
@@ -198,8 +215,8 @@ class SpiralX(CircleX):
     as a function of time t and frequency freq."""
 
     def pos_step(self, t: float) -> np.ndarray:
-        y = self.radius * np.sin(2 * np.pi * self.freq * t) + self.y0
-        z = self.radius * np.cos(2 * np.pi * self.freq * t) + self.z0
+        y = self.radius * np.sin(4 * np.pi * self.freq * t) + self.y0
+        z = self.radius * np.cos(4 * np.pi * self.freq * t) + self.z0
         x = self.x0 + CUBE_DIM * self.freq * t
         return [x, y, z]
 
@@ -209,8 +226,8 @@ class SpiralY(CircleY):
     as a function of time t and frequency freq."""
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.radius * np.cos(2 * np.pi * self.freq * t) + self.x0
-        z = self.radius * np.sin(2 * np.pi * self.freq * t) + self.z0
+        x = self.radius * np.cos(4 * np.pi * self.freq * t) + self.x0
+        z = self.radius * np.sin(4 * np.pi * self.freq * t) + self.z0
         y = self.y0 + CUBE_DIM * self.freq * t
         return [x, y, z]
 
@@ -220,8 +237,8 @@ class SpiralZ(CircleZ):
     as a function of time t and frequency freq."""
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.radius * np.sin(2 * np.pi * self.freq * t) + self.x0
-        y = self.radius * np.cos(2 * np.pi * self.freq * t) + self.y0
+        x = self.radius * np.sin(4 * np.pi * self.freq * t) + self.x0
+        y = self.radius * np.cos(4 * np.pi * self.freq * t) + self.y0
         z = self.z0 + CUBE_DIM * self.freq * t
         return [x, y, z]
 
@@ -231,19 +248,19 @@ class SpringYZ(CircleX):
     """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
     (
         x0,
-        y0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t,
-        z0 + self.radius * np.cos(2 * np.pi * self.freq * t)
+        y0 + self.radius * np.sin(4 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t,
+        z0 + self.radius * np.cos(4 * np.pi * self.freq * t)
     )
     as a function of time t and frequency freq.
     """
 
     def pos_step(self, t: float) -> np.ndarray:
         y = (
-            self.radius * np.sin(2 * np.pi * self.freq * t)
+            self.radius * np.sin(4 * np.pi * self.freq * t)
             + self.y0
             + CUBE_DIM * self.freq * t / 2
         )
-        z = self.radius * np.cos(2 * np.pi * self.freq * t) + self.z0
+        z = self.radius * np.cos(4 * np.pi * self.freq * t) + self.z0
         x = self.x0
         return [x, y, z]
 
@@ -251,17 +268,17 @@ class SpringYZ(CircleX):
 class SpringZX(CircleY):
     """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
     (
-        x0 + self.radius * np.cos(2 * np.pi * self.freq * t),
+        x0 + self.radius * np.cos(4 * np.pi * self.freq * t),
         y0,
-        z0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
+        z0 + self.radius * np.sin(4 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
     )
     as a function of time t and frequency freq.
     """
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.radius * np.cos(2 * np.pi * self.freq * t) + self.x0
+        x = self.radius * np.cos(4 * np.pi * self.freq * t) + self.x0
         z = (
-            self.radius * np.sin(2 * np.pi * self.freq * t)
+            self.radius * np.sin(4 * np.pi * self.freq * t)
             + self.z0
             + CUBE_DIM * self.freq * t / 2
         )
@@ -272,8 +289,8 @@ class SpringZX(CircleY):
 class SpringXY(CircleZ):
     """Return the (x, y, z) coordinates of an anti-clockwise spring with radius 'radius' centered at
     (
-        x0 + self.radius * np.sin(2 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
-        y0 + self.radius * np.cos(2 * np.pi * self.freq * t),
+        x0 + self.radius * np.sin(4 * np.pi * self.freq * t) + CUBE_DIM * self.freq * t / 2
+        y0 + self.radius * np.cos(4 * np.pi * self.freq * t),
         z0
     )
     as a function of time t and frequency freq.
@@ -281,11 +298,11 @@ class SpringXY(CircleZ):
 
     def pos_step(self, t: float) -> np.ndarray:
         x = (
-            self.radius * np.sin(2 * np.pi * self.freq * t)
+            self.radius * np.sin(4 * np.pi * self.freq * t)
             + self.x0
             + CUBE_DIM * self.freq * t / 2
         )
-        y = self.radius * np.cos(2 * np.pi * self.freq * t) + self.y0
+        y = self.radius * np.cos(4 * np.pi * self.freq * t) + self.y0
         z = self.z0
         return [x, y, z]
 
