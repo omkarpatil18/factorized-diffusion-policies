@@ -1,5 +1,6 @@
 import hydra
 import torch
+import numpy as np
 from typing import Dict
 from omegaconf import OmegaConf
 from utils.train_utils import obs_key, action_key
@@ -53,6 +54,7 @@ def predict_action(
 
     # run sampling
     nsample = conditional_sample(
+        cfg,
         cond_data,
         cond_mask,
         cond=cond,
@@ -72,7 +74,25 @@ def predict_action(
     return result
 
 
+def composed_eps(base_policies, trajectory, t, cond=None):
+    """Adds eps predicted by each model"""
+    # 2. predict model outputs
+    outputs = []
+    for policy in base_policies:
+        outputs.append(policy.model(trajectory, t, cond=cond))
+    return sum(outputs) / len(outputs)
+
+
+def grad_func(trajectory, scheduler, **kwargs):
+    """Gets the composed gradient of the noisy data distribution"""
+    t = kwargs["t"]
+    comp_eps = composed_eps(trajectory=trajectory, **kwargs)
+    scale = np.sqrt(1 / (1 - scheduler.alphas_cumprod))[t]
+    return -1 * comp_eps * scale
+
+
 def conditional_sample(
+    cfg: OmegaConf,
     condition_data,
     condition_mask,
     cond=None,
@@ -93,22 +113,72 @@ def conditional_sample(
     )
 
     # set step values
-    scheduler.set_timesteps(scheduler.config.num_train_timesteps)
+    # num_inference_steps = cfg.num_inference_steps
+    num_inference_steps = scheduler.config.num_train_timesteps
+    scheduler.set_timesteps(num_inference_steps)
+    ula_sampler = AnnealedULASampler(
+        num_steps=scheduler.timesteps,
+        num_samples_per_step=50,
+        # step_sizes=torch.tensor([0.0002] * scheduler.config.num_train_timesteps),
+        step_sizes=scheduler.betas * 0.1,
+        gradient_function=grad_func,
+    )
 
     for t in scheduler.timesteps:
-        # 1. apply conditioning
+        # Apply conditioning
         trajectory[condition_mask] = condition_data[condition_mask]
 
-        # 2. predict model outputs
-        outputs = []
-        for policy in base_policies:
-            outputs.append(policy.model(trajectory, t, cond=cond))
-        # 3. compute previous image: x_t -> x_t-1
+        # Reverse diffusion sampling
+        comp_eps = composed_eps(
+            base_policies=base_policies, trajectory=trajectory, t=t, cond=cond
+        )
         trajectory = scheduler.step(
-            sum(outputs) / len(outputs), t, trajectory, generator=generator, **kwargs
+            comp_eps, t, trajectory, generator=generator, **kwargs
         ).prev_sample
+
+        if t > 50 and cfg.ula:
+            # Apply conditioning
+            trajectory[condition_mask] = condition_data[condition_mask]
+
+            # ULA sampling
+            trajectory = ula_sampler.sample_step(
+                trajectory,
+                t,
+                scheduler,
+                base_policies=base_policies,
+                cond=cond,
+            )
 
     # finally make sure conditioning is enforced
     trajectory[condition_mask] = condition_data[condition_mask]
 
     return trajectory
+
+
+class AnnealedULASampler:
+    """Implements AIS with ULA"""
+
+    def __init__(
+        self,
+        num_steps,
+        num_samples_per_step,
+        step_sizes,
+        gradient_function,
+    ):
+        # assert (
+        #     len(step_sizes) == num_steps
+        # ), "Must have as many stepsizes as intermediate distributions."
+        self._step_sizes = step_sizes
+        self._num_steps = num_steps
+        self._num_samples_per_step = num_samples_per_step
+        self._gradient_function = gradient_function
+
+    def sample_step(self, x, t, scheduler, **kwargs):
+
+        for _ in range(self._num_samples_per_step):
+            ss = self._step_sizes[t]
+            std = (2 * ss) ** 0.5
+            grad = self._gradient_function(x, scheduler, t=t, **kwargs)
+            noise = torch.randn_like(grad) * std
+            x = x + grad * ss + noise
+        return x

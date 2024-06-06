@@ -1,5 +1,5 @@
 defaults:
-  - model@_here_: unet
+  - model@_here_: dit
   - traj: line_x
   - _self_
 

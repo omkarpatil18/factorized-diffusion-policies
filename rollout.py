@@ -15,7 +15,7 @@ from dataset_generation.diffik import DiffIK, InvalidIKException
 from dataset_generation.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
 from utils.misc import HOME, get_model_ckpt, add_visual_capsule
-from composer import comp_inference
+import comp_inference
 
 CKPT_DIR = os.path.join(HOME, "src/compositional_dance/training/results")
 OmegaConf.register_new_resolver("eval", eval, replace=True)

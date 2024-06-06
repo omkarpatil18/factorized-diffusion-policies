@@ -1,5 +1,5 @@
 defaults:
-  - model@_here_: unet
+  - model@_here_: dit
   - _self_
   - override hydra/hydra_logging: disabled  
   - override hydra/job_logging: disabled 
@@ -11,6 +11,8 @@ compose: false
 sample_ori: true
 ckpt_tag: "planning"
 device: "cuda:0"
+num_inference_steps: ${policy.num_inference_steps}
+ula: false
 
 logging:
   project: compositional_dance
