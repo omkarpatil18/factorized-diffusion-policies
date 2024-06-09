@@ -1,6 +1,6 @@
 generator:
-  key: "shake_x"
-  _target_: dataset_generation.traj_generator.Shake
+  key: "vib_x"
+  _target_: dataset_generation.traj_generator.Vibrate
   sampler: 
     _target_: dataset_generation.box_sampler.Sampler2D
   freq: 1

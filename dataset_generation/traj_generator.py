@@ -134,7 +134,7 @@ class Line(Trajectory):
         return pos
 
 
-class Shake(Line):
+class Vibrate(Line):
     """Return the (x, y, z) coordinates of shaking about a point along the
     direction vector dir as a function of time t and frequency freq."""
 
@@ -336,3 +336,27 @@ class GhostZ(OscillateZAxis):
         y = self.y0
         z = self.z0 + CUBE_DIM * self.freq * t
         return [x, y, z]
+
+
+class HesitateX(Trajectory):
+    pass
+
+
+class HesitateY(Trajectory):
+    pass
+
+
+class HesitateZ(Trajectory):
+    pass
+
+
+class ShakeyX(Trajectory):
+    pass
+
+
+class ShakeyY(Trajectory):
+    pass
+
+
+class ShakeyZ(Trajectory):
+    pass

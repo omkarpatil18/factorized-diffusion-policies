@@ -1,0 +1,9 @@
+generator:
+  key: "hesitate_x"
+  _target_: dataset_generation.traj_generator.HesitateX
+  sampler:
+    _target_: dataset_generation.box_sampler.Sampler2D
+  freq: 0.5
+  radius: 0.05
+
+base_trajs: [line_x, vib_x]
