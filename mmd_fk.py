@@ -1,8 +1,10 @@
 import torch
-from torch import nn
+import mujoco
+from dataset_generation.diffik import DiffIK
 
 
 class RBF:
+    """Radial Basis Function kernel"""
     def __init__(self, device, n_kernels=5, mul_factor=2.0, bandwidth=None):
         super().__init__()
         self.bandwidth_multipliers = mul_factor ** (
@@ -18,6 +20,8 @@ class RBF:
         return self.bandwidth
 
     def __call__(self, X):
+        """Expected shape: num_samples, traj_len, js_dim"""
+        X = torch.reshape(X, (X.shape[0], -1))
         L2_distances = torch.cdist(X, X) ** 2
         return torch.exp(
             -L2_distances[None, ...]
@@ -28,28 +32,57 @@ class RBF:
 
 
 class RQ:
-    def __init__(self, device, bandwidth=10):
+    """Rational Quadratic kernel"""
+    def __init__(self, bandwidth=10):
         super().__init__()
         self.bandwidth = bandwidth
 
     def __call__(self, X):
         L2_distances = torch.cdist(X, X) ** 2
         return torch.pow(1 + L2_distances * self.bandwidth / 2, -2)
+    
+class FK:
+    """Forward Kinematics kernel: https://arxiv.org/pdf/1910.06451"""
 
+    def __call__(self, X):
+        """Expected shape: num_samples, traj_len, model.nbody, ts_dim"""
+        num_samples, _, nbody, _ = X.shape
+        rq = RQ()
+        rq_list = []
+        for nb in range(nbody):
+            rq_list.append(rq(torch.reshape(X[:, :, nb, :], (num_samples, -1))))
+        return torch.sum(torch.stack(rq_list), dim=0)/len(rq_list)
 
 class MMD_FK:
+    """MMD-FK distance metric. fk=True calculates the distance in task space, fk=False in joint space."""
 
-    def __init__(self, device):
+    def __init__(self, cfg, fk=True):
         super().__init__()
-        self.kernel = RQ(device)
+        self.kernel = FK()
+        self.fk = fk
+        self.cfg = cfg
 
     def dist(self, X, Y):
-        X = torch.reshape(X, (X.shape[0], -1))
-        Y = torch.reshape(Y, (Y.shape[0], -1))
-
-        K = self.kernel(torch.vstack([X, Y]))
-
+        D = torch.vstack([X, Y])
         X_size = X.shape[0]
+
+        if self.fk:
+            diffik = DiffIK(None, sample_ori=True, gui=False)
+            model = diffik.model
+            data = diffik.data
+
+            num_samples = D.shape[0]
+            traj_len = D[0].shape[0]
+            D_fk = torch.zeros(num_samples, traj_len, model.nbody, 3)
+            for i in range(num_samples):
+                Di = D[i]
+                for j in range(traj_len):
+                    data.qpos[:] = Di[j].cpu().numpy()
+                    mujoco.mj_forward(model, data)
+                    D_fk[i, j] = torch.as_tensor(data.xpos.copy(), device=self.cfg.device)
+            D = D_fk
+
+        K = self.kernel(D)
         XX = K[:X_size, :X_size].mean()
         XY = K[:X_size, X_size:].mean()
         YY = K[X_size:, X_size:].mean()

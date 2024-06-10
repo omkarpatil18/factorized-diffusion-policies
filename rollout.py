@@ -182,19 +182,23 @@ class PolicyRollout:
         self.eval_preds()
 
     def eval_preds(self):
-        """Calculate the MMD-FK between the predicted actions and the original distribution"""
+        """Calculate the MMD-FK between the predicted acdemo_jstions and the original distribution"""
 
         with h5py.File(
-            os.path.join(DATA_DIR, f"{self.cfg.traj.generator.key}.h5"), "r"
+            # os.path.join(DATA_DIR, f"{self.cfg.traj.generator.key}.h5"), "r"
+            os.path.join(DATA_DIR, f"line_x.h5"),
+            "r",
         ) as f:
             js_grp = f["js"]
             demo_js = []
-            for idx in np.random.choice(range(len(js_grp)), 100):
-                demo_js.append(torch.as_tensor(js_grp[str(idx)][()]))
+            for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):
+                demo_js.append(
+                    torch.as_tensor(js_grp[str(idx)][()][: self.cfg.max_traj_len])
+                )
 
             demo_js = torch.stack(demo_js).to(self.cfg.device)
             pred_actions = torch.stack(self.pred_actions)
-            mmd_fk = MMD_FK(self.cfg.device)
+            mmd_fk = MMD_FK(self.cfg, fk=True)
             dist = mmd_fk.dist(pred_actions, demo_js)
             print(f"MMD-FK: {dist.item()}")
 

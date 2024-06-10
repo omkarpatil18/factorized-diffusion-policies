@@ -13,7 +13,7 @@ ckpt_tag: "dit1"
 device: "cuda:0"
 num_inference_steps: ${policy.num_inference_steps}
 ula: false
-gui: true
+gui: false
 
 logging:
   project: compositional_dance
