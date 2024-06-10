@@ -80,7 +80,15 @@ def get_datasets(
             data[key] = []
             for i in range(len(f[key])):
                 data[key].append(np.array(f[key][f"{i}"]))
-            data[key] = np.array(data[key])
+            clean_data = []
+            discarded = []
+            for i in range(len(data[key])):
+                if len(data[key][i])==111:
+                    clean_data.append(data[key][i])
+                else:    
+                    discarded.append(i)        
+            print(f"Discarding {len(discarded)} data points: {discarded}")
+            data[key] = np.array(clean_data)
         # for key in metadata_keys:
         #     data[key] = f[f"meta/{key}"][()]
 

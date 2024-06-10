@@ -9,10 +9,11 @@ exp_name: mk_ultra
 num_rollouts: 10
 compose: false
 sample_ori: true
-ckpt_tag: "planning"
+ckpt_tag: "dit1"
 device: "cuda:0"
 num_inference_steps: ${policy.num_inference_steps}
 ula: false
+gui: true
 
 logging:
   project: compositional_dance

@@ -4,6 +4,7 @@ import os
 import pathlib
 import torch
 import time
+import h5py
 import mujoco
 import mujoco.viewer
 import hydra
@@ -14,8 +15,10 @@ from utils.train_utils import obs_key
 from dataset_generation.diffik import DiffIK, InvalidIKException
 from dataset_generation.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
-from utils.misc import HOME, get_model_ckpt, add_visual_capsule
+from utils.misc import HOME, DATA_DIR, get_model_ckpt, add_visual_capsule
 import comp_inference
+from mmd_fk import MMD_FK
+
 
 CKPT_DIR = os.path.join(HOME, "src/compositional_dance/training/results")
 OmegaConf.register_new_resolver("eval", eval, replace=True)
@@ -47,6 +50,9 @@ class PolicyRollout:
         else:
             raise ValueError("No checkpoint found for the given key")
         self.cfg = cfg
+        # Structures for storing the rollout history
+        self.pred_actions = []
+        self.control_points = []
 
     def get_model_pred(self, base_policies):
         """Get the model prediction for the current state."""
@@ -84,16 +90,17 @@ class PolicyRollout:
 
             # Visualize the trajectory
             xpos = data.site(diffik.site_id).xpos.copy()
-            add_visual_capsule(
-                viewer.user_scn,
-                og_xpos,
-                xpos,
-                0.005,
-                np.array([0.0, 1.0, 0.0, 1.0]),
-            )
-            viewer.user_scn.ngeom += 1
-            og_xpos = xpos
-            viewer.sync()
+            if viewer:
+                add_visual_capsule(
+                    viewer.user_scn,
+                    og_xpos,
+                    xpos,
+                    0.005,
+                    np.array([0.0, 1.0, 0.0, 1.0]),
+                )
+                viewer.user_scn.ngeom += 1
+                og_xpos = xpos
+                viewer.sync()
 
             # Run the simulation in real time
             time_until_next_step = diffik.dt - (time.time() - step_start)
@@ -133,40 +140,63 @@ class PolicyRollout:
             bp.to(device)
             base_policies.append(bp)
 
-        with mujoco.viewer.launch_passive(
-            model=model,
-            data=data,
-            show_left_ui=False,
-            show_right_ui=False,
-        ) as viewer:
-            for _ in range(num_rollouts):
-                mujoco.mj_resetDataKeyframe(model, data, 0)
+        # Initialize the viewer
+        if cfg.gui:
+            viewer = mujoco.viewer.launch_passive(
+                model=model, data=data, show_left_ui=False, show_right_ui=False
+            )
+        else:
+            viewer = None
+
+        # Rollout loop
+        for _ in range(num_rollouts):
+            mujoco.mj_resetDataKeyframe(model, data, 0)
+            if viewer:
                 mujoco.mjv_defaultFreeCamera(model, viewer.cam)
                 viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
-                self.rollout_steps = 0
-                try:
-                    diffik.set_initial_state(viewer)
-                except InvalidIKException:
-                    print("InvalidIKException")
-                    continue
-                if cfg.obs_as_cond:
-                    self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
-                    self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
-                    while self.rollout_steps < cfg.max_traj_len:
-                        pred_action = self.get_model_pred(base_policies).squeeze(0)
-                        oob = self.rollout_traj(pred_action, viewer)
-                        if oob:
-                            break
-                        self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
-                        self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
-
-                else:  # predicts the whole traj in one-go
-                    self.obs_history = np.tile(
-                        data.qpos.copy(), (self.cfg.n_obs_steps, 1)
-                    )
-                    self.obs_history = np.expand_dims(self.obs_history, 0)
+            self.rollout_steps = 0
+            try:
+                diffik.set_initial_state(viewer)
+            except InvalidIKException:
+                print("InvalidIKException")
+                continue
+            if cfg.obs_as_cond:
+                self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
+                self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
+                while self.rollout_steps < cfg.max_traj_len:
                     pred_action = self.get_model_pred(base_policies).squeeze(0)
-                    self.rollout_traj(pred_action, viewer)
+                    oob = self.rollout_traj(pred_action, viewer)
+                    if oob:
+                        break
+                    self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
+                    self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
+
+            else:  # predicts the whole traj in one-go
+                self.obs_history = np.tile(data.qpos.copy(), (self.cfg.n_obs_steps, 1))
+                self.obs_history = np.expand_dims(self.obs_history, 0)
+                pred_action = self.get_model_pred(base_policies).squeeze(0)
+                self.rollout_traj(pred_action, viewer)
+            self.pred_actions.append(pred_action)
+
+        # Calculate MMD-FK between predictions and the original distribution
+        self.eval_preds()
+
+    def eval_preds(self):
+        """Calculate the MMD-FK between the predicted actions and the original distribution"""
+
+        with h5py.File(
+            os.path.join(DATA_DIR, f"{self.cfg.traj.generator.key}.h5"), "r"
+        ) as f:
+            js_grp = f["js"]
+            demo_js = []
+            for idx in np.random.choice(range(len(js_grp)), 100):
+                demo_js.append(torch.as_tensor(js_grp[str(idx)][()]))
+
+            demo_js = torch.stack(demo_js).to(self.cfg.device)
+            pred_actions = torch.stack(self.pred_actions)
+            mmd_fk = MMD_FK(self.cfg.device)
+            dist = mmd_fk.dist(pred_actions, demo_js)
+            print(f"MMD-FK: {dist.item()}")
 
 
 # traj, obs_as_cond, compose, num_rollouts, ckpt_tag, gui
