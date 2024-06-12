@@ -85,6 +85,8 @@ def composed_eps(base_policies, trajectory, t, cond=None):
     outputs = []
     for policy in base_policies:
         outputs.append(policy.model(trajectory, t, cond=cond))
+    # outputs[1] = outputs[1] * 2
+    # return sum(outputs) / 3
     return sum(outputs) / len(outputs)
 
 
@@ -156,8 +158,60 @@ def conditional_sample(
 
     # finally make sure conditioning is enforced
     trajectory[condition_mask] = condition_data[condition_mask]
-
     return trajectory
+
+    # #############################################################################################
+    # trajectory1 = torch.randn(
+    #     size=condition_data.shape,
+    #     dtype=condition_data.dtype,
+    #     device=condition_data.device,
+    #     generator=generator,
+    # )
+
+    # # set step values
+    # scheduler.set_timesteps(num_inference_steps)
+
+    # for t in scheduler.timesteps:
+    #     # 1. apply conditioning
+    #     trajectory1[condition_mask] = condition_data[condition_mask]
+
+    #     # 2. predict model output
+    #     model_output = base_policies[0].model(trajectory1, t, cond=cond)
+
+    #     # 3. compute previous image: x_t -> x_t-1
+    #     trajectory1 = scheduler.step(
+    #         model_output, t, trajectory1, generator=generator  # , **kwargs
+    #     ).prev_sample
+
+    # # finally make sure conditioning is enforced
+    # trajectory1[condition_mask] = condition_data[condition_mask]
+
+    # trajectory2 = torch.randn(
+    #     size=condition_data.shape,
+    #     dtype=condition_data.dtype,
+    #     device=condition_data.device,
+    #     generator=generator,
+    # )
+
+    # # set step values
+    # scheduler.set_timesteps(num_inference_steps)
+
+    # for t in scheduler.timesteps:
+    #     # 1. apply conditioning
+    #     trajectory2[condition_mask] = condition_data[condition_mask]
+
+    #     # 2. predict model output
+    #     model_output = base_policies[1].model(trajectory2, t, cond=cond)
+
+    #     # 3. compute previous image: x_t -> x_t-1
+    #     trajectory2 = scheduler.step(
+    #         model_output, t, trajectory2, generator=generator  # , **kwargs
+    #     ).prev_sample
+
+    # # finally make sure conditioning is enforced
+    # trajectory2[condition_mask] = condition_data[condition_mask]
+    # return (trajectory1+trajectory2)/2
+    # #############################################################################################
 
 
 class AnnealedULASampler:

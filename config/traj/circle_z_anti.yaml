@@ -1,0 +1,8 @@
+generator:
+  key: "circle_z_anti"
+  _target_: dataset_generation.traj_generator.CircleZ
+  sampler:
+    _target_: dataset_generation.box_sampler.Sampler3D
+  freq: 1
+  radius: 0.05
+  clockwise: false

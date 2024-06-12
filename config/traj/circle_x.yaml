@@ -1,6 +1,7 @@
 generator:
   key: "circle_x"
   _target_: dataset_generation.traj_generator.CircleX
+  clockwise: true
   sampler:
     _target_: dataset_generation.box_sampler.Sampler3D
   freq: 1

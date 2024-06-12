@@ -5,4 +5,4 @@ defaults:
 
 demos: 250
 gui: False
-sample_ori: true
+sample_ori: false

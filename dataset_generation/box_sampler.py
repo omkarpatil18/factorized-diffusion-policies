@@ -47,3 +47,21 @@ class Sampler2D(BoxSampler):
             y = np.random.uniform(*cls.y_bounds)
             z = cls.z_bounds[0]
         return np.array([x, y, z])
+
+
+class Sampler2DRev(BoxSampler):
+    @classmethod
+    def sample_pos(cls, key):
+        x = cls.x_bounds[1] - 0.025
+        y = 0
+        z = (cls.z_bounds[0] + cls.z_bounds[1]) / 2
+        return np.array([x, y, z])
+
+
+class Sampler2DLXY(BoxSampler):
+    @classmethod
+    def sample_pos(cls, key):
+        x = cls.x_bounds[0]
+        y = -0.02
+        z = np.random.uniform(*cls.z_bounds)
+        return np.array([x, y, z])

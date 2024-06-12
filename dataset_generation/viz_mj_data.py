@@ -11,7 +11,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.misc import HOME, DATA_DIR, add_visual_capsule
 
-FILENAME = "line_z.h5"
+FILENAME = "line_x_or_y.h5"
 
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:

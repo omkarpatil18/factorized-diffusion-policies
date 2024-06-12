@@ -3,7 +3,7 @@ defaults:
   - traj: line_x
   - _self_
 
-name: train_diffusion_unet
+name: dit
 exp_name: mk_ultra
 
 dataset:

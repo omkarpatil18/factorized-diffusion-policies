@@ -1,5 +1,6 @@
 """task space trajectory generation for the Franka Emika Panda robot."""
 
+import copy
 import numpy as np
 from scipy.spatial.transform import Rotation as radius
 from .box_sampler import CUBE_DIM, X_BOUNDS, Y_BOUNDS, Z_BOUNDS
@@ -151,18 +152,76 @@ class Vibrate(Line):
         return pos
 
 
-# Circle trajectory
-class CircleX(Trajectory):
-    """Return the (x0, y, z) coordinates of an anti-clockwise circle with radius radius centered at (x0, y0, z0)
-    as a function of time t and frequency freq."""
+class TwoModes(Trajectory):
 
-    def __init__(self, radius: float, **kwargs):
-        self.radius = radius
+    def __init__(self, dir_vec: list, **kwargs):
+        self.dir_vec = dir_vec
+        self.mode = 0
+        self.radius = CUBE_DIM / 2
         super().__init__(**kwargs)
 
     def pos_step(self, t: float) -> np.ndarray:
-        y = self.radius * np.sin(4 * np.pi * self.freq * t) + self.y0
-        z = self.radius * np.cos(4 * np.pi * self.freq * t) + self.z0
+        y = self.y0 + self.radius * np.sin(np.pi * self.freq * t * self.mode) / 1.2
+        z = self.z0 - self.radius * np.sin(np.pi * self.freq * t) / 1.2
+        pos = list(
+            np.array([self.x0, y, z])
+            - CUBE_DIM * self.freq * t * np.array(self.dir_vec) / 1.2
+        )
+        # if self.oob_check and not self.oo_box_check(*pos):
+        #     return None
+        return pos
+
+    def sample(self, sample_ori=False):
+        """Sample the initial position of the trajectory."""
+        super().sample(sample_ori)
+        self.mode = np.random.choice([1, -1])
+
+
+class LineXOrY(Trajectory):
+
+    def __init__(self, dir_vec: list, **kwargs):
+        self.dir_vec = dir_vec
+        self.mode = 0
+        super().__init__(**kwargs)
+
+    def pos_step(self, t: float) -> np.ndarray:
+        dir_vec = copy.copy(self.dir_vec)
+        dir_vec[int(self.mode)] = 0
+        pos = list(
+            np.array([self.x0, self.y0, self.z0])
+            + CUBE_DIM * self.freq * t * np.array(dir_vec)
+        )
+        # if self.oob_check and not self.oo_box_check(*pos):
+        #     return None
+        return pos
+
+    def sample(self, sample_ori=True):
+        """Sample the initial position of the trajectory."""
+        super().sample(sample_ori)
+        self.mode = np.random.choice([0, 1])
+
+
+# Circle trajectory
+class CircleX(Trajectory):
+    """Return the (x0, y, z) coordinates of an circle with radius radius centered at (x0, y0, z0)
+    as a function of time t and frequency freq."""
+
+    def __init__(self, radius: float = 0.05, clockwise: bool = True, **kwargs):
+        self.radius = radius
+        self.clockwise = clockwise
+        super().__init__(**kwargs)
+
+    def pos_step(self, t: float) -> np.ndarray:
+        y = (
+            self.radius
+            * np.sin(4 * np.pi * self.freq * t * (1 if self.clockwise else -1))
+            + self.y0
+        )
+        z = (
+            self.radius
+            * np.cos(4 * np.pi * self.freq * t * (1 if self.clockwise else -1))
+            + self.z0
+        )
         return [self.x0, y, z]
 
     def sample(self, sample_ori=False):
@@ -194,19 +253,28 @@ class CircleZ(Trajectory):
     """Return the (x, y, z0) coordinates of an anti-clockwise circle with radius radius centered at (x0, y0, z0)
     as a function of time t and frequency freq."""
 
-    def __init__(self, radius: float, **kwargs):
+    def __init__(self, radius: float = 0.05, clockwise: bool = True, **kwargs):
         self.radius = radius
+        self.clockwise = clockwise
         super().__init__(**kwargs)
 
     def pos_step(self, t: float) -> np.ndarray:
-        x = self.radius * np.sin(4 * np.pi * self.freq * t) + self.x0
-        y = self.radius * np.cos(4 * np.pi * self.freq * t) + self.y0
+        x = (
+            self.radius
+            * np.cos(4 * np.pi * self.freq * t * (-1 if self.clockwise else 1))
+            + self.x0
+        )
+        y = (
+            self.radius
+            * np.sin(4 * np.pi * self.freq * t * (-1 if self.clockwise else 1))
+            + self.y0
+        )
         return [x, y, self.z0]
 
     def sample(self, sample_ori=False):
         super().sample(sample_ori)
-        self.start_eef[0] = self.x0
-        self.start_eef[1] = self.y0 + self.radius
+        self.start_eef[0] = self.x0 + self.radius
+        self.start_eef[1] = self.y0
 
 
 # Spiral trajectories
