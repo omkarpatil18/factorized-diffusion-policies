@@ -95,7 +95,7 @@ class PolicyRollout:
                     viewer.user_scn,
                     og_xpos,
                     xpos,
-                    0.005,
+                    0.002,
                     np.array([0.0, 1.0, 0.0, 1.0]),
                 )
                 viewer.user_scn.ngeom += 1
@@ -109,7 +109,7 @@ class PolicyRollout:
 
             # Check for OOB termination
             if not self.tg.oo_box_check(*data.site(diffik.site_id).xpos.copy()):
-                print("-- OOB termination --")
+                # print("-- OOB termination --")
                 return True
         return False
 
@@ -143,7 +143,10 @@ class PolicyRollout:
         # Initialize the viewer
         if cfg.gui:
             viewer = mujoco.viewer.launch_passive(
-                model=model, data=data, show_left_ui=False, show_right_ui=False
+                model=model,
+                data=data,
+                show_left_ui=False,
+                show_right_ui=False,
             )
         else:
             viewer = None
@@ -182,25 +185,29 @@ class PolicyRollout:
         self.eval_preds()
 
     def eval_preds(self):
-        """Calculate the MMD-FK between the predicted acdemo_jstions and the original distribution"""
+        """Calculate the MMD-FK between the predicted actions and the original distribution"""
 
-        with h5py.File(
-            # os.path.join(DATA_DIR, f"{self.cfg.traj.generator.key}.h5"), "r"
-            os.path.join(DATA_DIR, f"line_x.h5"),
-            "r",
-        ) as f:
-            js_grp = f["js"]
-            demo_js = []
-            for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):
-                demo_js.append(
-                    torch.as_tensor(js_grp[str(idx)][()][: self.cfg.max_traj_len])
-                )
+        def eval_mmd_fk(traj_key):
+            with h5py.File(os.path.join(DATA_DIR, f"{traj_key}.h5"), "r") as f:
+                js_grp = f["js"]
+                demo_js = []
+                for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):
+                    js = torch.as_tensor(js_grp[str(idx)][()][: self.cfg.max_traj_len])
+                    if js.shape[0] == self.cfg.max_traj_len:
+                        demo_js.append(js)
 
-            demo_js = torch.stack(demo_js).to(self.cfg.device)
-            pred_actions = torch.stack(self.pred_actions)
-            mmd_fk = MMD_FK(self.cfg, fk=True)
-            dist = mmd_fk.dist(pred_actions, demo_js)
-            print(f"MMD-FK: {dist.item()}")
+                demo_js = torch.stack(demo_js).to(self.cfg.device)
+                pred_actions = torch.stack(self.pred_actions)
+                mmd_fk = MMD_FK(self.cfg, fk=True)
+                dist = mmd_fk.dist(pred_actions, demo_js)
+                print(f"MMD-FK for {traj_key}: {dist.item()}")
+
+        if self.cfg.compose:
+            for traj_key in self.cfg.traj.base_trajs:
+                eval_mmd_fk(traj_key)
+        else:
+            traj_key = self.cfg.traj.generator.key
+            eval_mmd_fk(traj_key)
 
 
 # traj, obs_as_cond, compose, num_rollouts, ckpt_tag, gui

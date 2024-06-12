@@ -73,6 +73,7 @@ class LinearNormalizer(DictOfTensorMixin):
         data: Union[Dict, torch.Tensor, np.ndarray],
         last_n_dims=1,
         dtype=torch.float32,
+        device="cpu",  # used in case no data is passed
         mode="limits",
         output_max=1.0,
         output_min=-1.0,
@@ -93,6 +94,7 @@ class LinearNormalizer(DictOfTensorMixin):
                     output_min=output_min,
                     range_eps=range_eps,
                     fit_offset=fit_offset,
+                    device=device,
                 )
                 mode = ori_mode
         else:
@@ -260,6 +262,7 @@ def _fit(
     output_min=-1.0,
     range_eps=1e-4,
     fit_offset=True,
+    device="cpu",
 ):
     assert mode in ["joint_limits", "limits", "gaussian"]
     assert last_n_dims >= 0
@@ -286,16 +289,16 @@ def _fit(
         input_mean = data.mean(axis=0)
         input_std = data.std(axis=0)
     else:
-        input_min = torch.tensor([-1], dtype=dtype)
-        input_max = torch.tensor([1], dtype=dtype)
-        input_mean = torch.tensor([0], dtype=dtype)
-        input_std = torch.tensor([1], dtype=dtype)
+        input_min = torch.tensor([-1], dtype=dtype, device=device)
+        input_max = torch.tensor([1], dtype=dtype, device=device)
+        input_mean = torch.tensor([0], dtype=dtype, device=device)
+        input_std = torch.tensor([1], dtype=dtype, device=device)
         # print("Warning: Normalizer initialized with None data")
 
     if "joint" in mode:
         # change to Franka joint limits
-        input_min = torch.tensor(FRANKA_JOINT_LIMITS[:, 0], dtype=dtype)
-        input_max = torch.tensor(FRANKA_JOINT_LIMITS[:, 1], dtype=dtype)
+        input_min = torch.tensor(FRANKA_JOINT_LIMITS[:, 0], dtype=dtype, device=device)
+        input_max = torch.tensor(FRANKA_JOINT_LIMITS[:, 1], dtype=dtype, device=device)
 
     # compute scale and offset
     if "limits" in mode:

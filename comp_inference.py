@@ -22,7 +22,12 @@ def predict_action(
     noise_scheduler = hydra.utils.instantiate(cfg.policy.noise_scheduler)
     # normalizer = base_policies[0].normalizer
     normalizer = LinearNormalizer()
-    normalizer.fit(data={key: {} for key in data_keys}, last_n_dims=1, mode="limits")
+    normalizer.fit(
+        data={key: {} for key in data_keys},
+        last_n_dims=1,
+        mode="limits",
+        device=cfg.device,
+    )
 
     assert obs_key in obs_dict
     nobs = normalizer[obs_key].normalize(obs_dict[obs_key]).to(cfg.device)

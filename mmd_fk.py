@@ -5,6 +5,7 @@ from dataset_generation.diffik import DiffIK
 
 class RBF:
     """Radial Basis Function kernel"""
+
     def __init__(self, device, n_kernels=5, mul_factor=2.0, bandwidth=None):
         super().__init__()
         self.bandwidth_multipliers = mul_factor ** (
@@ -33,14 +34,16 @@ class RBF:
 
 class RQ:
     """Rational Quadratic kernel"""
-    def __init__(self, bandwidth=10):
+
+    def __init__(self, bandwidth=2):
         super().__init__()
         self.bandwidth = bandwidth
 
     def __call__(self, X):
         L2_distances = torch.cdist(X, X) ** 2
         return torch.pow(1 + L2_distances * self.bandwidth / 2, -2)
-    
+
+
 class FK:
     """Forward Kinematics kernel: https://arxiv.org/pdf/1910.06451"""
 
@@ -51,7 +54,8 @@ class FK:
         rq_list = []
         for nb in range(nbody):
             rq_list.append(rq(torch.reshape(X[:, :, nb, :], (num_samples, -1))))
-        return torch.sum(torch.stack(rq_list), dim=0)/len(rq_list)
+        return torch.sum(torch.stack(rq_list), dim=0) / len(rq_list)
+
 
 class MMD_FK:
     """MMD-FK distance metric. fk=True calculates the distance in task space, fk=False in joint space."""
@@ -79,7 +83,9 @@ class MMD_FK:
                 for j in range(traj_len):
                     data.qpos[:] = Di[j].cpu().numpy()
                     mujoco.mj_forward(model, data)
-                    D_fk[i, j] = torch.as_tensor(data.xpos.copy(), device=self.cfg.device)
+                    D_fk[i, j] = torch.as_tensor(
+                        data.xpos.copy(), device=self.cfg.device
+                    )
             D = D_fk
 
         K = self.kernel(D)
