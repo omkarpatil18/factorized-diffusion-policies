@@ -62,6 +62,6 @@ class Sampler2DLXY(BoxSampler):
     @classmethod
     def sample_pos(cls, key):
         x = cls.x_bounds[0]
-        y = -0.02
+        y = 0
         z = np.random.uniform(*cls.z_bounds)
         return np.array([x, y, z])

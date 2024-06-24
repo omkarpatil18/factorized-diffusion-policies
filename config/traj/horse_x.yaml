@@ -1,9 +1,0 @@
-generator:
-  key: "ghost_x"
-  _target_: dataset_generation.traj_generator.GhostX
-  sampler:
-    _target_: dataset_generation.box_sampler.Sampler2D
-  freq: 0.5
-  radius: 0.05
-
-base_trajs: [line_x, oscillate_y_axis]

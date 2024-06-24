@@ -1,9 +1,0 @@
-generator:
-  key: "shakey_z"
-  _target_: dataset_generation.traj_generator.ShakeyZ
-  sampler:
-    _target_: dataset_generation.box_sampler.Sampler2D
-  freq: 0.5
-  radius: 0.05
-
-base_trajs: [line_z, vib_x]
