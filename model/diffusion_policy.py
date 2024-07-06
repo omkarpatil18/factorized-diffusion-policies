@@ -48,12 +48,7 @@ class DiffusionPolicy(ModuleAttrMixin):
 
     # ========= inference  ============
     def conditional_sample(
-        self,
-        condition_data,
-        condition_mask,
-        cond=None,
-        generator=None,
-        **kwargs
+        self, condition_data, condition_mask, cond=None, generator=None, **kwargs
     ):
         model = self.model
         scheduler = self.noise_scheduler
@@ -86,10 +81,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         return trajectory
 
     def predict_action(
-        self,
-        obs_dict: Dict[str, torch.Tensor],
-        horizon=105,
-        **kwargs
+        self, obs_dict: Dict[str, torch.Tensor], horizon=105, **kwargs
     ) -> Dict[str, torch.Tensor]:
         """
         obs_dict: must include obs key
@@ -103,7 +95,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         assert Do == self.obs_dim
         Da = self.action_dim
         Ta = self.n_action_steps
-        self.rollout_cfg = kwargs.get("cfg", None)
+        self.roll_cfg = kwargs.get("roll_cfg", None)
 
         # build input
         device = self.device
@@ -130,7 +122,7 @@ class DiffusionPolicy(ModuleAttrMixin):
             cond_data,
             cond_mask,
             cond=cond,
-            rollout_cfg = self.rollout_cfg,
+            roll_cfg=self.roll_cfg,
             **self.kwargs,
         )
 

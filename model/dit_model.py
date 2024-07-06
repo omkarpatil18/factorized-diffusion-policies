@@ -221,9 +221,7 @@ class DiT(nn.Module):
         timesteps = t
         if not torch.is_tensor(timesteps):
             # TODO: this requires sync between CPU and GPU. So try to pass timesteps as tensors if you can
-            timesteps = torch.tensor(
-                [timesteps], dtype=torch.long, device=x.device
-            )
+            timesteps = torch.tensor([timesteps], dtype=torch.long, device=x.device)
         elif torch.is_tensor(timesteps) and len(timesteps.shape) == 0:
             timesteps = timesteps[None].to(x.device)
         # broadcast to batch dimension in a way that's compatible with ONNX/Core ML

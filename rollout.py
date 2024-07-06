@@ -35,13 +35,21 @@ class PolicyRollout:
             CKPT_DIR, roll_cfg.traj.generator.key, [roll_cfg.ckpt_tag, "latest"]
         )
         if ckpt_path and not self.compose:
-            # Override the rollout config with that of the training one 
+            # Override the rollout config with that of the training one
             cfg_path = os.path.join(
                 os.path.abspath(os.path.join(ckpt_root, os.pardir)),
                 ".hydra/config.yaml",
-            ) 
+            )
             ori_cfg = OmegaConf.load(cfg_path)
-            override_keys = ["obs_dim", "action_dim","max_traj_len", "n_obs_steps", "n_action_steps", "obs_as_cond", "policy"]
+            override_keys = [
+                "obs_dim",
+                "action_dim",
+                "max_traj_len",
+                "n_obs_steps",
+                "n_action_steps",
+                "obs_as_cond",
+                "policy",
+            ]
             for key in override_keys:  # override with the original config
                 if key in roll_cfg.keys():
                     roll_cfg[key] = ori_cfg[key]
@@ -71,7 +79,9 @@ class PolicyRollout:
                 )
             else:
                 result = policy.predict_action(
-                    obs_dict=obs_dict, horizon=self.roll_cfg.max_traj_len, roll_cfg=self.roll_cfg
+                    obs_dict=obs_dict,
+                    horizon=self.roll_cfg.max_traj_len,
+                    roll_cfg=self.roll_cfg,
                 )
             pred_action = result["action_pred"]
         return pred_action
@@ -129,7 +139,9 @@ class PolicyRollout:
         if self.compose:
             base_policy_tags = roll_cfg.traj.base_trajs
             for bpt in base_policy_tags:
-                _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, [roll_cfg.ckpt_tag, "latest"])
+                _, ckpt_path = get_model_ckpt(
+                    CKPT_DIR, bpt, [roll_cfg.ckpt_tag, "latest"]
+                )
                 print(f"Loading base policy from {ckpt_path}")
                 trd_objs.append(TrainDiffusion.create_from_checkpoint(ckpt_path))
         elif self.trd is not None:
@@ -178,7 +190,9 @@ class PolicyRollout:
                     self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
             else:  # predicts the whole traj in one-go
-                self.obs_history = np.tile(data.qpos.copy(), (self.roll_cfg.n_obs_steps, 1))
+                self.obs_history = np.tile(
+                    data.qpos.copy(), (self.roll_cfg.n_obs_steps, 1)
+                )
                 self.obs_history = np.expand_dims(self.obs_history, 0)
                 pred_action = self.get_model_pred(base_policies).squeeze(0)
                 self.rollout_traj(pred_action, viewer)
@@ -195,7 +209,9 @@ class PolicyRollout:
                 js_grp = f["js"]
                 demo_js = []
                 for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):
-                    js = torch.as_tensor(js_grp[str(idx)][()][: self.roll_cfg.max_traj_len])
+                    js = torch.as_tensor(
+                        js_grp[str(idx)][()][: self.roll_cfg.max_traj_len]
+                    )
                     if js.shape[0] == self.roll_cfg.max_traj_len:
                         demo_js.append(js)
 
