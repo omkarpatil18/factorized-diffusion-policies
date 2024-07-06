@@ -6,8 +6,11 @@ n_action_steps: ${max_traj_len} # has to be 4n+1
 obs_as_cond: true
 
 policy:
-  _target_: model.diffusion_policy.DiffusionPolicy
-
+  _target_: ${eval:'"model.residual_diffusion_policy.ResidualDiffusionPolicy" if ${residual} else "model.diffusion_policy.DiffusionPolicy"'}
+  res_policy: ${res_policy}
+  traj: ${traj}
+  device: ${training.device}
+  
   model:
     _target_: model.dit_model.DiT
     action_dim: "${eval: ${action_dim} if ${obs_as_cond} else ${obs_dim} + ${action_dim}}"

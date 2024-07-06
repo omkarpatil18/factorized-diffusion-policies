@@ -3,7 +3,7 @@ generator:
   _target_: dataset_generation.traj_generator.SpiralX
   sampler:
     _target_: dataset_generation.box_sampler.Sampler2D
-  freq: 0.5
+  freq: 1
   radius: 0.05
 
 base_trajs: [line_x, circle_x]

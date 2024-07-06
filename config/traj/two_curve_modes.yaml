@@ -1,5 +1,5 @@
 generator:
-  key: "two_modes"
+  key: "two_curve_modes"
   _target_: dataset_generation.traj_generator.TwoCurveModes
   sampler: 
     _target_: dataset_generation.box_sampler.Sampler2DRev

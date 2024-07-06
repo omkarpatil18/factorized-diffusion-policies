@@ -38,7 +38,7 @@ class PolicyRollout:
             cfg_path = os.path.join(
                 os.path.abspath(os.path.join(ckpt_root, os.pardir)),
                 ".hydra/config.yaml",
-            )
+            ) 
             ori_cfg = OmegaConf.load(cfg_path)
             for key in ori_cfg.keys():  # override with the original config
                 if key in cfg.keys():

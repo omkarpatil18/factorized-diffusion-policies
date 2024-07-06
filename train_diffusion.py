@@ -241,7 +241,7 @@ class TrainDiffusion(BaseTrainer):
                 if (self.epoch % cfg.training.checkpoint_every) == 0:
                     # checkpointing
                     if cfg.checkpoint.save_last_ckpt:
-                        self.save_checkpoint()
+                        self.save_checkpoint(exclude_keys=["score_policies"])
                     if cfg.checkpoint.save_last_snapshot:
                         self.save_snapshot()
 
@@ -257,7 +257,9 @@ class TrainDiffusion(BaseTrainer):
                     topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
 
                     if topk_ckpt_path is not None:
-                        self.save_checkpoint(path=topk_ckpt_path)
+                        self.save_checkpoint(
+                            path=topk_ckpt_path, exclude_keys=["score_policies"]
+                        )
                 # ========= eval end for this epoch ==========
                 policy.train()
 

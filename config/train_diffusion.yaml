@@ -5,6 +5,8 @@ defaults:
 
 name: dit
 exp_name: mk_ultra
+residual: false
+res_policy: ${traj.generator.key}
 
 dataset:
   max_traj_len: ${max_traj_len} # has to be 4n+1
@@ -61,8 +63,8 @@ logging:
   project: compositional_dance
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}
-  tags: ["${name}", "${traj.generator.key}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+  tags: ["${name}", "${res_policy}", "${exp_name}"]
   id: null
   group: null
 
@@ -76,14 +78,14 @@ checkpoint:
   save_last_snapshot: False
 
 multi_run:
-  run_dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
-  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}
+  run_dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
+    dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
   sweep:
-    dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${traj.generator.key}
+    dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
     subdir: ${hydra.job.num}
