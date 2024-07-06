@@ -53,7 +53,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         condition_mask,
         cond=None,
         generator=None,
-        # keyword arguments to scheduler.step
+        **kwargs
     ):
         model = self.model
         scheduler = self.noise_scheduler
@@ -89,6 +89,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         self,
         obs_dict: Dict[str, torch.Tensor],
         horizon=105,
+        **kwargs
     ) -> Dict[str, torch.Tensor]:
         """
         obs_dict: must include obs key
@@ -102,6 +103,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         assert Do == self.obs_dim
         Da = self.action_dim
         Ta = self.n_action_steps
+        self.rollout_cfg = kwargs.get("cfg", None)
 
         # build input
         device = self.device
@@ -128,6 +130,7 @@ class DiffusionPolicy(ModuleAttrMixin):
             cond_data,
             cond_mask,
             cond=cond,
+            rollout_cfg = self.rollout_cfg,
             **self.kwargs,
         )
 

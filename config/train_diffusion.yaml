@@ -7,6 +7,8 @@ name: dit
 exp_name: mk_ultra
 residual: false
 res_policy: ${traj.generator.key}
+device: "cuda:0"
+is_training: true
 
 dataset:
   max_traj_len: ${max_traj_len} # has to be 4n+1
@@ -37,7 +39,7 @@ optimizer:
   weight_decay: 1.0e-6
 
 training:
-  device: "cuda:0"
+  device: ${device}
   seed: 42
   debug: False
   resume: True

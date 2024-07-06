@@ -9,7 +9,7 @@ policy:
   _target_: ${eval:'"model.residual_diffusion_policy.ResidualDiffusionPolicy" if ${residual} else "model.diffusion_policy.DiffusionPolicy"'}
   res_policy: ${res_policy}
   traj: ${traj}
-  device: ${training.device}
+  device: ${device}
   
   model:
     _target_: model.dit_model.DiT

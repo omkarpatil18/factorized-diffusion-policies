@@ -4,16 +4,19 @@ defaults:
   - override hydra/hydra_logging: disabled  
   - override hydra/job_logging: disabled 
 
-name: rollout_diffusion_unet
+name: rollout_diff
 exp_name: mk_ultra
 num_rollouts: 50
 compose: false
 sample_ori: true
 ckpt_tag: "dit"
 device: "cuda:0"
-num_inference_steps: ${policy.num_inference_steps}
+num_inference_steps: 8
 ula: false
 gui: true
+residual: false # filler
+res_policy: null # filler
+is_training: false
 
 logging:
   project: compositional_dance

@@ -9,7 +9,7 @@ from dataset import data_keys
 
 
 def predict_action(
-    cfg: OmegaConf,
+    roll_cfg: OmegaConf,
     obs_dict: Dict[str, torch.Tensor],
     base_policies=None,
     horizon=105,
@@ -19,23 +19,23 @@ def predict_action(
     result: must include action key
     base_policies: Policies to compose for prediction
     """
-    noise_scheduler = hydra.utils.instantiate(cfg.policy.noise_scheduler)
+    noise_scheduler = hydra.utils.instantiate(roll_cfg.policy.noise_scheduler)
     # normalizer = base_policies[0].normalizer
     normalizer = LinearNormalizer()
     normalizer.fit(
         data={key: {} for key in data_keys},
         last_n_dims=1,
         mode="limits",
-        device=cfg.device,
+        device=roll_cfg.device,
     )
 
     assert obs_key in obs_dict
-    nobs = normalizer[obs_key].normalize(obs_dict[obs_key]).to(cfg.device)
+    nobs = normalizer[obs_key].normalize(obs_dict[obs_key]).to(roll_cfg.device)
     B, _, Do = nobs.shape
-    To = cfg.n_obs_steps
-    assert Do == cfg.obs_dim
-    Da = cfg.action_dim
-    Ta = cfg.n_action_steps
+    To = roll_cfg.n_obs_steps
+    assert Do == roll_cfg.obs_dim
+    Da = roll_cfg.action_dim
+    Ta = roll_cfg.n_action_steps
 
     # build input
     device = base_policies[0].device
@@ -43,7 +43,7 @@ def predict_action(
 
     # handle different ways of passing observation
     cond = None
-    if cfg.obs_as_cond:
+    if roll_cfg.obs_as_cond:
         # condition throught global feature
         cond = nobs.reshape(nobs.shape[0], -1)
         shape = (B, Ta, Da)
@@ -59,7 +59,7 @@ def predict_action(
 
     # run sampling
     nsample = conditional_sample(
-        cfg,
+        roll_cfg,
         cond_data,
         cond_mask,
         cond=cond,
@@ -72,7 +72,7 @@ def predict_action(
     action_pred = normalizer[action_key].unnormalize(naction_pred)
 
     result = {action_key: action_pred, "action_pred": action_pred}
-    if not cfg.obs_as_cond:
+    if not roll_cfg.obs_as_cond:
         nobs_pred = nsample[..., Da:]
         obs_pred = normalizer[obs_key].unnormalize(nobs_pred)
         result["obs_pred"] = obs_pred
@@ -99,7 +99,7 @@ def grad_func(trajectory, scheduler, **kwargs):
 
 
 def conditional_sample(
-    cfg: OmegaConf,
+    roll_cfg: OmegaConf,
     condition_data,
     condition_mask,
     cond=None,
@@ -143,7 +143,7 @@ def conditional_sample(
             comp_eps, t, trajectory, generator=generator, **kwargs
         ).prev_sample
 
-        if t > 50 and cfg.ula:
+        if t > 50 and roll_cfg.ula:
             # Apply conditioning
             trajectory[condition_mask] = condition_data[condition_mask]
 
@@ -159,59 +159,6 @@ def conditional_sample(
     # finally make sure conditioning is enforced
     trajectory[condition_mask] = condition_data[condition_mask]
     return trajectory
-
-    # #############################################################################################
-    # trajectory1 = torch.randn(
-    #     size=condition_data.shape,
-    #     dtype=condition_data.dtype,
-    #     device=condition_data.device,
-    #     generator=generator,
-    # )
-
-    # # set step values
-    # scheduler.set_timesteps(num_inference_steps)
-
-    # for t in scheduler.timesteps:
-    #     # 1. apply conditioning
-    #     trajectory1[condition_mask] = condition_data[condition_mask]
-
-    #     # 2. predict model output
-    #     model_output = base_policies[0].model(trajectory1, t, cond=cond)
-
-    #     # 3. compute previous image: x_t -> x_t-1
-    #     trajectory1 = scheduler.step(
-    #         model_output, t, trajectory1, generator=generator  # , **kwargs
-    #     ).prev_sample
-
-    # # finally make sure conditioning is enforced
-    # trajectory1[condition_mask] = condition_data[condition_mask]
-
-    # trajectory2 = torch.randn(
-    #     size=condition_data.shape,
-    #     dtype=condition_data.dtype,
-    #     device=condition_data.device,
-    #     generator=generator,
-    # )
-
-    # # set step values
-    # scheduler.set_timesteps(num_inference_steps)
-
-    # for t in scheduler.timesteps:
-    #     # 1. apply conditioning
-    #     trajectory2[condition_mask] = condition_data[condition_mask]
-
-    #     # 2. predict model output
-    #     model_output = base_policies[1].model(trajectory2, t, cond=cond)
-
-    #     # 3. compute previous image: x_t -> x_t-1
-    #     trajectory2 = scheduler.step(
-    #         model_output, t, trajectory2, generator=generator  # , **kwargs
-    #     ).prev_sample
-
-    # # finally make sure conditioning is enforced
-    # trajectory2[condition_mask] = condition_data[condition_mask]
-    # return (trajectory1+trajectory2)/2
-    # #############################################################################################
 
 
 class AnnealedULASampler:

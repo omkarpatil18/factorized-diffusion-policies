@@ -38,7 +38,7 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
                     sp = trd_obj.ema_model
                 else:
                     sp = trd_obj.model
-                sp.to(device)
+                sp.to(device) # Assumes that the rollout is on the same device as training
                 self.score_policies.append(sp)
         num_score_policies = len(self.score_policies) + 1
         self.score_weights = nn.Parameter(
@@ -55,9 +55,15 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
         condition_mask,
         cond=None,
         generator=None,
+        **kwargs
         # keyword arguments to scheduler.step
     ):
         scheduler = self.noise_scheduler
+        roll_cfg = kwargs.get('rollout_cfg', None)
+        if roll_cfg is None:
+            is_training = True
+        else:
+            is_training = roll_cfg.is_training
 
         trajectory = torch.randn(
             size=condition_data.shape,
@@ -74,13 +80,16 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
             trajectory[condition_mask] = condition_data[condition_mask]
 
             # 2. predict model output
-            preds = [self.model(trajectory, t, cond=cond)]
-            with torch.no_grad():
-                for sp in self.score_policies:
-                    preds.append(sp.model(trajectory, t, cond=cond))
-            model_output = torch.sum(
-                torch.stack([p * w for p, w in zip(preds, self.score_weights)]), dim=0
-            )
+            if is_training:
+                preds = [self.model(trajectory, t, cond=cond)]
+                with torch.no_grad():
+                    for sp in self.score_policies:
+                        preds.append(sp.model(trajectory, t, cond=cond))
+                model_output = torch.sum(
+                    torch.stack([p * w for p, w in zip(preds, torch.softmax(self.score_weights.data, dim=0))]), dim=0
+                )
+            else:
+                model_output = self.model(trajectory, t, cond=cond)
 
             # 3. compute previous image: x_t -> x_t-1
             trajectory = scheduler.step(
@@ -136,7 +145,7 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
             for sp in self.score_policies:
                 preds.append(sp.model(noisy_trajectory, timesteps, cond=cond))
         pred = torch.sum(
-            torch.stack([p * w for p, w in zip(preds, self.score_weights)]), dim=0
+            torch.stack([p * w for p, w in zip(preds, torch.softmax(self.score_weights.data, dim=0))]), dim=0
         )
 
         pred_type = self.noise_scheduler.config.prediction_type

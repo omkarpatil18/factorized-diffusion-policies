@@ -26,30 +26,33 @@ OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 class PolicyRollout:
 
-    def __init__(self, cfg: OmegaConf):
-        OmegaConf.resolve(cfg)
-        self.tg: Trajectory = hydra.utils.instantiate(cfg.traj.generator)
-        self.compose = cfg.compose
-        self.diffik = DiffIK(self.tg, sample_ori=cfg.sample_ori, gui=False)
+    def __init__(self, roll_cfg: OmegaConf):
+        OmegaConf.resolve(roll_cfg)
+        self.tg: Trajectory = hydra.utils.instantiate(roll_cfg.traj.generator)
+        self.compose = roll_cfg.compose
+        self.diffik = DiffIK(self.tg, sample_ori=roll_cfg.sample_ori, gui=False)
         ckpt_root, ckpt_path = get_model_ckpt(
-            CKPT_DIR, cfg.traj.generator.key, [cfg.ckpt_tag, "latest"]
+            CKPT_DIR, roll_cfg.traj.generator.key, [roll_cfg.ckpt_tag, "latest"]
         )
         if ckpt_path and not self.compose:
+            # Override the rollout config with that of the training one 
             cfg_path = os.path.join(
                 os.path.abspath(os.path.join(ckpt_root, os.pardir)),
                 ".hydra/config.yaml",
             ) 
             ori_cfg = OmegaConf.load(cfg_path)
-            for key in ori_cfg.keys():  # override with the original config
-                if key in cfg.keys():
-                    cfg[key] = ori_cfg[key]
+            override_keys = ["obs_dim", "action_dim","max_traj_len", "n_obs_steps", "n_action_steps", "obs_as_cond", "policy"]
+            for key in override_keys:  # override with the original config
+                if key in roll_cfg.keys():
+                    roll_cfg[key] = ori_cfg[key]
+
             self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
             print(f">>>>>>>>>>>> Initializing model from: {ckpt_path}")
         elif self.compose:
             self.trd = None
         else:
             raise ValueError("No checkpoint found for the given key")
-        self.cfg = cfg
+        self.roll_cfg = roll_cfg
         # Structures for storing the rollout history
         self.pred_actions = []
         self.control_points = []
@@ -61,14 +64,14 @@ class PolicyRollout:
             obs_dict = {obs_key: self.obs_history}
             if self.compose:
                 result = comp_inference.predict_action(
-                    cfg=self.cfg,
+                    roll_cfg=self.roll_cfg,
                     obs_dict=obs_dict,
                     base_policies=base_policies,
-                    horizon=self.cfg.max_traj_len,
+                    horizon=self.roll_cfg.max_traj_len,
                 )
             else:
                 result = policy.predict_action(
-                    obs_dict=obs_dict, horizon=self.cfg.max_traj_len
+                    obs_dict=obs_dict, horizon=self.roll_cfg.max_traj_len, roll_cfg=self.roll_cfg
                 )
             pred_action = result["action_pred"]
         return pred_action
@@ -77,12 +80,12 @@ class PolicyRollout:
         diffik = self.diffik
         model = diffik.model
         data = diffik.data
-        cfg = self.cfg
+        roll_cfg = self.roll_cfg
         og_xpos = data.site(diffik.site_id).xpos.copy()
 
         for js_idx in range(pred_action.shape[0]):
             self.rollout_steps += 1
-            js = pred_action[js_idx, : cfg.action_dim].cpu().numpy()
+            js = pred_action[js_idx, : roll_cfg.action_dim].cpu().numpy()
             step_start = time.time()
             # Control the robot
             data.ctrl[diffik.actuator_ids] = js[diffik.actuator_ids]
@@ -117,16 +120,16 @@ class PolicyRollout:
         diffik = self.diffik
         model = diffik.model
         data = diffik.data
-        cfg = self.cfg
+        roll_cfg = self.roll_cfg
 
         # Check if it is a composition and load the base policies
-        num_rollouts = cfg.num_rollouts
-        device = torch.device(cfg.device)
+        num_rollouts = roll_cfg.num_rollouts
+        device = torch.device(roll_cfg.device)
         trd_objs = []
         if self.compose:
-            base_policy_tags = cfg.traj.base_trajs
+            base_policy_tags = roll_cfg.traj.base_trajs
             for bpt in base_policy_tags:
-                _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, [cfg.ckpt_tag, "latest"])
+                _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, [roll_cfg.ckpt_tag, "latest"])
                 print(f"Loading base policy from {ckpt_path}")
                 trd_objs.append(TrainDiffusion.create_from_checkpoint(ckpt_path))
         elif self.trd is not None:
@@ -141,7 +144,7 @@ class PolicyRollout:
             base_policies.append(bp)
 
         # Initialize the viewer
-        if cfg.gui:
+        if roll_cfg.gui:
             viewer = mujoco.viewer.launch_passive(
                 model=model,
                 data=data,
@@ -163,10 +166,10 @@ class PolicyRollout:
             except InvalidIKException:
                 print("InvalidIKException")
                 continue
-            if cfg.obs_as_cond:
-                self.obs_history = np.zeros((1, cfg.n_obs_steps, cfg.obs_dim))
+            if roll_cfg.obs_as_cond:
+                self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
                 self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
-                while self.rollout_steps < cfg.max_traj_len:
+                while self.rollout_steps < roll_cfg.max_traj_len:
                     pred_action = self.get_model_pred(base_policies).squeeze(0)
                     oob = self.rollout_traj(pred_action, viewer)
                     if oob:
@@ -175,7 +178,7 @@ class PolicyRollout:
                     self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
             else:  # predicts the whole traj in one-go
-                self.obs_history = np.tile(data.qpos.copy(), (self.cfg.n_obs_steps, 1))
+                self.obs_history = np.tile(data.qpos.copy(), (self.roll_cfg.n_obs_steps, 1))
                 self.obs_history = np.expand_dims(self.obs_history, 0)
                 pred_action = self.get_model_pred(base_policies).squeeze(0)
                 self.rollout_traj(pred_action, viewer)
@@ -192,21 +195,21 @@ class PolicyRollout:
                 js_grp = f["js"]
                 demo_js = []
                 for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):
-                    js = torch.as_tensor(js_grp[str(idx)][()][: self.cfg.max_traj_len])
-                    if js.shape[0] == self.cfg.max_traj_len:
+                    js = torch.as_tensor(js_grp[str(idx)][()][: self.roll_cfg.max_traj_len])
+                    if js.shape[0] == self.roll_cfg.max_traj_len:
                         demo_js.append(js)
 
-                demo_js = torch.stack(demo_js).to(self.cfg.device)
+                demo_js = torch.stack(demo_js).to(self.roll_cfg.device)
                 pred_actions = torch.stack(self.pred_actions)
-                mmd_fk = MMD_FK(self.cfg, fk=True)
+                mmd_fk = MMD_FK(self.roll_cfg, fk=True)
                 dist = mmd_fk.dist(pred_actions, demo_js)
                 print(f"MMD-FK for {traj_key}: {dist.item()}")
 
-        if self.cfg.compose:
-            for traj_key in self.cfg.traj.base_trajs:
+        if self.roll_cfg.compose:
+            for traj_key in self.roll_cfg.traj.base_trajs:
                 eval_mmd_fk(traj_key)
         else:
-            traj_key = self.cfg.traj.generator.key
+            traj_key = self.roll_cfg.traj.generator.key
             eval_mmd_fk(traj_key)
 
 
