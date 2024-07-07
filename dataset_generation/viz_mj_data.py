@@ -11,7 +11,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.misc import HOME, DATA_DIR, add_visual_capsule
 
-FILENAME = "spiral_x.h5"
+FILENAME = "line_xy.h5"
 
 
 with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
@@ -92,6 +92,7 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
                 viewer.sync()
 
                 # Run the simulation in real time
+                
                 time_until_next_step = dt - (time.time() - step_start)
                 if time_until_next_step > 0:
                     time.sleep(time_until_next_step)

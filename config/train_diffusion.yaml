@@ -3,7 +3,7 @@ defaults:
   - traj: line_x
   - _self_
 
-name: dit
+name: ${eval:'"resid" if ${residual} else "dit"'}
 exp_name: mk_ultra
 residual: false
 res_policy: ${traj.generator.key}

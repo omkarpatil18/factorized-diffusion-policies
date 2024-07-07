@@ -28,10 +28,12 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
 
         # Learn the score residual
         self.res_policy = res_policy
-        self.score_policies = []
+        self.score_policies = (
+            []
+        )  # excluded from checkpoint save. reloaded here during rollout
         for bpt in traj.base_trajs:
             if bpt != res_policy:
-                _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, ["latest"])
+                _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, ["dit", "latest"]) # hardcoding for now
                 print(f"Loading {bpt} policy from {ckpt_path}")
                 trd_obj = TrainDiffusion.create_from_checkpoint(ckpt_path)
                 if trd_obj.ema_model is not None:
@@ -89,12 +91,7 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
                         preds.append(sp.model(trajectory, t, cond=cond))
                 model_output = torch.sum(
                     torch.stack(
-                        [
-                            p * w
-                            for p, w in zip(
-                                preds, torch.softmax(self.score_weights.data, dim=0)
-                            )
-                        ]
+                        [p * w for p, w in zip(preds, self.score_weights.data)]
                     ),
                     dim=0,
                 )
@@ -154,15 +151,9 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
         with torch.no_grad():
             for sp in self.score_policies:
                 preds.append(sp.model(noisy_trajectory, timesteps, cond=cond))
+            self.score_weights.div_(torch.sum(self.score_weights, dim=0))
         pred = torch.sum(
-            torch.stack(
-                [
-                    p * w
-                    for p, w in zip(
-                        preds, torch.softmax(self.score_weights.data, dim=0)
-                    )
-                ]
-            ),
+            torch.stack([p * w for p, w in zip(preds, self.score_weights.data)]),
             dim=0,
         )
 

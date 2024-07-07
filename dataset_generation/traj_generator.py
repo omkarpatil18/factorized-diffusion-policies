@@ -130,8 +130,8 @@ class Line(Trajectory):
             np.array([self.x0, self.y0, self.z0])
             + CUBE_DIM * self.freq * t * np.array(self.dir_vec)
         )
-        if self.oob_check and not self.oo_box_check(*pos):
-            return None
+        # if self.oob_check and not self.oo_box_check(*pos):
+        #     return None
         return pos
 
 
@@ -294,7 +294,7 @@ class SpiralX(CircleX):
     def pos_step(self, t: float) -> np.ndarray:
         y = self.radius * np.sin(4 * np.pi * self.freq * t) + self.y0
         z = self.radius * np.cos(4 * np.pi * self.freq * t) + self.z0
-        x = self.x0 + CUBE_DIM * self.freq * t
+        x = self.x0 + CUBE_DIM * self.freq * t / 1.5
         return [x, y, z]
 
 
@@ -305,7 +305,7 @@ class SpiralY(CircleY):
     def pos_step(self, t: float) -> np.ndarray:
         x = self.radius * np.cos(4 * np.pi * self.freq * t) + self.x0
         z = self.radius * np.sin(4 * np.pi * self.freq * t) + self.z0
-        y = self.y0 + CUBE_DIM * self.freq * t
+        y = self.y0 + CUBE_DIM * self.freq * t / 1.5
         return [x, y, z]
 
 
@@ -316,5 +316,5 @@ class SpiralZ(CircleZ):
     def pos_step(self, t: float) -> np.ndarray:
         x = self.radius * np.sin(4 * np.pi * self.freq * t) + self.x0
         y = self.radius * np.cos(4 * np.pi * self.freq * t) + self.y0
-        z = self.z0 + CUBE_DIM * self.freq * t
+        z = self.z0 + CUBE_DIM * self.freq * t / 1.5
         return [x, y, z]

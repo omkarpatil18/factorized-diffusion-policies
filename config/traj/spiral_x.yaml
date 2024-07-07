@@ -4,6 +4,6 @@ generator:
   sampler:
     _target_: dataset_generation.box_sampler.Sampler2D
   freq: 1
-  radius: 0.05
+  radius: 0.025
 
 base_trajs: [line_x, circle_x]
