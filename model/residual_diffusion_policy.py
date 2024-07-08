@@ -6,6 +6,7 @@ import torch.nn.functional as F
 from einops import rearrange, reduce
 from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
+from model.score_weights import ScoreWeights
 from model.tools.normalizer import LinearNormalizer
 from model.tools.mask_generator import LowdimMaskGenerator
 from model.diffusion_policy import DiffusionPolicy
@@ -33,7 +34,9 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
         )  # excluded from checkpoint save. reloaded here during rollout
         for bpt in traj.base_trajs:
             if bpt != res_policy:
-                _, ckpt_path = get_model_ckpt(CKPT_DIR, bpt, ["dit", "latest"]) # hardcoding for now
+                _, ckpt_path = get_model_ckpt(
+                    CKPT_DIR, bpt, ["dit", "latest"]
+                )  # hardcoding for now
                 print(f"Loading {bpt} policy from {ckpt_path}")
                 trd_obj = TrainDiffusion.create_from_checkpoint(ckpt_path)
                 if trd_obj.ema_model is not None:
@@ -45,12 +48,7 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
                 )  # Assumes that the rollout is on the same device as training
                 self.score_policies.append(sp)
         num_score_policies = len(self.score_policies) + 1
-        self.score_weights = nn.Parameter(
-            torch.FloatTensor(
-                [1 / num_score_policies for _ in range(num_score_policies)]
-            ),
-            requires_grad=True,
-        )
+        self.swt = ScoreWeights(num_score_policies)
 
     # ========= inference  ============
     def conditional_sample(
@@ -89,12 +87,8 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
                 with torch.no_grad():
                     for sp in self.score_policies:
                         preds.append(sp.model(trajectory, t, cond=cond))
-                model_output = torch.sum(
-                    torch.stack(
-                        [p * w for p, w in zip(preds, self.score_weights.data)]
-                    ),
-                    dim=0,
-                )
+
+                model_output = self.swt(torch.stack(preds))
             else:
                 model_output = self.model(trajectory, t, cond=cond)
 
@@ -151,11 +145,8 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
         with torch.no_grad():
             for sp in self.score_policies:
                 preds.append(sp.model(noisy_trajectory, timesteps, cond=cond))
-            self.score_weights.div_(torch.sum(self.score_weights, dim=0))
-        pred = torch.sum(
-            torch.stack([p * w for p, w in zip(preds, self.score_weights.data)]),
-            dim=0,
-        )
+            self.swt.normalize_weights()
+        pred = self.swt(torch.stack(preds))
 
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":
