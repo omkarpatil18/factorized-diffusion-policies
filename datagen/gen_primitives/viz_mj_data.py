@@ -7,7 +7,7 @@ import h5py
 import numpy as np
 import itertools
 
-sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 from utils.misc import HOME, DATA_DIR, add_visual_capsule
 
@@ -24,7 +24,7 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     model = mujoco.MjModel.from_xml_path(
         os.path.join(
             HOME,
-            "src/compositional_dance/dataset_generation/franka_emika_panda/mjcf/scene.xml",
+            "src/compositional_dance/datagen/gen_primitives/franka_emika_panda/mjcf/scene.xml",
         )
     )
     # Override the simulation timestep.
@@ -92,7 +92,7 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
                 viewer.sync()
 
                 # Run the simulation in real time
-                
+
                 time_until_next_step = dt - (time.time() - step_start)
                 if time_until_next_step > 0:
                     time.sleep(time_until_next_step)

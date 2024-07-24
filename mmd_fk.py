@@ -1,6 +1,6 @@
 import torch
 import mujoco
-from dataset_generation.diffik import DiffIK
+from datagen.gen_primitives.diffik import DiffIK
 
 
 class RBF:

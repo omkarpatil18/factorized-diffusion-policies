@@ -4,7 +4,7 @@ import hydra
 import pathlib
 from omegaconf import OmegaConf
 
-sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 from utils import set_seed, HOME
 from diffik import DiffIK
 

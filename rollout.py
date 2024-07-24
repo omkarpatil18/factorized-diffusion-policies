@@ -12,8 +12,8 @@ from hydra import compose as config_compose
 import numpy as np
 from omegaconf import OmegaConf
 from utils.train_utils import obs_key
-from dataset_generation.diffik import DiffIK, InvalidIKException
-from dataset_generation.traj_generator import Trajectory
+from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
+from datagen.gen_primitives.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
 from utils.misc import HOME, DATA_DIR, get_model_ckpt, add_visual_capsule
 import comp_inference

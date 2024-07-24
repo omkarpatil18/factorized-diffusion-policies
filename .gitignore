@@ -166,3 +166,4 @@ data/*
 training/*
 rollout/*
 img_res/*
+*/resources/*

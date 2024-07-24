@@ -5,7 +5,7 @@ from typing import Dict
 from omegaconf import OmegaConf
 from utils.train_utils import obs_key, action_key
 from model.tools.normalizer import LinearNormalizer
-from dataset import data_keys
+from datasets.primitives import data_keys
 
 
 def predict_action(

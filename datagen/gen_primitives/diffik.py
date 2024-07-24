@@ -4,7 +4,7 @@ import mujoco.viewer
 import numpy as np
 import time
 import h5py
-from dataset_generation.traj_generator import Trajectory
+from datagen.gen_primitives.traj_generator import Trajectory
 from utils.misc import DATA_DIR, HOME
 
 
@@ -35,7 +35,7 @@ class DiffIK:
         self.model = mujoco.MjModel.from_xml_path(
             os.path.join(
                 HOME,
-                "src/compositional_dance/dataset_generation/franka_emika_panda/mjcf/scene.xml",
+                "src/compositional_dance/datagen/gen_primitives/franka_emika_panda/mjcf/scene.xml",
             )
         )
         self.data = mujoco.MjData(self.model)

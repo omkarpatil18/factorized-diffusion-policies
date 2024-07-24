@@ -13,7 +13,7 @@ import tqdm
 from model.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
 from diffusers.training_utils import EMAModel
-from dataset import get_datasets
+from datasets.primitives import get_datasets
 from utils.misc import set_seed
 from model.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager

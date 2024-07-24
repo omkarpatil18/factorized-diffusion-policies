@@ -10,7 +10,7 @@ data_keys = ["js", "eef"]
 metadata_keys = ["dt", "actuator_ids"]
 
 
-class DanceDataset(Dataset):
+class PrimitivesDataset(Dataset):
 
     def __init__(self, data, n_obs_steps, n_action_steps, obs_as_cond, max_traj_len):
         """
@@ -99,10 +99,10 @@ def get_datasets(
     # for key in metadata_keys:
     #     train_data[key] = data[key]
     #     val_data[key] = data[key]
-    train_dataset = DanceDataset(
+    train_dataset = PrimitivesDataset(
         train_data, n_obs_steps, n_action_steps, obs_as_cond, max_traj_len
     )
-    val_dataset = DanceDataset(
+    val_dataset = PrimitivesDataset(
         val_data, n_obs_steps, n_action_steps, obs_as_cond, max_traj_len
     )
     return train_dataset, val_dataset

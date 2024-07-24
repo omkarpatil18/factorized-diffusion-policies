@@ -1,7 +1,7 @@
 generator:
   key: "line_x"
-  _target_: dataset_generation.traj_generator.Line
+  _target_: datagen/gen_primitives.traj_generator.Line
   sampler: 
-    _target_: dataset_generation.box_sampler.Sampler2D
+    _target_: datagen/gen_primitives.box_sampler.Sampler2D
   freq: 1
   dir_vec: [1, 0, 0]
