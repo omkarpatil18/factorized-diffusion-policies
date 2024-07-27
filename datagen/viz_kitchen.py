@@ -14,6 +14,7 @@ import d4rl  # Import required to register environments, you may need to also im
 import skvideo.io
 
 
+# modified from adept_envs
 def viewer(
     env,
     mode="initialize",
@@ -47,9 +48,9 @@ def viewer(
         print("unknown render: ", render)
 
 
-def viz_fr_kitch(render="onscreen"):
+def viz_kitchen(render="onscreen"):
     # get the data
-    data_env = gym.make("kitchen-complete-v0")
+    data_env = gym.make("kitchen-mixed-v0")
     dataset = data_env.get_dataset()
     observations = dataset["observations"]
 
@@ -76,4 +77,4 @@ def viz_fr_kitch(render="onscreen"):
 
 
 if __name__ == "__main__":
-    viz_fr_kitch()
+    viz_kitchen()
