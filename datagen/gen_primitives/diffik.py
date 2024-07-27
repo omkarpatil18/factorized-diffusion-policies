@@ -35,7 +35,7 @@ class DiffIK:
         self.model = mujoco.MjModel.from_xml_path(
             os.path.join(
                 HOME,
-                "src/compositional_dance/datagen/gen_primitives/franka_emika_panda/mjcf/scene.xml",
+                "src/compositional_robotics/datagen/gen_primitives/franka_emika_panda/mjcf/scene.xml",
             )
         )
         self.data = mujoco.MjData(self.model)

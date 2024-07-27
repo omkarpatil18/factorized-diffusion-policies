@@ -1,2 +1,2 @@
-# compositional_dance
-Modelling manipulator dance using compositional diffusion models
+# compositional_robotics
+Inducing compositionality in robot learning

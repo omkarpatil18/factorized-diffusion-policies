@@ -20,7 +20,7 @@ import comp_inference
 from mmd_fk import MMD_FK
 
 
-CKPT_DIR = os.path.join(HOME, "src/compositional_dance/training/results")
+CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 

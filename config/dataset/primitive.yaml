@@ -1,0 +1,6 @@
+dataset:
+  max_traj_len: ${max_traj_len} # has to be 4n+1
+  filepath: ${traj.generator.key}.h5
+  n_obs_steps: ${n_obs_steps}
+  n_action_steps: ${n_action_steps}
+  obs_as_cond: ${obs_as_cond}

@@ -1,6 +1,7 @@
 defaults:
   - model@_here_: dit
   - traj: line_x
+  - dataset: primitive
   - _self_
 
 name: ${eval:'"resid" if ${residual} else "dit"'}
@@ -9,13 +10,6 @@ residual: false
 res_policy: ${traj.generator.key}
 device: "cuda:0"
 is_training: true
-
-dataset:
-  max_traj_len: ${max_traj_len} # has to be 4n+1
-  filepath: ${traj.generator.key}.h5
-  n_obs_steps: ${n_obs_steps}
-  n_action_steps: ${n_action_steps}
-  obs_as_cond: ${obs_as_cond}
 
 dataloader:
   batch_size: 64
@@ -62,7 +56,7 @@ training:
   tqdm_interval_sec: 1.0
 
 logging:
-  project: compositional_dance
+  project: compositional_robotics
   resume: True
   mode: online
   name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}

@@ -24,7 +24,7 @@ with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
     model = mujoco.MjModel.from_xml_path(
         os.path.join(
             HOME,
-            "src/compositional_dance/datagen/gen_primitives/franka_emika_panda/mjcf/scene.xml",
+            "src/compositional_robotics/datagen/gen_primitives/franka_emika_panda/mjcf/scene.xml",
         )
     )
     # Override the simulation timestep.

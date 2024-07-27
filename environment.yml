@@ -1,4 +1,4 @@
-name: comp_dance
+name: comp_robotics
 channels:
   - conda-forge
   - defaults
@@ -133,4 +133,4 @@ dependencies:
       - werkzeug==3.0.1
       - widgetsnbextension==4.0.9
       - zipp==3.17.0
-prefix: /home/local/ASUAD/opatil3/anaconda3/envs/comp_dance
+prefix: /home/local/ASUAD/opatil3/anaconda3/envs/comp_robotics

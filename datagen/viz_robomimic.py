@@ -54,7 +54,9 @@ def playback_dataset(dataset_path, write_video=False, cap_n=None):
     # maybe dump video
     video_writer = None
     if write_video:
-        video_writer = imageio.get_writer(os.path.join(DATA_DIR, "playback_dataset.mp4"), fps=20)
+        video_writer = imageio.get_writer(
+            os.path.join(DATA_DIR, "playback_dataset.mp4"), fps=20
+        )
 
     for ind in range(len(demos)):
         ep = demos[ind]
@@ -87,10 +89,10 @@ def playback_dataset(dataset_path, write_video=False, cap_n=None):
 
 if __name__ == "__main__":
     playback_dataset(
-        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_dance/lift_low_dim.hdf5",
-        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_dance/lift_low_dim.hdf5",
-        dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_dance/square_low_dim.hdf5",
-        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_dance/toolhang_low_dim.hdf5",
+        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/lift_low_dim.hdf5",
+        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/lift_low_dim.hdf5",
+        dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/square_low_dim.hdf5",
+        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/toolhang_low_dim.hdf5",
         # write_video=True,
         # cap_n=4,
     )

@@ -19,7 +19,7 @@ res_policy: null # filler
 is_training: false
 
 logging:
-  project: compositional_dance
+  project: compositional_robotics
   resume: True
   mode: online
   name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${traj.generator.key}

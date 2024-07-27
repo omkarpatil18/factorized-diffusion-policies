@@ -16,7 +16,7 @@ class PrimitivesDataset(Dataset):
         """
         Args:
             filepath (str): Path to the HDF5 file containing the dataset.
-                n_obs_steps (int): Number of observation steps.
+            n_obs_steps (int): Number of observation steps.
             n_action_steps (int): Number of action steps.
             obs_as_cond (bool): Whether to use the observation as global conditioning.
             max_traj_len (int): Maximum length of the trajectory.
@@ -31,7 +31,6 @@ class PrimitivesDataset(Dataset):
         return len(self.data[data_keys[0]])
 
     def __getitem__(self, idx):
-        """Todo: Shift the heavy-lifting to init"""
         item = {}
         if self.obs_as_cond:
             if self.n_action_steps == self.max_traj_len:
