@@ -13,7 +13,6 @@ import tqdm
 from model.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
 from diffusers.training_utils import EMAModel
-from datasets.primitives import get_datasets
 from utils.misc import set_seed
 from model.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
@@ -59,7 +58,7 @@ class TrainDiffusion(BaseTrainer):
                 self.load_checkpoint(path=lastest_ckpt_path)
 
         # configure datasets
-        train_dataset, val_dataset = get_datasets(**cfg.dataset)
+        train_dataset, val_dataset = hydra.utils.call(cfg.dataset)
         train_dataloader = DataLoader(train_dataset, **cfg.dataloader)
         val_dataloader = DataLoader(val_dataset, **cfg.val_dataloader)
         normalizer = train_dataset.get_normalizer()

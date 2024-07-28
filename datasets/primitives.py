@@ -70,11 +70,9 @@ class PrimitivesDataset(Dataset):
         return normalizer
 
 
-def get_datasets(
-    filepath, n_obs_steps, n_action_steps, obs_as_cond, max_traj_len, **kwargs
-):
+def get_datasets(cfg):
     data = {}
-    with h5py.File(os.path.join(DATA_DIR, filepath), "r") as f:
+    with h5py.File(os.path.join(DATA_DIR, cfg.filepath), "r") as f:
         for key in data_keys:
             data[key] = []
             for i in range(len(f[key])):
@@ -82,10 +80,10 @@ def get_datasets(
             clean_data = []
             discarded = []
             for i in range(len(data[key])):
-                if len(data[key][i])==111:
+                if len(data[key][i]) == 111:
                     clean_data.append(data[key][i])
-                else:    
-                    discarded.append(i)        
+                else:
+                    discarded.append(i)
             print(f"Discarding {len(discarded)} data points: {discarded}")
             data[key] = np.array(clean_data)
         # for key in metadata_keys:
@@ -99,9 +97,13 @@ def get_datasets(
     #     train_data[key] = data[key]
     #     val_data[key] = data[key]
     train_dataset = PrimitivesDataset(
-        train_data, n_obs_steps, n_action_steps, obs_as_cond, max_traj_len
+        train_data,
+        cfg.n_obs_steps,
+        cfg.n_action_steps,
+        cfg.obs_as_cond,
+        cfg.max_traj_len,
     )
     val_dataset = PrimitivesDataset(
-        val_data, n_obs_steps, n_action_steps, obs_as_cond, max_traj_len
+        val_data, cfg.n_obs_steps, cfg.n_action_steps, cfg.obs_as_cond, cfg.max_traj_len
     )
     return train_dataset, val_dataset

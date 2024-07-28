@@ -1,11 +1,13 @@
 import sys
 import os
 
-sys.path.append(
-    "/home/local/ASUAD/opatil3/src/relay-policy-learning/adept_envs"
-)  # for adept_envs
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from utils.misc import DATA_DIR, HOME
 
+# Handle external imports
+sys.path.append(
+    os.path.join(HOME, "src/relay-policy-learning/adept_envs")
+)  # for adept_envs
 import adept_envs
 import gym
 import numpy as np

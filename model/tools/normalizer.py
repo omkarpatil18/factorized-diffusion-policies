@@ -83,7 +83,7 @@ class LinearNormalizer(DictOfTensorMixin):
         ori_mode = mode
         if isinstance(data, dict):
             for key, value in data.items():
-                if key == "js":  # min-max normalization
+                if "js" in key or "joint" in key:  # min-max normalization
                     mode = "joint_limits"
                 self.params_dict[key] = _fit(
                     value,

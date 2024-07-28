@@ -1,6 +1,5 @@
 defaults:
   - model@_here_: dit
-  - traj: line_x
   - dataset: primitive
   - _self_
 

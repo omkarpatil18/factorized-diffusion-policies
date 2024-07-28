@@ -8,7 +8,6 @@ import json
 import numbers
 import mujoco
 
-# HOME = "/home/omkar/"
 HOME = "/home/local/ASUAD/opatil3/"
 DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
 # HOME = "/home/local/ASURITE/opatil3/"

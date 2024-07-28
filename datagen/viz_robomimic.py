@@ -4,9 +4,11 @@ import h5py
 import numpy as np
 import imageio
 
-sys.path.append("/home/local/ASUAD/opatil3/src/robomimic")  # for robomimic
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from utils.misc import DATA_DIR, HOME
 
+# Handle external imports
+sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
 from robomimic.scripts.playback_dataset import (
     playback_trajectory_with_env,
     DEFAULT_CAMERAS,
@@ -14,8 +16,6 @@ from robomimic.scripts.playback_dataset import (
 import robomimic.utils.obs_utils as ObsUtils
 import robomimic.utils.env_utils as EnvUtils
 import robomimic.utils.file_utils as FileUtils
-from robomimic.envs.env_base import EnvBase, EnvType
-from utils.misc import DATA_DIR
 
 
 # code modified from robomimic
