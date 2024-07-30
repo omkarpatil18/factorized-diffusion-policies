@@ -240,7 +240,9 @@ class DiffIK:
         return js, jv, ja, eef
 
     def save_data(self, ds_name):
-        with h5py.File(os.path.join(DATA_DIR, f"{ds_name}.h5"), "w") as hf:
+        with h5py.File(
+            os.path.join(DATA_DIR, "primitives",  f"{ds_name}.h5"), "w"
+        ) as hf:
             js_grp = hf.create_group("js")
             for idx, js in enumerate(self.js):
                 js_grp.create_dataset(f"{idx}", data=js)

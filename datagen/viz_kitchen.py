@@ -2,7 +2,7 @@ import sys
 import os
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME
+from utils.misc import HOME
 
 # Handle external imports
 sys.path.append(

@@ -12,7 +12,7 @@ from model.tools.mask_generator import LowdimMaskGenerator
 from model.diffusion_policy import DiffusionPolicy
 from train_diffusion import TrainDiffusion
 from utils.train_utils import obs_key, action_key
-from utils.misc import HOME, DATA_DIR, get_model_ckpt
+from utils.misc import HOME, get_model_ckpt
 
 CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
 

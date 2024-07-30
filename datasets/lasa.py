@@ -1,35 +1,88 @@
-import sys
+"""https://github.com/justagist/pyLasaDataset"""
+
 import os
+import sys
+import numpy as np
+from scipy.io import loadmat
+
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from utils.misc import DATA_DIR
 
-import datagen.pyLasaDataset as lasa
-
-# DataSet object has all the LASA handwriting data files
-# as attributes, eg:
-angle_data = lasa.DataSet.Angle
-sine_data = lasa.DataSet.Sine
+DATASET_PATH_ = os.path.join(DATA_DIR, "lasa/DataSet")
 
 
-# Each Data object has attributes dt and demos (For documentation,
-# refer original dataset repo:
-# https://bitbucket.org/khansari/lasahandwritingdataset/src/master/Readme.txt)
-dt = angle_data.dt
-demos = angle_data.demos  # list of 7 Demo objects, each corresponding to a
-# repetition of the pattern
+NAMES_ = [f[:-4] for f in os.listdir(DATASET_PATH_) if f[-4:] == ".mat"]
+
+if os.path.isdir(DATASET_PATH_):
+    print("Using LASA DataSet from {}".format(DATASET_PATH_))
+else:
+    raise IOError("Could not find LASA Dataset in path: {}".format(DATASET_PATH_))
 
 
-# Each Demo object in demos list will have attributes pos, t, vel, acc
-# corresponding to the original .mat format described in
-# https://bitbucket.org/khansari/lasahandwritingdataset/src/master/Readme.txt
-demo_0 = demos[2]
-pos = demo_0.pos  # np.ndarray, shape: (2,2000)
-vel = demo_0.vel  # np.ndarray, shape: (2,2000)
-acc = demo_0.acc  # np.ndarray, shape: (2,2000)
-t = demo_0.t  # np.ndarray, shape: (1,2000)
+class _Demo(object):
+    """
+    Each demo object has attributes:
+
+    pos : 2D cartesian position data. shape: (2,1000)
+    t   : corresponding time for each data point. shape: (1,1000)
+    vel : 2D cartesian velocity data for motion. shape: (2,1000)
+    acc : 2D cartesian acceleration data for motion. shape: (2,1000)
+
+    """
+
+    def __init__(self, demo):
+
+        typelist = str(np.asarray(demo[0][0].dtype))
+        typelist = typelist[1:-2].split(", ")
+        idx = 0
+        for att in typelist:
+            if "'O'" in att:
+                continue
+            else:
+                setattr(self, att[2:-1], demo[0][0][idx])
+                idx += 1
+
+        assert idx == 5, "Reading data for demo failed"
 
 
-# To visualise the data (2D position and velocity) use the plot_model utility
-lasa.utilities.plot_model(lasa.DataSet.Saeghe)  # give any of the available
-# pattern data as argument
-print("pass")
+class _Data(object):
+    """
+    Data object for each pattern has the following two attributes:
+
+    dt : the average time steps across all demonstrations for this pattern
+    demos : array of _Demo objects (len: 7) corresponding the trials for this pattern
+
+    """
+
+    def __init__(self, matdata, name):
+        self.name = name
+        self.dt = matdata["dt"][0][0]
+        self.demos = [_Demo(d) for d in matdata["demos"][0]]
+
+        assert (
+            len(self.demos) == 7
+        ), "ERROR: Data for matdata could not be read properly."
+
+    def __repr__(self):
+        return str({"dt": self.dt, "demos": self.demos})
+
+    @classmethod
+    def get_data(cls, name):
+        return cls(loadmat("{}/{}.mat".format(DATASET_PATH_, name)), name)
+
+
+class _PyLasaDataSet(object):
+
+    def __getattr__(self, name):
+        if name in NAMES_:
+            return _Data.get_data(name)
+        else:
+            raise AttributeError("DataSet has no data named '{}'".format(name))
+
+
+DataSet = _PyLasaDataSet()
+
+if __name__ == "__main__":
+    a = DataSet.Angle
+    b = DataSet.BendedLine

@@ -205,7 +205,7 @@ class PolicyRollout:
         """Calculate the MMD-FK between the predicted actions and the original distribution"""
 
         def eval_mmd_fk(traj_key):
-            with h5py.File(os.path.join(DATA_DIR, f"{traj_key}.h5"), "r") as f:
+            with h5py.File(os.path.join(DATA_DIR, "primitives", f"{traj_key}.h5"), "r") as f:
                 js_grp = f["js"]
                 demo_js = []
                 for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):

@@ -1,9 +1,10 @@
 dataset:
-  name: kitchen_partial_v0 # option: kitchen_mixed_v0/kitchen_partial_v0/kitchen_complete_v0
+  folder: robomimic
+  filepath: lift # option: lift_low_dim/can_low_dim/square_low_dim/toolhang_low_dim
   _target_: dataset.robo_mimic.get_datasets
+
   # following are used from robomimic
   num_data_workers : 0  
-
   # One of ["all", "low_dim", or None]. Set to "all" to cache entire hdf5 in memory - this is 
   # by far the fastest for data loading. Set to "low_dim" to cache all non-image data. Set
   # to None to use no caching - in this case, every batch sample is retrieved via file i/o.
@@ -39,6 +40,6 @@ dataset:
   # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
   # require additional keys from each trajectory in the hdf5, they should be specified here.
   dataset_keys : ["actions", "rewards", "dones"]
-  obs_keys : ["flat"] 
+  obs_keys : ["robot0_eef_pos", "robot0_eef_quat", "robot0_joint_pos", "robot0_gripper_qpos"] 
   # one of [None, "last"] - set to "last" to include goal observations in each batch
   goal_mode : null

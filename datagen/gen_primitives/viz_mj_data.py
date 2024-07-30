@@ -14,7 +14,7 @@ from utils.misc import HOME, DATA_DIR, add_visual_capsule
 FILENAME = "line_xy.h5"
 
 
-with h5py.File(os.path.join(DATA_DIR, FILENAME), "r") as f:
+with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
     js_grp = f["js"]
     eef_grp = f["eef"]
     dt = f["meta/dt"][()]

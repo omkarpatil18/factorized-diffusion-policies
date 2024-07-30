@@ -34,7 +34,7 @@ class RoboMimicDataset(SequenceDataset):
 # code modified from robomimic
 def get_datasets(config):
 
-    dataset_path = os.path.join(DATA_DIR, f"{config.name}.hdf5")
+    dataset_path = os.path.join(DATA_DIR, config.folder, f"{config.filepath}.hdf5")
     train_filter_by_attribute = config.hdf5_filter_key
     valid_filter_by_attribute = config.hdf5_validation_filter_key
 
@@ -75,17 +75,16 @@ def get_datasets(config):
     return train_dataset, valid_dataset
 
 
-# for testing specify: +n_action_steps=1 +n_obs_steps=1
+# for testing specify: +n_action_steps=3 +n_obs_steps=5 ++dataset.filepath=can_low_dim // --config-name kitchen
 @hydra.main(
     version_base=None,
     config_path=str(
-        pathlib.Path(__file__).parent.parent.joinpath("config").joinpath("dataset")
+        pathlib.Path(__file__).parent.parent.joinpath("config").joinpath("datasets")
     ),
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
     # resolve immediately so all the ${now:} resolvers
-    # will use the same time.
     OmegaConf.resolve(cfg)
     train_ds, test_ds = get_datasets(cfg.dataset)
     item0 = train_ds[0]

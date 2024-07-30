@@ -1,109 +1,63 @@
 import os
+import sys
 import h5py
 import numpy as np
-from torch.utils.data import Dataset
-from model.tools.normalizer import LinearNormalizer
-from utils.misc import DATA_DIR
+import hydra
+import pathlib
+from omegaconf import OmegaConf
 
-
-data_keys = ["js", "eef"]
-metadata_keys = ["dt", "actuator_ids"]
-
-
-class PrimitivesDataset(Dataset):
-
-    def __init__(self, data, n_obs_steps, n_action_steps, obs_as_cond, max_traj_len):
-        """
-        Args:
-            filepath (str): Path to the HDF5 file containing the dataset.
-            n_obs_steps (int): Number of observation steps.
-            n_action_steps (int): Number of action steps.
-            obs_as_cond (bool): Whether to use the observation as global conditioning.
-            max_traj_len (int): Maximum length of the trajectory.
-        """
-        self.data = data
-        self.n_obs_steps = n_obs_steps
-        self.n_action_steps = n_action_steps
-        self.obs_as_cond = obs_as_cond
-        self.max_traj_len = max_traj_len
-
-    def __len__(self):
-        return len(self.data[data_keys[0]])
-
-    def __getitem__(self, idx):
-        item = {}
-        if self.obs_as_cond:
-            if self.n_action_steps == self.max_traj_len:
-                start_ts = self.n_obs_steps
-                action_ts = 0
-            else:
-                start_ts = np.random.randint(
-                    0, len(self.data[data_keys[0]][idx]) - self.n_action_steps
-                )  # start action here
-                action_ts = start_ts
-
-            for key in data_keys:
-                item[f"{key}_obs"] = self.data[key][idx][
-                    max(start_ts - self.n_obs_steps, 0) : start_ts
-                ]
-                # add padding
-                deficit = self.n_obs_steps - item[f"{key}_obs"].shape[0]
-                if deficit > 0:
-                    item[f"{key}_obs"] = np.pad(
-                        item[f"{key}_obs"],
-                        pad_width=((deficit, 0), (0, 0)),
-                        constant_values=0,
-                    )
-
-                item[f"{key}_action"] = self.data[key][idx][
-                    action_ts : (action_ts + self.n_action_steps)
-                ]
-        else:
-            for key in data_keys:
-                item[f"{key}_obs"] = self.data[key][idx][: self.max_traj_len]
-                item[f"{key}_action"] = self.data[key][idx][: self.max_traj_len]
-        return item
-
-    def get_normalizer(self, mode="limits", **kwargs):
-        normalizer = LinearNormalizer()
-        normalizer.fit(data=self.data, last_n_dims=1, mode=mode, **kwargs)
-        return normalizer
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from datasets.trajectory import TrajectoryDataset
+from utils.misc import DATA_DIR, set_seed
 
 
 def get_datasets(cfg):
     data = {}
-    with h5py.File(os.path.join(DATA_DIR, cfg.filepath), "r") as f:
-        for key in data_keys:
+    fetch_keys = cfg.action_keys + cfg.obs_keys
+    with h5py.File(os.path.join(DATA_DIR, cfg.folder, cfg.filepath), "r") as f:
+        for key in fetch_keys:
             data[key] = []
             for i in range(len(f[key])):
                 data[key].append(np.array(f[key][f"{i}"]))
-            clean_data = []
-            discarded = []
-            for i in range(len(data[key])):
-                if len(data[key][i]) == 111:
-                    clean_data.append(data[key][i])
-                else:
-                    discarded.append(i)
-            print(f"Discarding {len(discarded)} data points: {discarded}")
-            data[key] = np.array(clean_data)
-        # for key in metadata_keys:
-        #     data[key] = f[f"meta/{key}"][()]
+            data[key] = np.array(data[key])
 
-    dataset_len = len(data[data_keys[0]])
+    dataset_len = len(data[fetch_keys[0]])
     mask = np.random.rand(dataset_len) < 0.8
-    train_data = {key: data[key][mask] for key in data_keys}
-    val_data = {key: data[key][~mask] for key in data_keys}
-    # for key in metadata_keys:
-    #     train_data[key] = data[key]
-    #     val_data[key] = data[key]
-    train_dataset = PrimitivesDataset(
-        train_data,
-        cfg.n_obs_steps,
-        cfg.n_action_steps,
-        cfg.obs_as_cond,
-        cfg.max_traj_len,
+    train_data = {key: data[key][mask] for key in fetch_keys}
+    val_data = {key: data[key][~mask] for key in fetch_keys}
+
+    ds_kwargs = dict(
+        obs_keys=cfg.obs_keys,
+        action_keys=cfg.action_keys,
+        frame_stack=cfg.frame_stack,
+        seq_length=cfg.seq_length,
+        pad_frame_stack=cfg.pad_frame_stack,
+        pad_seq_length=cfg.pad_seq_length,
+        get_pad_mask=False,
     )
-    val_dataset = PrimitivesDataset(
-        val_data, cfg.n_obs_steps, cfg.n_action_steps, cfg.obs_as_cond, cfg.max_traj_len
-    )
+    train_dataset = TrajectoryDataset(train_data, **ds_kwargs)
+    val_dataset = TrajectoryDataset(val_data, **ds_kwargs)
     return train_dataset, val_dataset
+
+
+# for testing specify: +n_action_steps=3 +n_obs_steps=5 ++traj.generator.key=line_x
+@hydra.main(
+    version_base=None,
+    config_path=str(
+        pathlib.Path(__file__).parent.parent.joinpath("config").joinpath("datasets")
+    ),
+    config_name=pathlib.Path(__file__).stem,
+)
+def main(cfg: OmegaConf):
+    set_seed(42)
+    # resolve immediately so all the ${now:} resolvers
+    # will use the same time.
+    OmegaConf.resolve(cfg)
+    train_ds, test_ds = get_datasets(cfg.dataset)
+    item0 = train_ds[0]
+    normalizer = train_ds.get_normalizer()
+    pass
+
+
+if __name__ == "__main__":
+    main()
