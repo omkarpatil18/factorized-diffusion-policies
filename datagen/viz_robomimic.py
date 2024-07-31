@@ -89,10 +89,10 @@ def playback_dataset(dataset_path, write_video=False, cap_n=None):
 
 if __name__ == "__main__":
     playback_dataset(
-        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/robomimic/lift_low_dim.hdf5",
-        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/robomimic/lift_low_dim.hdf5",
-        dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/robomimic/square_low_dim.hdf5",
-        # dataset_path="/home/local/ASUAD/opatil3/datasets/compositional_robotics/robomimic/toolhang_low_dim.hdf5",
+        # dataset_path=f"{DATA_DIR}/robomimic/lift_low_dim.hdf5",
+        # dataset_path=f"{DATA_DIR}/robomimic/lift_low_dim.hdf5",
+        dataset_path=f"{DATA_DIR}/robomimic/square_low_dim.hdf5",
+        # dataset_path=f"{DATA_DIR}/robomimic/toolhang_low_dim.hdf5",
         # write_video=True,
         # cap_n=4,
     )

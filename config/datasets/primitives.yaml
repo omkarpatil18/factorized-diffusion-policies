@@ -1,6 +1,8 @@
 _target_: datasets.primitives.get_datasets
 filepath: ${traj.generator.key}.h5
 folder: primitives
+obs_dim: 7
+action_dim: 7
 
 # following are used from robomimic
 num_data_workers : 0  
@@ -19,4 +21,4 @@ pad_frame_stack : True
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
 action_keys : ["js"]
-obs_keys : ["js"] 
+obs_keys : ["js"]

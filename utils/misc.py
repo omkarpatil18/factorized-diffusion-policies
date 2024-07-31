@@ -8,10 +8,10 @@ import json
 import numbers
 import mujoco
 
-HOME = "/home/local/ASUAD/opatil3/"
-DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
-# HOME = "/home/local/ASURITE/opatil3/"
-# DATA_DIR = "/media/scratch2/omkar/datasets/compositional_robotics"
+# HOME = "/home/local/ASUAD/opatil3/"
+# DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
+HOME = "/home/local/ASURITE/opatil3/"
+DATA_DIR = "/media/scratch2/omkar/datasets/compositional_robotics"
 
 
 def set_seed(seed: int = 42) -> None:
