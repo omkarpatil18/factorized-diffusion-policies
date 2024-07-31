@@ -1,23 +1,22 @@
-dataset:
-  folder: primitives
-  _target_: dataset.primitives.get_datasets
-  filepath: ${traj.generator.key}.h5
+_target_: datasets.primitives.get_datasets
+filepath: ${traj.generator.key}.h5
+folder: primitives
 
-  # following are used from robomimic
-  num_data_workers : 0  
-  # One of ["all" or None]. Set to "all" to cache entire hdf5 in memory - this is 
-  # by far the fastest for data loading. Set to "low_dim" to cache all non-image data. Set
-  # to None to use no caching - in this case, every batch sample is retrieved via file i/o.
-  cache_mode : "all"
+# following are used from robomimic
+num_data_workers : 0  
+# One of ["all" or None]. Set to "all" to cache entire hdf5 in memory - this is 
+# by far the fastest for data loading. Set to "low_dim" to cache all non-image data. Set
+# to None to use no caching - in this case, every batch sample is retrieved via file i/o.
+cache_mode : "all"
 
-  # length of experience sequence to fetch from the dataset
-  # and whether to pad the beginning / end of the sequence at boundaries of trajectory in dataset
-  seq_length : ${n_action_steps}
-  pad_seq_length : True
-  frame_stack : ${n_obs_steps}
-  pad_frame_stack : True
+# length of experience sequence to fetch from the dataset
+# and whether to pad the beginning / end of the sequence at boundaries of trajectory in dataset
+seq_length : ${n_action_steps}
+pad_seq_length : True
+frame_stack : ${n_obs_steps}
+pad_frame_stack : True
 
-  # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
-  # require additional keys from each trajectory in the hdf5, they should be specified here.
-  action_keys : ["js"]
-  obs_keys : ["js"] 
+# keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
+# require additional keys from each trajectory in the hdf5, they should be specified here.
+action_keys : ["js"]
+obs_keys : ["js"] 

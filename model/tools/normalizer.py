@@ -14,10 +14,6 @@ FRANKA_JOINT_LIMITS = np.asarray(
 ).T
 
 
-def clean(key):
-    return key.replace("obs", "").replace("action", "").replace("_", "")
-
-
 class DictOfTensorMixin(nn.Module):
     def __init__(self, params_dict=None):
         super().__init__()
@@ -113,7 +109,7 @@ class LinearNormalizer(DictOfTensorMixin):
         return self.normalize(x)
 
     def __getitem__(self, key: str):
-        return SingleFieldLinearNormalizer(self.params_dict[clean(key)])
+        return SingleFieldLinearNormalizer(self.params_dict[key])
 
     def __setitem__(self, key: str, value: "SingleFieldLinearNormalizer"):
         self.params_dict[key] = value.params_dict
@@ -122,7 +118,7 @@ class LinearNormalizer(DictOfTensorMixin):
         if isinstance(x, dict):
             result = dict()
             for key, value in x.items():
-                params = self.params_dict[clean(key)]
+                params = self.params_dict[key]
                 result[key] = _normalize(value, params, forward=forward)
             return result
         else:

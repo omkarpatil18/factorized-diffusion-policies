@@ -18,7 +18,6 @@ from model.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
 from utils.misc import JsonLogger
 from model.tools.lr_scheduler import get_scheduler
-from utils.train_utils import obs_key, action_key
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
@@ -58,7 +57,7 @@ class TrainDiffusion(BaseTrainer):
                 self.load_checkpoint(path=lastest_ckpt_path)
 
         # configure datasets
-        train_dataset, val_dataset = hydra.utils.call(cfg.dataset)
+        train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
         train_dataloader = DataLoader(train_dataset, **cfg.dataloader)
         val_dataloader = DataLoader(val_dataset, **cfg.val_dataloader)
         normalizer = train_dataset.get_normalizer()
@@ -209,12 +208,10 @@ class TrainDiffusion(BaseTrainer):
                 if (self.epoch % cfg.training.sample_every) == 0:
                     with torch.no_grad():
                         # sample trajectory from training set, and evaluate difference
-                        batch = train_sampling_batch
-                        obs_dict = {obs_key: batch[obs_key]}
-                        gt_action = batch[action_key]
-                        result = policy.predict_action(
-                            obs_dict=obs_dict, horizon=cfg.max_traj_len
-                        )
+                        batch = train_sampling_batch  # already on gpu
+                        obs_dict = {self.model.obs_key: batch[self.model.obs_key]}
+                        gt_action = batch[self.model.action_key]
+                        result = policy.predict_action(obs_dict=obs_dict)
                         pred_action = result["action_pred"]
                         mse = torch.nn.functional.mse_loss(pred_action, gt_action)
                         # log

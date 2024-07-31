@@ -5,13 +5,15 @@ import numpy as np
 import hydra
 import pathlib
 from omegaconf import OmegaConf
+from types import SimpleNamespace
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from datasets.trajectory import TrajectoryDataset
 from utils.misc import DATA_DIR, set_seed
 
 
-def get_datasets(cfg):
+def get_datasets(**kwargs):
+    cfg = SimpleNamespace(**kwargs)  # for attribute access
     data = {}
     fetch_keys = cfg.action_keys + cfg.obs_keys
     with h5py.File(os.path.join(DATA_DIR, cfg.folder, cfg.filepath), "r") as f:
@@ -53,7 +55,7 @@ def main(cfg: OmegaConf):
     # resolve immediately so all the ${now:} resolvers
     # will use the same time.
     OmegaConf.resolve(cfg)
-    train_ds, test_ds = get_datasets(cfg.dataset)
+    train_ds, test_ds = get_datasets(**cfg)
     item0 = train_ds[0]
     normalizer = train_ds.get_normalizer()
     pass

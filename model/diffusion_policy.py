@@ -8,7 +8,6 @@ from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 from model.tools.normalizer import LinearNormalizer
 from model.tools.mask_generator import LowdimMaskGenerator
 from model.tools.module_attr_mixin import ModuleAttrMixin
-from utils.train_utils import obs_key, action_key
 
 
 class DiffusionPolicy(ModuleAttrMixin):
@@ -20,6 +19,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         action_dim,
         n_action_steps,
         n_obs_steps,
+        action_keys,
+        obs_keys,
         num_inference_steps=None,
         obs_as_cond=False,
         # parameters passed to step
@@ -38,6 +39,10 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.obs_dim = obs_dim
         self.action_dim = action_dim
         self.n_action_steps = n_action_steps
+        self.action_key = "action_" + "_".join(
+            action_keys
+        )  # inputs can be merged in the dataset
+        self.obs_key = "obs_" + "_".join(obs_keys)
         self.n_obs_steps = n_obs_steps
         self.obs_as_cond = obs_as_cond
         self.kwargs = kwargs
@@ -88,8 +93,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         result: must include action key
         """
 
-        assert obs_key in obs_dict
-        nobs = self.normalizer[obs_key].normalize(obs_dict[obs_key])
+        assert self.obs_key in obs_dict
+        nobs = self.normalizer[self.obs_key].normalize(obs_dict[self.obs_key])
         B, _, Do = nobs.shape
         To = self.n_obs_steps
         assert Do == self.obs_dim
@@ -128,12 +133,12 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         # unnormalize prediction
         naction_pred = nsample[..., :Da]
-        action_pred = self.normalizer[action_key].unnormalize(naction_pred)
+        action_pred = self.normalizer[self.action_key].unnormalize(naction_pred)
 
-        result = {action_key: action_pred, "action_pred": action_pred}
+        result = {self.action_key: action_pred, "action_pred": action_pred}
         if not self.obs_as_cond:
             nobs_pred = nsample[..., Da:]
-            obs_pred = self.normalizer[obs_key].unnormalize(nobs_pred)
+            obs_pred = self.normalizer[self.obs_key].unnormalize(nobs_pred)
             result["obs_pred"] = obs_pred
         return result
 
@@ -143,10 +148,9 @@ class DiffusionPolicy(ModuleAttrMixin):
 
     def compute_loss(self, batch):
         # normalize input
-        assert "valid_mask" not in batch
         nbatch = self.normalizer.normalize(batch)
-        obs = nbatch[obs_key]
-        action = nbatch[action_key]
+        obs = nbatch[self.obs_key]
+        action = nbatch[self.action_key]
 
         # handle different ways of passing observation
         cond = None

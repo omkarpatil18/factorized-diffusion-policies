@@ -3,9 +3,7 @@ import torch
 import numpy as np
 from typing import Dict
 from omegaconf import OmegaConf
-from utils.train_utils import obs_key, action_key
 from model.tools.normalizer import LinearNormalizer
-from datasets.primitives import data_keys
 
 
 def predict_action(
@@ -20,16 +18,17 @@ def predict_action(
     base_policies: Policies to compose for prediction
     """
     noise_scheduler = hydra.utils.instantiate(roll_cfg.policy.noise_scheduler)
-    # normalizer = base_policies[0].normalizer
-    normalizer = LinearNormalizer()
-    normalizer.fit(
-        data={key: {} for key in data_keys},
-        last_n_dims=1,
-        mode="limits",
-        device=roll_cfg.device,
-    )
+    obs_key = base_policies[0].obs_key
+    action_key = base_policies[0].action_key
+    normalizer = base_policies[0].normalizer
+    # normalizer = LinearNormalizer()
+    # normalizer.fit(
+    #     data={key: {} for key in [obs_key, action_key]},
+    #     last_n_dims=1,
+    #     mode="limits",
+    #     device=roll_cfg.device,
+    # )
 
-    assert obs_key in obs_dict
     nobs = normalizer[obs_key].normalize(obs_dict[obs_key]).to(roll_cfg.device)
     B, _, Do = nobs.shape
     To = roll_cfg.n_obs_steps

@@ -180,21 +180,31 @@ class TrajectoryDataset(Dataset):
         demo_length_offset = 0 if self.pad_seq_length else (self.seq_length - 1)
         end_index_in_demo = demo_length - demo_length_offset
 
-        meta = self.get_key_sequence_from_demo(
+        meta = {}
+        # handle actions
+        action_seq = self.get_key_sequence_from_demo(
             demo_id,
             index_in_demo=index_in_demo,
             keys=self.action_keys,
             num_frames_to_stack=0,
             seq_length=self.seq_length,
         )
-        meta["obs"] = self.get_key_sequence_from_demo(
+        for key, val in action_seq.items():
+            meta["action_" + key] = val
+
+        # handle obs
+        obs_seq = self.get_key_sequence_from_demo(
             demo_id,
             index_in_demo=index_in_demo,
-            keys=self.action_keys,
+            keys=self.obs_keys,
             num_frames_to_stack=self.n_frame_stack
             - 1,  # note: need to decrement self.n_frame_stack by one
             seq_length=1,
         )
+        # merge obs if needed
+        for key, val in obs_seq.items():
+            meta["obs_" + key] = val
+
         return meta
 
     def get_sequence_from_demo(
@@ -290,7 +300,9 @@ class TrajectoryDataset(Dataset):
         demo_id = index
         demo_length = self._demo_id_to_demo_length[demo_id]
 
-        meta = self.get_key_sequence_from_demo(
+        meta = {}
+        # handle actions
+        action_seq = self.get_key_sequence_from_demo(
             demo_id,
             index_in_demo=0,
             keys=self.action_keys,
@@ -298,10 +310,15 @@ class TrajectoryDataset(Dataset):
             - 1,  # note: need to decrement self.n_frame_stack by one
             seq_length=demo_length,
         )
+        for key, val in action_seq.items():
+            meta["action_" + key] = val
 
-        meta["obs"] = self.get_obs_sequence_from_demo(
+        # handle obs
+        obs_seq = self.get_obs_sequence_from_demo(
             demo_id, index_in_demo=0, keys=self.obs_keys, seq_length=demo_length
         )
+        for key, val in obs_seq.items():
+            meta["obs_" + key] = val
 
         meta["ep"] = demo_id
         return meta
@@ -322,11 +339,7 @@ class TrajectoryDataset(Dataset):
         data = {**data, **{"obs_" + key: [] for key in self.obs_keys}}
         for seq_idx in range(len(self)):
             for key, val in self[seq_idx].items():
-                if key == "obs":
-                    for k, v in self[seq_idx]["obs"].items():
-                        data["obs_" + k].append(v)
-                else:
-                    data["action_" + key].append(val)
+                data[key].append(val)
         data = {key: np.array(value) for key, value in data.items()}
         normalizer.fit(data=data, last_n_dims=1, mode=mode, **kwargs)
         return normalizer

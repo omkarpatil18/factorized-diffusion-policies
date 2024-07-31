@@ -11,7 +11,6 @@ from model.tools.normalizer import LinearNormalizer
 from model.tools.mask_generator import LowdimMaskGenerator
 from model.diffusion_policy import DiffusionPolicy
 from train_diffusion import TrainDiffusion
-from utils.train_utils import obs_key, action_key
 from utils.misc import HOME, get_model_ckpt
 
 CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
@@ -106,8 +105,8 @@ class ResidualDiffusionPolicy(DiffusionPolicy):
         # normalize input
         assert "valid_mask" not in batch
         nbatch = self.normalizer.normalize(batch)
-        obs = nbatch[obs_key]
-        action = nbatch[action_key]
+        obs = nbatch[self.model.obs_key]
+        action = nbatch[self.model.action_key]
 
         # handle different ways of passing observation
         cond = None

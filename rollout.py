@@ -11,7 +11,6 @@ import hydra
 from hydra import compose as config_compose
 import numpy as np
 from omegaconf import OmegaConf
-from utils.train_utils import obs_key
 from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
 from datagen.gen_primitives.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
@@ -69,7 +68,7 @@ class PolicyRollout:
         """Get the model prediction for the current state."""
         policy = base_policies[0]  # for normalizer
         with torch.no_grad():
-            obs_dict = {obs_key: self.obs_history}
+            obs_dict = {policy.obs_key: self.obs_history}
             if self.compose:
                 result = comp_inference.predict_action(
                     roll_cfg=self.roll_cfg,

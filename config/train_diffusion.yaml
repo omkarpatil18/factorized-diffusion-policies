@@ -1,24 +1,25 @@
 defaults:
   - model@_here_: dit
-  - dataset: primitive
+  - datasets: primitives
   - _self_
 
-name: ${eval:'"resid" if ${residual} else "dit"'}
-exp_name: mk_ultra
 residual: false
-res_policy: ${traj.generator.key}
+name: ${eval:'"resid" if ${residual} else "dit"'}
+exp_name: compositional_robotics
+res_policy: ${datasets.filepath}
 device: "cuda:0"
 is_training: true
+obs_as_cond: true
 
 dataloader:
-  batch_size: 64
+  batch_size: 128
   num_workers: 1
   shuffle: True
   pin_memory: True
   persistent_workers: False
 
 val_dataloader:
-  batch_size: 64
+  batch_size: 128
   num_workers: 1
   shuffle: False
   pin_memory: True
@@ -39,7 +40,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 8000
+  num_epochs: 1000
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control
@@ -73,14 +74,14 @@ checkpoint:
   save_last_snapshot: False
 
 multi_run:
-  run_dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+  run_dir: training/results/${now:%Y.%m.%d}/${datasets.folder}/${now:%H.%M.%S}_${name}_${res_policy}
   wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+    dir: training/results/${now:%Y.%m.%d}/${datasets.folder}/${now:%H.%M.%S}_${name}_${res_policy}
   sweep:
-    dir: training/results/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+    dir: training/results/${now:%Y.%m.%d}/${datasets.folder}/${now:%H.%M.%S}_${name}_${res_policy}
     subdir: ${hydra.job.num}

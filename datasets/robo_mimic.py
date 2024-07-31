@@ -4,6 +4,7 @@ import numpy as np
 import hydra
 from omegaconf import OmegaConf
 import pathlib
+from types import SimpleNamespace
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import DATA_DIR, HOME
@@ -32,8 +33,8 @@ class RoboMimicDataset(SequenceDataset):
 
 
 # code modified from robomimic
-def get_datasets(config):
-
+def get_datasets(**kwargs):
+    config = SimpleNamespace(**kwargs)  # for attribute access
     dataset_path = os.path.join(DATA_DIR, config.folder, f"{config.filepath}.hdf5")
     train_filter_by_attribute = config.hdf5_filter_key
     valid_filter_by_attribute = config.hdf5_validation_filter_key
@@ -86,7 +87,7 @@ def get_datasets(config):
 def main(cfg: OmegaConf):
     # resolve immediately so all the ${now:} resolvers
     OmegaConf.resolve(cfg)
-    train_ds, test_ds = get_datasets(cfg.dataset)
+    train_ds, test_ds = get_datasets(**cfg)
     item0 = train_ds[0]
     normalizer = train_ds.get_normalizer()
     pass
