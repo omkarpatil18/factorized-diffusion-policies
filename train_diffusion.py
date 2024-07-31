@@ -191,8 +191,8 @@ class TrainDiffusion(BaseTrainer):
                         ) as tepoch:
                             for batch_idx, batch in enumerate(tepoch):
                                 batch = dict_apply(
-                                    batch, lambda x: x.to(device, non_blocking=True)
-                                )
+                            batch, lambda x: x.to(device, non_blocking=True)
+                        )
                                 loss = self.model.compute_loss(batch)
                                 val_losses.append(loss)
                                 if (

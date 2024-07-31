@@ -19,12 +19,82 @@ import robomimic.utils.file_utils as FileUtils
 class RoboMimicDataset(SequenceDataset):
     """Custom normalization"""
 
+    def get_item(self, index):
+        """Overriding implementation of getitem from SequenceDataset."""
+
+        demo_id = self._index_to_demo_id[index]
+        demo_start_index = self._demo_id_to_start_indices[demo_id]
+        demo_length = self._demo_id_to_demo_length[demo_id]
+
+        # start at offset index if not padding for frame stacking
+        demo_index_offset = 0 if self.pad_frame_stack else (self.n_frame_stack - 1)
+        index_in_demo = index - demo_start_index + demo_index_offset
+
+        # end at offset index if not padding for seq length
+        demo_length_offset = 0 if self.pad_seq_length else (self.seq_length - 1)
+        end_index_in_demo = demo_length - demo_length_offset
+        meta = {}
+        action_seq = self.get_dataset_sequence_from_demo(
+            demo_id,
+            index_in_demo=index_in_demo,
+            keys=self.dataset_keys,
+            num_frames_to_stack=0,
+            seq_length=self.seq_length,
+        )
+        for key, val in action_seq.items():
+            meta["action_" + key] = val
+
+        # determine goal index
+        goal_index = None
+        if self.goal_mode == "last":
+            goal_index = end_index_in_demo - 1
+
+        obs_seq = self.get_obs_sequence_from_demo(
+            demo_id,
+            index_in_demo=index_in_demo,
+            keys=self.obs_keys,
+            num_frames_to_stack=self.n_frame_stack - 1,
+            seq_length=1,
+            prefix="obs",
+        )
+        # merge obs
+        meta["obs_" + "_".join(self.obs_keys)] = np.concatenate(
+            (list(obs_seq.values())), axis=1
+        )
+
+        if self.load_next_obs:
+            meta["next_obs"] = self.get_obs_sequence_from_demo(
+                demo_id,
+                index_in_demo=index_in_demo,
+                keys=self.obs_keys,
+                num_frames_to_stack=self.n_frame_stack - 1,
+                seq_length=self.seq_length,
+                prefix="next_obs",
+            )
+
+        if goal_index is not None:
+            goal = self.get_obs_sequence_from_demo(
+                demo_id,
+                index_in_demo=goal_index,
+                keys=self.obs_keys,
+                num_frames_to_stack=0,
+                seq_length=1,
+                prefix="next_obs",
+            )
+            meta["goal_obs"] = {
+                k: goal[k][0] for k in goal
+            }  # remove sequence dimension for goal
+
+        return meta
+
     def get_normalizer(self, mode="limits", **kwargs):
         normalizer = LinearNormalizer()
-        data = {key: [] for key in self.obs_keys}  # action is already normalized
+        data = {"action_" + key: [] for key in self.dataset_keys}
+        data["obs_" + "_".join(self.obs_keys)] = []
         for seq in self:
-            for key, val in seq["obs"].items():
-                data[key].append(val)
+            for key, val in seq.items():
+                if key in data:
+                    data[key].append(val)
         data = {
             key: np.array(value) for key, value in data.items()
         }  # action is already normalized
@@ -53,7 +123,7 @@ def get_datasets(**kwargs):
     ds_kwargs = dict(
         hdf5_path=dataset_path,
         obs_keys=config.obs_keys,
-        dataset_keys=config.dataset_keys,
+        dataset_keys=config.action_keys,
         load_next_obs=config.hdf5_load_next_obs,  # whether to load next observations (s') from dataset
         frame_stack=config.frame_stack,
         seq_length=config.seq_length,

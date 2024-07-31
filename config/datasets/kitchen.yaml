@@ -1,6 +1,6 @@
 _target_: datasets.robo_mimic.get_datasets
 folder: kitchen
-filepath: kitchen_partial_v0 # option: kitchen_mixed_v0/kitchen_partial_v0/kitchen_complete_v0
+filepath: kitchen_complete_v0 # option: kitchen_mixed_v0/kitchen_partial_v0/kitchen_complete_v0
 
 # following are used from robomimic
 num_data_workers : 0  
@@ -15,7 +15,7 @@ hdf5_cache_mode : "all"
 hdf5_use_swmr : True
 
 # whether to load "next_obs" group from hdf5 - only needed for batch / offline RL algorithms
-hdf5_load_next_obs : True
+hdf5_load_next_obs : false
 
 # if true, normalize observations at train and test time, using the global mean and standard deviation
 # of each observation in each dimension, computed across the training set. See SequenceDataset.normalize_obs
@@ -39,7 +39,7 @@ pad_frame_stack : True
 
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
-dataset_keys : ["actions", "rewards", "dones"]
+action_keys : ["actions"] #, "rewards", "dones"]
 obs_keys : ["flat"] 
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null
