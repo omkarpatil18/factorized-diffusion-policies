@@ -94,7 +94,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         """
 
         assert self.obs_key in obs_dict
-        nobs = self.normalizer[self.obs_key].normalize(obs_dict[self.obs_key])
+        nobs = self.normalizer[self.obs_key].normalize(obs_dict[self.obs_key]) # converts np to torch
         B, _, Do = nobs.shape
         To = self.n_obs_steps
         assert Do == self.obs_dim

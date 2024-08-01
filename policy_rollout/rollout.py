@@ -30,7 +30,7 @@ class PolicyRollout:
         OmegaConf.resolve(roll_cfg)
         self.compose = roll_cfg.compose
         ckpt_root, ckpt_path = get_model_ckpt(
-            CKPT_DIR, roll_cfg.traj.generator.key, [roll_cfg.ckpt_tag, "latest"]
+            CKPT_DIR, roll_cfg.datasets.filepath, [roll_cfg.ckpt_tag, "latest"]
         )
         if ckpt_path and not self.compose:
             # Override the rollout config with that of the training one
@@ -47,6 +47,8 @@ class PolicyRollout:
                 "obs_as_cond",
                 "max_traj_len",
                 "policy",
+                "obs_keys",
+                "action_keys"
             ]
             for key in override_keys:  # override with the original config
                 if key in ori_cfg.keys():

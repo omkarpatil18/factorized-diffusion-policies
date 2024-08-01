@@ -5,7 +5,7 @@ defaults:
   - override hydra/hydra_logging: disabled  
   - override hydra/job_logging: disabled 
 
-name: rollout_diff
+name: mujoco_rollout
 exp_name: compositional_robotics
 num_rollouts: 10
 compose: false
