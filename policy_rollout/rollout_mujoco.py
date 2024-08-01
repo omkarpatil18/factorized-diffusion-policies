@@ -1,6 +1,7 @@
 """Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy"""
 
 import os
+import sys
 import pathlib
 import torch
 import time
@@ -8,14 +9,17 @@ import h5py
 import mujoco
 import mujoco.viewer
 import hydra
-from hydra import compose as config_compose
 import numpy as np
 from omegaconf import OmegaConf
+
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+
 from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
 from datagen.gen_primitives.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
 from utils.misc import HOME, DATA_DIR, get_model_ckpt, add_visual_capsule
-import comp_inference
+import policy_rollout.comp_inference as comp_inference
 from mmd_fk import MMD_FK
 
 
@@ -43,14 +47,14 @@ class PolicyRollout:
             override_keys = [
                 "obs_dim",
                 "action_dim",
-                "max_traj_len",
                 "n_obs_steps",
                 "n_action_steps",
                 "obs_as_cond",
+                "max_traj_len",
                 "policy",
             ]
             for key in override_keys:  # override with the original config
-                if key in roll_cfg.keys():
+                if key in ori_cfg.keys():
                     roll_cfg[key] = ori_cfg[key]
 
             self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
@@ -175,12 +179,11 @@ class PolicyRollout:
             try:
                 diffik.set_initial_state(viewer)
             except InvalidIKException:
-                print("InvalidIKException")
                 continue
             if roll_cfg.obs_as_cond:
                 self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
-                self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
-                while self.rollout_steps < roll_cfg.max_traj_len:
+                self.obs_history[:, :, :] = np.expand_dims(data.qpos.copy(), 0)
+                while true:
                     pred_action = self.get_model_pred(base_policies).squeeze(0)
                     oob = self.rollout_traj(pred_action, viewer)
                     if oob:
@@ -231,7 +234,7 @@ class PolicyRollout:
 # traj, obs_as_cond, compose, num_rollouts, ckpt_tag, gui
 @hydra.main(
     version_base=None,
-    config_path=str(pathlib.Path(__file__).parent.joinpath("config")),
+    config_path=str(pathlib.Path(__file__).parent.parent.joinpath("config")),
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):

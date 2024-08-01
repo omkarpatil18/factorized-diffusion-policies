@@ -9,7 +9,7 @@ name: rollout_diff
 exp_name: compositional_robotics
 num_rollouts: 100
 compose: false
-sample_ori: false
+sample_ori: true
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
@@ -20,6 +20,8 @@ res_policy: ${datasets.filepath} # filler
 is_training: false
 action_keys: ${datasets.action_keys}
 obs_keys: ${datasets.obs_keys}
+max_traj_len: 160
+obs_as_cond: true
   
 
 logging:

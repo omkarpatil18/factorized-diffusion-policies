@@ -1,8 +1,8 @@
 generator:
   key: "spiral_y"
-  _target_: datagen/gen_primitives.traj_generator.SpiralY
+  _target_: datagen.gen_primitives.traj_generator.SpiralY
   sampler:
-    _target_: datagen/gen_primitives.box_sampler.Sampler2D
+    _target_: datagen.gen_primitives.box_sampler.Sampler2D
   freq: 0.5
   radius: 0.05
 

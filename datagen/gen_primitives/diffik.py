@@ -179,7 +179,7 @@ class DiffIK:
         self.data.mocap_quat[self.mocap_id, 0:4] = start_eef[3:]
 
         # DiffIK for initial position
-        err_tol = 1e-2
+        err_tol = 5e-2
         self.control_js(np.array(start_eef))
         itr = 0
         while np.linalg.norm(self.error) > err_tol:

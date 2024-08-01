@@ -1,8 +1,8 @@
 generator:
   key: "circle_x_anti"
-  _target_: datagen/gen_primitives.traj_generator.CircleX
+  _target_: datagen.gen_primitives.traj_generator.CircleX
   sampler:
-    _target_: datagen/gen_primitives.box_sampler.Sampler3D
+    _target_: datagen.gen_primitives.box_sampler.Sampler3D
   freq: 1
   radius: 0.05
   clockwise: False

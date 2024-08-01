@@ -1,8 +1,8 @@
 generator:
   key: "line_zcirc"
-  _target_: datagen/gen_primitives.traj_generator.LineXOrY
+  _target_: datagen.gen_primitives.traj_generator.LineXOrY
   sampler:
-    _target_: datagen/gen_primitives.box_sampler.Sampler2DLXY
+    _target_: datagen.gen_primitives.box_sampler.Sampler2DLXY
   freq: 1
   dir_vec: [1, 1, 0]
   sample_ori: false

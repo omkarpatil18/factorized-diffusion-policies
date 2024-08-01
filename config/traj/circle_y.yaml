@@ -1,8 +1,8 @@
 generator:
   key: "circle_y"
-  _target_: datagen/gen_primitives.traj_generator.CircleY
+  _target_: datagen.gen_primitives.traj_generator.CircleY
   clockwise: true
   sampler:
-    _target_: datagen/gen_primitives.box_sampler.Sampler3D
+    _target_: datagen.gen_primitives.box_sampler.Sampler3D
   freq: 1
   radius: 0.05

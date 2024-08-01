@@ -1,12 +1,14 @@
-obs_dim: 7
-action_dim: 7
-max_traj_len: 105
+obs_dim: ${datasets.obs_dim}
+action_dim: ${datasets.action_dim}
 n_obs_steps: 5
 n_action_steps: 25 # has to be 4n+1
-obs_as_cond: true
 
 policy:
-  _target_: model.diffusion_policy.DiffusionPolicy
+  _target_: ${eval:'"model.residual_diffusion_policy.ResidualDiffusionPolicy" if ${residual} else "model.diffusion_policy.DiffusionPolicy"'}
+  res_policy: ${res_policy}
+  device: ${device}
+  action_keys: ${datasets.action_keys}
+  obs_keys: ${datasets.obs_keys}
 
   model:
     _target_: model.unet.conditional_unet1d.ConditionalUnet1D

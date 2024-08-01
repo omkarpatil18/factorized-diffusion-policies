@@ -130,8 +130,8 @@ class Line(Trajectory):
             np.array([self.x0, self.y0, self.z0])
             + CUBE_DIM * self.freq * t * np.array(self.dir_vec)
         )
-        # if self.oob_check and not self.oo_box_check(*pos):
-        #     return None
+        if self.oob_check and not self.oo_box_check(*pos):
+            return None
         return pos
 
 

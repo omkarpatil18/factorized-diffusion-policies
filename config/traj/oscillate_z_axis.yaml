@@ -1,8 +1,8 @@
 generator:
   key: "oscillate_z_axis"
-  _target_: datagen/gen_primitives.traj_generator.OscillateZAxis
+  _target_: datagen.gen_primitives.traj_generator.OscillateZAxis
   sampler:
-    _target_: datagen/gen_primitives.box_sampler.Sampler3D
+    _target_: datagen.gen_primitives.box_sampler.Sampler3D
   freq: 1
   ampl: 0.523
   sample_ori: false
