@@ -7,7 +7,7 @@ defaults:
 
 name: rollout_diff
 exp_name: compositional_robotics
-num_rollouts: 100
+num_rollouts: 10
 compose: false
 sample_ori: true
 ckpt_tag: "dit"
