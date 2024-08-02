@@ -1,0 +1,50 @@
+defaults:
+  - model@_here_: dit
+  - datasets: kitchen
+  - _self_
+  - override hydra/hydra_logging: disabled  
+  - override hydra/job_logging: disabled 
+
+name: kitchen_rollout
+exp_name: compositional_robotics
+num_rollouts: 1
+compose: false
+sample_ori: true
+ckpt_tag: "dit"
+device: "cuda:0"
+num_inference_steps: 8
+ula: false
+gui: true
+residual: false # filler
+res_policy: ${datasets.filepath} # filler
+is_training: false
+action_keys: ${datasets.action_keys}
+obs_keys: ${datasets.obs_keys}
+max_traj_len: 160
+obs_as_cond: true
+
+# robomimic specific
+video_skip: 5
+  
+
+logging:
+  project: compositional_robotics
+  resume: True
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+  tags: ["${name}", "${res_policy}", "${exp_name}"]
+  id: null
+  group: null
+
+multi_run:
+  run_dir: rollout/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: rollout/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+  sweep:
+    dir: rollout/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+    subdir: ${hydra.job.num}

@@ -55,6 +55,7 @@ def viz_kitchen(render="onscreen"):
     data_env = gym.make("kitchen-mixed-v0")
     dataset = data_env.get_dataset()
     observations = dataset["observations"]
+    
 
     # rendering env
     env = gym.make("kitchen_relax-v1")
