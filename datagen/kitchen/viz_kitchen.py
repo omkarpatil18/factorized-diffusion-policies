@@ -1,18 +1,12 @@
 import sys
 import os
 
-sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import HOME
+sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
-# Handle external imports
-sys.path.append(
-    os.path.join(HOME, "src/relay-policy-learning/adept_envs")
-)  # for adept_envs
-import adept_envs
+import datagen.kitchen.kitchen_env  # import required to register environments
 import gym
 import numpy as np
 import time as timer
-import d4rl  # Import required to register environments, you may need to also import the submodule
 import skvideo.io
 
 
@@ -52,13 +46,11 @@ def viewer(
 
 def viz_kitchen(render="onscreen"):
     # get the data
-    data_env = gym.make("kitchen-mixed-v0")
-    dataset = data_env.get_dataset()
+    env = gym.make("kitchen-mixed-v1")
+    dataset = env.get_dataset()
     observations = dataset["observations"]
-    
 
     # rendering env
-    env = gym.make("kitchen_relax-v1")
     FPS = 30
     render_skip = max(
         1, round(1.0 / (FPS * env.sim.model.opt.timestep * env.frame_skip))

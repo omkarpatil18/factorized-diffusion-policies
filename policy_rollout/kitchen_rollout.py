@@ -4,31 +4,17 @@ import numpy as np
 import imageio
 import pathlib
 from copy import deepcopy
-import torch
-import time
 import json
 import h5py
-import mujoco
-import mujoco.viewer
 import hydra
 import numpy as np
 from omegaconf import OmegaConf
 from hydra.core.hydra_config import HydraConfig
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME
 from policy_rollout.rollout import PolicyRollout
-
-# handle external dependencies
-sys.path.append(
-    os.path.join(HOME, "src/relay-policy-learning/adept_envs")
-)  # for adept_envs
-import adept_envs
+import datagen.kitchen.kitchen_env  # import required to register environments
 import gym
-import d4rl  # Import required to register environments, you may need to also import the submodule
-
-sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
-import robomimic.utils.tensor_utils as TensorUtils
 
 
 class KitchenRollout(PolicyRollout):
@@ -40,13 +26,14 @@ class KitchenRollout(PolicyRollout):
         self.OUTPUT_DIR = HydraConfig.get().runtime.output_dir
 
         # define the environment
-        self.env = gym.make("kitchen_relax-v1")
+        env_name = roll_cfg.datasets.filepath.replace("v0", "v1").replace("_", "-")
+        self.env = gym.make(env_name)
 
         # maybe create video writer
         self.video_writer = None
-        if not roll_cfg.gui:
+        if roll_cfg.save_video:
             self.video_writer = imageio.get_writer(
-                os.path.join(self.OUTPUT_DIR, "rollout_video"), fps=30
+                os.path.join(self.OUTPUT_DIR, "rollout_video.mp4"), fps=30
             )
 
     def run(self):
@@ -64,6 +51,7 @@ class KitchenRollout(PolicyRollout):
         rollout_stats = []
         for i in range(roll_cfg.num_rollouts):
             traj = self.rollout(roll_cfg)
+            print(f"rollout {i} done! ...")
             success_rate = evaluate_success(traj["env_infos"])
             rollout_stats.append(success_rate)
 
@@ -74,9 +62,6 @@ class KitchenRollout(PolicyRollout):
                 ep_data_grp.create_dataset("states", data=np.array(traj["states"]))
                 ep_data_grp.create_dataset("rewards", data=np.array(traj["rewards"]))
                 ep_data_grp.create_dataset("dones", data=np.array(traj["dones"]))
-                ep_data_grp.create_dataset(
-                    "env_infos", data=np.array(traj["env_infos"])
-                )
                 ep_data_grp.attrs["num_samples"] = traj["actions"].shape[
                     0
                 ]  # number of transitions in this episode
@@ -84,7 +69,7 @@ class KitchenRollout(PolicyRollout):
                 total_samples += traj["actions"].shape[0]
 
         print(f"Average success rate: {np.mean(rollout_stats)}")
-        if not roll_cfg.gui:
+        if self.video_writer:
             self.video_writer.close()
 
         if write_dataset:
@@ -140,23 +125,11 @@ class KitchenRollout(PolicyRollout):
                 # visualization
                 if roll_cfg.gui:
                     self.env.render(mode="human")
-                    if self.video_writer is not None:
-                        if video_count % roll_cfg.video_skip == 0:
-                            video_img = []
-                            for cam_name in self.render_image_names:
-                                video_img.append(
-                                    self.env.render(
-                                        mode="rgb_array",
-                                        height=512,
-                                        width=512,
-                                        camera_name=cam_name,
-                                    )
-                                )
-                            video_img = np.concatenate(
-                                video_img, axis=1
-                            )  # concatenate horizontally
-                            self.video_writer.append_data(video_img)
-                        video_count += 1
+                if self.video_writer is not None:
+                    if video_count % roll_cfg.video_skip == 0:
+                        video_img = self.env.render(mode="rgb_array")
+                        self.video_writer.append_data(video_img)
+                    video_count += 1
 
                 # collect transition
                 traj["actions"].append(act)
@@ -201,7 +174,7 @@ def evaluate_success(env_infos):
     num_success = 0
     num_paths = len(env_infos)
     for path in env_infos:
-        num_success += bool(path["rewards"]["bonus"][-1])
+        num_success += bool(path["rewards"]["bonus"])
     success_percentage = num_success * 100.0 / num_paths
 
     # fuse results
