@@ -165,6 +165,6 @@ outputs/*
 multirun/*
 data/*
 training/*
-rollout/*
+*/rollout/*
 img_res/*
 */resources/*

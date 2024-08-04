@@ -12,14 +12,14 @@ is_training: true
 obs_as_cond: true
 
 dataloader:
-  batch_size: 128
+  batch_size: 256
   num_workers: 1
   shuffle: True
   pin_memory: True
   persistent_workers: False
 
 val_dataloader:
-  batch_size: 128
+  batch_size: 256
   num_workers: 1
   shuffle: False
   pin_memory: True
@@ -74,14 +74,14 @@ checkpoint:
   save_last_snapshot: False
 
 multi_run:
-  run_dir: training/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+  run_dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%H.%M.%S}_${name}_${res_policy}
   wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: training/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+    dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%H.%M.%S}_${name}_${res_policy}
   sweep:
-    dir: training/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+    dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%H.%M.%S}_${name}_${res_policy}
     subdir: ${hydra.job.num}

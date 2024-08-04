@@ -7,21 +7,23 @@ defaults:
 
 name: robomimic_rollout
 exp_name: compositional_robotics
-num_rollouts: 10
+num_rollouts: 5
 compose: false
 sample_ori: true
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 ula: false
-gui: true
+gui: false
+save_video: true
 residual: false # filler
 res_policy: ${datasets.filepath} # filler
 is_training: false
 action_keys: ${datasets.action_keys}
 obs_keys: ${datasets.obs_keys}
-max_traj_len: 160
+max_traj_len: ${get_max_traj_len:'${datasets.filepath}'}
 obs_as_cond: true
+rollout_steps: 4
 
 # robomimic specific
 video_skip: 5
@@ -37,14 +39,14 @@ logging:
   group: null
 
 multi_run:
-  run_dir: rollout/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%H.%M.%S}_${name}_${res_policy}
   wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: rollout/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+    dir: rollout/results/${datasets.folder}/s/${now:%H.%M.%S}_${name}_${res_policy}
   sweep:
-    dir: rollout/results/${datasets.folder}/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${res_policy}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%H.%M.%S}_${name}_${res_policy}
     subdir: ${hydra.job.num}

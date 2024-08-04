@@ -146,7 +146,7 @@ def get_datasets(**kwargs):
     return train_dataset, valid_dataset
 
 
-# for testing specify: +n_action_steps=3 +n_obs_steps=5 ++dataset.filepath=can_low_dim // --config-name kitchen
+# for testing specify: +n_action_steps=3 +n_obs_steps=5 ++filepath=can_low_dim // --config-name kitchen
 @hydra.main(
     version_base=None,
     config_path=str(

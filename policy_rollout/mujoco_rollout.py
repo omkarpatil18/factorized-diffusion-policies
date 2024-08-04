@@ -128,6 +128,7 @@ class MujocoRollout(PolicyRollout):
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
+    OmegaConf.resolve(cfg)
     rollout = MujocoRollout(cfg)
     rollout.run()
 

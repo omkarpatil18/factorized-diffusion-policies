@@ -1,22 +1,13 @@
 import os
 import sys
-import pathlib
 import torch
-import time
-import h5py
-import mujoco
-import mujoco.viewer
-import hydra
-import numpy as np
 from omegaconf import OmegaConf
 
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
-from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
-from datagen.gen_primitives.traj_generator import Trajectory
 from train_diffusion import TrainDiffusion
-from utils.misc import HOME, DATA_DIR, get_model_ckpt, add_visual_capsule
+from utils.misc import HOME, get_model_ckpt
 import policy_rollout.comp_inference as comp_inference
 
 

@@ -48,12 +48,10 @@ class KitchenRollout(PolicyRollout):
             total_samples = 0
 
         # collect stats
-        rollout_stats = []
         for i in range(roll_cfg.num_rollouts):
-            traj = self.rollout(roll_cfg)
+            traj = self.rollout(roll_cfg, roll_idx=i)
             print(f"rollout {i} done! ...")
             success_rate = evaluate_success(traj["env_infos"])
-            rollout_stats.append(success_rate)
 
             if write_dataset:
                 # store transitions
@@ -68,21 +66,15 @@ class KitchenRollout(PolicyRollout):
                 ep_data_grp.attrs["success_rate"] = success_rate
                 total_samples += traj["actions"].shape[0]
 
-        print(f"Average success rate: {np.mean(rollout_stats)}")
         if self.video_writer:
             self.video_writer.close()
 
         if write_dataset:
-            # global metadata
-            data_grp.attrs["total"] = total_samples
-            data_grp.attrs["env_args"] = json.dumps(
-                self.env.serialize(), indent=4
-            )  # environment info
             data_writer.close()
             print("Wrote dataset trajectories to {}".format(OUTPUT_DIR))
 
     # modified from robomimic
-    def rollout(self, roll_cfg):
+    def rollout(self, roll_cfg, roll_idx):
         """
         Helper function to carry out rollouts. Supports on-screen rendering, off-screen rendering to a video,
         and returns the rollout trajectory.
@@ -125,7 +117,7 @@ class KitchenRollout(PolicyRollout):
                 # visualization
                 if roll_cfg.gui:
                     self.env.render(mode="human")
-                if self.video_writer is not None:
+                if self.video_writer is not None and roll_idx % 10 == 0:
                     if video_count % roll_cfg.video_skip == 0:
                         video_img = self.env.render(mode="rgb_array")
                         self.video_writer.append_data(video_img)
@@ -188,6 +180,7 @@ def evaluate_success(env_infos):
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
+    OmegaConf.resolve(cfg)
     rollout = KitchenRollout(cfg)
     rollout.run()
 

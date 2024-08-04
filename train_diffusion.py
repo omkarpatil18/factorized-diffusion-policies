@@ -19,8 +19,6 @@ from utils.checkpoint_util import TopKCheckpointManager
 from utils.misc import JsonLogger
 from model.tools.lr_scheduler import get_scheduler
 
-OmegaConf.register_new_resolver("eval", eval, replace=True)
-
 
 class TrainDiffusion(BaseTrainer):
     include_keys = ["global_step", "epoch"]
@@ -191,8 +189,8 @@ class TrainDiffusion(BaseTrainer):
                         ) as tepoch:
                             for batch_idx, batch in enumerate(tepoch):
                                 batch = dict_apply(
-                            batch, lambda x: x.to(device, non_blocking=True)
-                        )
+                                    batch, lambda x: x.to(device, non_blocking=True)
+                                )
                                 loss = self.model.compute_loss(batch)
                                 val_losses.append(loss)
                                 if (
@@ -258,7 +256,22 @@ class TrainDiffusion(BaseTrainer):
                 self.epoch += 1
 
 
-# set: traj, name, obs_as_cond, logging.mode
+def get_obs(filepath):
+    if filepath == "can_low_dim":
+        return 14
+    if filepath == "square_low_dim":
+        return 14
+    if filepath == "lift_low_dim":
+        return 10
+    if filepath == "toolhang_low_dim":
+        return 44
+    return 0
+
+
+OmegaConf.register_new_resolver("eval", eval, replace=True)
+OmegaConf.register_new_resolver("get_obs", get_obs, replace=True)
+
+
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),
