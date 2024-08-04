@@ -35,7 +35,10 @@ class TrainDiffusion(BaseTrainer):
         self.ema_model: DiffusionPolicy = None
         if cfg.training.use_ema:
             self.ema_model = copy.deepcopy(self.model)
-
+        pytorch_total_params = sum(
+            p.numel() for p in self.ema_model.parameters() if p.requires_grad
+        )
+        print(f"=== Total trainable parameters: {pytorch_total_params} ===")
         # configure training state
         self.optimizer = hydra.utils.instantiate(
             cfg.optimizer, params=self.model.parameters()
@@ -258,20 +261,20 @@ class TrainDiffusion(BaseTrainer):
 
 def get_obs(filepath):
     if filepath == "can_low_dim":
-        return 14
+        return 16
     if filepath == "square_low_dim":
-        return 14
+        return 16
     if filepath == "lift_low_dim":
-        return 10
+        return 12
     if filepath == "toolhang_low_dim":
-        return 44
+        return 46
     return 0
 
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 OmegaConf.register_new_resolver("get_obs", get_obs, replace=True)
 
-
+# datasets=robo_mimic ++datasets.filepath=lift_low_dim ++logging.mode="disabled"
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),

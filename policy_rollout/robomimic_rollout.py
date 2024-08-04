@@ -223,15 +223,20 @@ class RobomimicRollout(PolicyRollout):
         return stats, traj
 
 
+# following diffusion policy
 def get_max_traj_len(filepath):
     if filepath == "can_low_dim":
-        return 151
+        # return 151
+        return 400
     if filepath == "square_low_dim":
-        return 236
+        # return 236
+        return 400
     if filepath == "lift_low_dim":
-        return 64
+        # return 64
+        return 400
     if filepath == "toolhang_low_dim":
-        return 744
+        # return 744
+        return 700
     print("Filepath not recognized!")
 
 

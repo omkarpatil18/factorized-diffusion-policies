@@ -41,6 +41,6 @@ pad_frame_stack : True
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
 action_keys : ["actions"] #, "rewards", "dones"]
-obs_keys : ["object", "robot0_eef_pos", "robot0_eef_quat"] #, "robot0_joint_pos", "robot0_gripper_qpos"] 
+obs_keys : ["object", "robot0_eef_pos", "robot0_eef_quat", 'robot0_gripper_qpos'] #, "robot0_joint_pos", "robot0_gripper_qpos"] 
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null

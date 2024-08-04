@@ -7,7 +7,7 @@ defaults:
 
 name: robomimic_rollout
 exp_name: compositional_robotics
-num_rollouts: 5
+num_rollouts: 50
 compose: false
 sample_ori: true
 ckpt_tag: "dit"
@@ -39,7 +39,7 @@ logging:
   group: null
 
 multi_run:
-  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%H.%M.%S}_${name}_${res_policy}
+  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%H.%M.%S}_${name}_${res_policy}
   wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
 
 hydra:
@@ -48,5 +48,5 @@ hydra:
   run:
     dir: rollout/results/${datasets.folder}/s/${now:%H.%M.%S}_${name}_${res_policy}
   sweep:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%H.%M.%S}_${name}_${res_policy}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%H.%M.%S}_${name}_${res_policy}
     subdir: ${hydra.job.num}
