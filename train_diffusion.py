@@ -19,6 +19,8 @@ from utils.checkpoint_util import TopKCheckpointManager
 from utils.misc import JsonLogger
 from model.tools.lr_scheduler import get_scheduler
 
+os.environ["WANDB_SILENT"] = "true"
+
 
 class TrainDiffusion(BaseTrainer):
     include_keys = ["global_step", "epoch"]
@@ -273,6 +275,7 @@ def get_obs(filepath):
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 OmegaConf.register_new_resolver("get_obs", get_obs, replace=True)
+
 
 # datasets=robo_mimic ++datasets.filepath=lift_low_dim ++logging.mode="disabled"
 @hydra.main(

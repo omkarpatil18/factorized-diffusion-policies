@@ -3,6 +3,8 @@ folder: kitchen
 filepath: kitchen_partial_v0 # option: kitchen_mixed_v0/kitchen_partial_v0/kitchen_complete_v0
 obs_dim: 60
 action_dim: 9
+n_obs_steps: 4
+n_action_steps: 16
 
 # following are used from robomimic
 num_data_workers : 0  

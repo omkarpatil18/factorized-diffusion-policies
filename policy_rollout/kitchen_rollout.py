@@ -103,12 +103,13 @@ class KitchenRollout(PolicyRollout):
         # set the observation
         self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
         self.obs_history[:, :, :] = np.expand_dims(np.expand_dims(obs, 0), 0)
+        rollout_steps = roll_cfg.rollout_steps
         steps = 0  # count the num of action steps
         while steps < roll_cfg.max_traj_len and not self.roll_success:
             # get action from policy
             act_h = self.get_model_pred(self.obs_history).squeeze(0)
-            action_horizon = act_h.shape[0]
-            for h in range(action_horizon):
+            # action_horizon = act_h.shape[0]
+            for h in range(rollout_steps):
                 act = act_h[h].cpu().numpy()
                 # play action
                 next_obs, r, done, env_info = self.env.step(act)
