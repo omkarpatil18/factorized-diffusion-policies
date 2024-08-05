@@ -40,7 +40,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 1000
+  num_epochs: 10
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control
@@ -66,10 +66,10 @@ logging:
 
 checkpoint:
   topk:
-    monitor_key: val_loss
+    monitor_key: train_loss
     mode: min
     k: 5
-    format_str: 'epoch={epoch:04d}-val-loss={val_loss:.3f}.ckpt'
+    format_str: 'epoch={epoch:04d}-train-loss={train_loss:.3f}.ckpt'
   save_last_ckpt: True
   save_last_snapshot: False
 

@@ -19,7 +19,7 @@ from utils.checkpoint_util import TopKCheckpointManager
 from utils.misc import JsonLogger
 from model.tools.lr_scheduler import get_scheduler
 
-os.environ["WANDB_SILENT"] = "true"
+# os.environ["WANDB_SILENT"] = "true"
 
 
 class TrainDiffusion(BaseTrainer):
@@ -289,6 +289,7 @@ def main(cfg: OmegaConf):
     OmegaConf.resolve(cfg)
     train_diff = TrainDiffusion(cfg)
     train_diff.run()
+    wandb.finish()
 
 
 if __name__ == "__main__":
