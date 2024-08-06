@@ -7,7 +7,7 @@ defaults:
 
 name: kitchen_rollout
 exp_name: compositional_robotics
-num_rollouts: 100
+num_rollouts: 50
 compose: false
 sample_ori: true
 ckpt_tag: "dit"

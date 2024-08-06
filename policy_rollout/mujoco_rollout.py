@@ -60,6 +60,9 @@ class MujocoRollout(PolicyRollout):
                 og_xpos = xpos
                 mj_viewer.sync()
 
+            self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
+            self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
+
             # Run the simulation in real time
             time_until_next_step = diffik.dt - (time.time() - step_start)
             if time_until_next_step > 0:
@@ -108,8 +111,6 @@ class MujocoRollout(PolicyRollout):
                     oob = self.rollout_traj(pred_action, mj_viewer)
                     if oob:
                         break
-                    self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
-                    self.obs_history[:, -1, :] = np.expand_dims(data.qpos.copy(), 0)
 
             else:  # predicts the whole traj in one-go
                 self.obs_history = np.tile(

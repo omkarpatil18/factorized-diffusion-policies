@@ -36,6 +36,7 @@ def get_datasets(**kwargs):
         pad_frame_stack=cfg.pad_frame_stack,
         pad_seq_length=cfg.pad_seq_length,
         get_pad_mask=False,
+        cache_mode=cfg.cache_mode,
     )
     train_dataset = TrajectoryDataset(train_data, **ds_kwargs)
     val_dataset = TrajectoryDataset(val_data, **ds_kwargs)

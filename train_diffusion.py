@@ -107,7 +107,7 @@ class TrainDiffusion(BaseTrainer):
         optimizer_to(self.optimizer, device)
 
         # save batch for sampling
-        train_sampling_batch = None
+        test_sampling_batch = None
 
         # training loop
         log_path = os.path.join(self.output_dir, "logs.json.txt")
@@ -127,8 +127,6 @@ class TrainDiffusion(BaseTrainer):
                         batch = dict_apply(
                             batch, lambda x: x.to(device, non_blocking=True)
                         )
-                        if train_sampling_batch is None:
-                            train_sampling_batch = batch
 
                         # compute loss
                         raw_loss = self.model.compute_loss(batch)
@@ -196,6 +194,8 @@ class TrainDiffusion(BaseTrainer):
                                 batch = dict_apply(
                                     batch, lambda x: x.to(device, non_blocking=True)
                                 )
+                                if test_sampling_batch is None:
+                                    test_sampling_batch = batch
                                 loss = self.model.compute_loss(batch)
                                 val_losses.append(loss)
                                 if (
@@ -207,18 +207,18 @@ class TrainDiffusion(BaseTrainer):
                             # log epoch average validation loss
                             step_log["val_loss"] = val_loss
 
-                # run diffusion sampling on a training batch
+                # run diffusion sampling on a test batch
                 if (self.epoch % cfg.training.sample_every) == 0:
                     with torch.no_grad():
-                        # sample trajectory from training set, and evaluate difference
-                        batch = train_sampling_batch  # already on gpu
+                        # sample trajectory from testing set, and evaluate difference
+                        batch = test_sampling_batch  # already on gpu
                         obs_dict = {self.model.obs_key: batch[self.model.obs_key]}
                         gt_action = batch[self.model.action_key]
                         result = policy.predict_action(obs_dict=obs_dict)
                         pred_action = result["action_pred"]
                         mse = torch.nn.functional.mse_loss(pred_action, gt_action)
                         # log
-                        step_log["train_action_mse_error"] = mse.item()
+                        step_log["test_action_mse_error"] = mse.item()
                         # release RAM
                         del batch
                         del obs_dict

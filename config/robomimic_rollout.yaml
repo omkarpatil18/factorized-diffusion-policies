@@ -46,7 +46,7 @@ hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: rollout/results/${datasets.folder}/s/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
   sweep:
     dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
     subdir: ${hydra.job.num}
