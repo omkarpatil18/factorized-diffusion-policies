@@ -10,14 +10,14 @@ from torch.utils.data import DataLoader
 import numpy as np
 import wandb
 import tqdm
-from model.diffusion_policy import DiffusionPolicy
+from models.diffusion.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
 from diffusers.training_utils import EMAModel
 from utils.misc import set_seed
-from model.tools.pytorch_util import dict_apply, optimizer_to
+from models.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
 from utils.misc import JsonLogger
-from model.tools.lr_scheduler import get_scheduler
+from models.tools.lr_scheduler import get_scheduler
 
 # os.environ["WANDB_SILENT"] = "true"
 

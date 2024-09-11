@@ -6,10 +6,10 @@ import torch.nn.functional as F
 from einops import rearrange, reduce
 from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
-from model.score_weights import ScoreWeights
-from model.tools.normalizer import LinearNormalizer
-from model.tools.mask_generator import LowdimMaskGenerator
-from model.diffusion_policy import DiffusionPolicy
+from models.diffusion.score_weights import ScoreWeights
+from models.tools.normalizer import LinearNormalizer
+from models.tools.mask_generator import LowdimMaskGenerator
+from models.diffusion.diffusion_policy import DiffusionPolicy
 from train_diffusion import TrainDiffusion
 from utils.misc import HOME, get_model_ckpt
 

@@ -39,7 +39,7 @@ class PolicyRollout:
                 "max_traj_len",
                 "policy",
                 "obs_keys",
-                "action_keys"
+                "action_keys",
             ]
             for key in override_keys:  # override with the original config
                 if key in ori_cfg.keys():
@@ -69,7 +69,7 @@ class PolicyRollout:
         elif self.trd is not None:
             trd_objs.append(self.trd)
         base_policies = []
-        for trd_obj in trd_objs:    
+        for trd_obj in trd_objs:
             if trd_obj.ema_model is not None:
                 bp = trd_obj.ema_model
             else:
@@ -95,5 +95,3 @@ class PolicyRollout:
                 )
             pred_action = result["action_pred"]
         return pred_action
-
-    

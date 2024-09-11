@@ -3,7 +3,6 @@ import torch
 import numpy as np
 from typing import Dict
 from omegaconf import OmegaConf
-from model.tools.normalizer import LinearNormalizer
 
 
 def predict_action(

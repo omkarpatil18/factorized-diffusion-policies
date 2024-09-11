@@ -1,6 +1,6 @@
 from typing import Sequence, Optional
 import torch
-from model.tools import ModuleAttrMixin
+from models.tools import ModuleAttrMixin
 
 
 def get_intersection_slice_mask(

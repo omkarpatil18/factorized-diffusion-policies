@@ -1,5 +1,5 @@
 defaults:
-  - model@_here_: dit
+  - models@_here_: dit
   - datasets: primitives
   - _self_
 
@@ -40,7 +40,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 1000
+  num_epochs: 50
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control

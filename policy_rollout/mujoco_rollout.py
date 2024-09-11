@@ -1,5 +1,7 @@
 import os
 import sys
+import h5py
+import torch
 import pathlib
 import time
 import mujoco
@@ -13,7 +15,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
 from datagen.gen_primitives.traj_generator import Trajectory
-from utils.misc import HOME, add_visual_capsule
+from utils.misc import HOME, DATA_DIR, add_visual_capsule
 from policy_rollout.rollout import PolicyRollout
 from mmd_fk import MMD_FK
 
@@ -120,6 +122,34 @@ class MujocoRollout(PolicyRollout):
                 pred_action = self.get_model_pred(self.obs_history).squeeze(0)
                 self.rollout_traj(pred_action, mj_viewer)
             self.pred_actions.append(pred_action)
+
+        # Calculate MMD-FK between predictions and the original distribution
+        # self.eval_preds()
+
+    def eval_preds(self):
+        """Calculate the MMD-FK between the predicted actions and the original distribution"""
+
+        def eval_mmd_fk(traj_key):
+            with h5py.File(os.path.join(DATA_DIR, f"{traj_key}.h5"), "r") as f:
+                js_grp = f["js"]
+                demo_js = []
+                for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):
+                    js = torch.as_tensor(js_grp[str(idx)][()][: self.cfg.max_traj_len])
+                    if js.shape[0] == self.cfg.max_traj_len:
+                        demo_js.append(js)
+
+                demo_js = torch.stack(demo_js).to(self.cfg.device)
+                pred_actions = torch.stack(self.pred_actions)
+                mmd_fk = MMD_FK(self.cfg, fk=True)
+                dist = mmd_fk.dist(pred_actions, demo_js)
+                print(f"MMD-FK for {traj_key}: {dist.item()}")
+
+        if self.cfg.compose:
+            for traj_key in self.cfg.traj.base_trajs:
+                eval_mmd_fk(traj_key)
+        else:
+            traj_key = self.cfg.traj.generator.key
+            eval_mmd_fk(traj_key)
 
 
 # traj, obs_as_cond, compose, num_rollouts, ckpt_tag, gui

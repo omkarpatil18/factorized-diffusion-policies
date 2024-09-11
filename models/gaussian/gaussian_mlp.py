@@ -1,0 +1,49 @@
+import torch
+import numpy as np
+import torch.nn as nn
+from models.diffusion.dit_model import FeedForwardMLP as MLP
+
+
+class GaussianMLP(nn.Module):
+    """
+    Gaussian model with an MLP backbone.
+    """
+
+    def __init__(
+        self,
+        n_action_steps,
+        n_obs_steps,
+        hidden_dim=12,
+    ):
+        super().__init__()
+        self.start_block = MLP(in_features=n_obs_steps, out_features=128)
+        self.hidden_blocks = nn.ModuleList([MLP(in_features=128) for _ in range(hidden_dim)])
+        self.end_block = MLP(in_features=128, out_features=n_action_steps * 2)
+
+        self.initialize_weights()
+
+    def initialize_weights(self):
+        # Initialize transformer layers:
+        def _basic_init(module):
+            if isinstance(module, nn.Linear):
+                torch.nn.init.xavier_uniform_(module.weight)
+                if module.bias is not None:
+                    nn.init.constant_(module.bias, 0)
+
+        self.apply(_basic_init)
+
+        for block in [self.start_block, *self.hidden_blocks, self.end_block]:
+            nn.init.normal_(block.fc1.weight, std=0)
+            nn.init.normal_(block.fc1.bias, std=0)
+            nn.init.normal_(block.fc2.weight, std=0)
+            nn.init.normal_(block.fc2.bias, std=0)
+
+    def forward(self, cond):
+        """
+        Forward pass of Gaussian MLP.
+        cond: (N, n_obs_steps, obs_dim) tensor of observations
+        """
+        x = cond
+        for block in [self.start_block, *self.hidden_blocks, self.end_block]:
+            x = block(x)
+        return x

@@ -5,7 +5,7 @@ from torch.utils.data import Dataset
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import HOME
-from model.tools.normalizer import LinearNormalizer
+from models.tools.normalizer import LinearNormalizer
 
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
 import robomimic.utils.log_utils as LogUtils

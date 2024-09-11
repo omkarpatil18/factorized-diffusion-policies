@@ -1,25 +1,19 @@
+n_obs_steps: ${datasets.n_obs_steps}
+n_action_steps: ${datasets.n_action_steps} 
 obs_dim: ${datasets.obs_dim}
 action_dim: ${datasets.action_dim}
-n_obs_steps: 5
-n_action_steps: 25 # has to be 4n+1
 
 policy:
-  _target_: ${eval:'"model.residual_diffusion_policy.ResidualDiffusionPolicy" if ${residual} else "model.diffusion_policy.DiffusionPolicy"'}
+  _target_: ${eval:'"models.diffusion.residual_diffusion_policy.ResidualDiffusionPolicy" if ${residual} else "models.diffusion.diffusion_policy.DiffusionPolicy"'}
   res_policy: ${res_policy}
   device: ${device}
   action_keys: ${datasets.action_keys}
   obs_keys: ${datasets.obs_keys}
-
+  
   model:
-    _target_: model.unet.conditional_unet1d.ConditionalUnet1D
-    input_dim: "${eval: ${action_dim} if ${obs_as_cond} else ${obs_dim} + ${action_dim}}"
-    cond_dim: "${eval: ${obs_dim}*${n_obs_steps} if ${obs_as_cond} else None}"
-    diffusion_step_embed_dim: 256
-    down_dims: [256, 512, 1024]
-    kernel_size: 5
-    n_groups: 8
-    cond_predict_scale: True
-    
+    _target_: models.diffusion.dit_model.DiT
+    action_dim: "${eval: ${action_dim} if ${obs_as_cond} else ${obs_dim} + ${action_dim}}"
+    obs_dim: "${eval: ${obs_dim}*${n_obs_steps} if ${obs_as_cond} else None}"
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 
@@ -44,7 +38,7 @@ policy:
   obs_as_cond: ${obs_as_cond}
 
 ema:
-  _target_: model.ema_model.EMAModel
+  _target_: models.tools.ema_model.EMAModel
   update_after_step: 0
   inv_gamma: 1.0
   power: 0.75

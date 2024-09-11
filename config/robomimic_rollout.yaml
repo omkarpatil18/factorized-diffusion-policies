@@ -1,5 +1,5 @@
 defaults:
-  - model@_here_: dit
+  - models@_here_: dit
   - datasets: robo_mimic
   - _self_
   - override hydra/hydra_logging: disabled  

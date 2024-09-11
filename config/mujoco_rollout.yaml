@@ -1,5 +1,5 @@
 defaults:
-  - model@_here_: dit
+  - models@_here_: dit
   - datasets: primitives
   - _self_
   - override hydra/hydra_logging: disabled  
@@ -9,7 +9,7 @@ name: mujoco_rollout
 exp_name: compositional_robotics
 num_rollouts: 10
 compose: false
-sample_ori: true
+sample_ori: false
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
@@ -20,9 +20,9 @@ res_policy: ${datasets.filepath} # filler
 is_training: false
 action_keys: ${datasets.action_keys}
 obs_keys: ${datasets.obs_keys}
-max_traj_len: 160
+max_traj_len: 105
 obs_as_cond: true
-rollout_steps: 16
+rollout_steps: 103
   
 
 logging:

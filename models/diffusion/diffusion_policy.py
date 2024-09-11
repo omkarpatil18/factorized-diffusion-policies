@@ -5,9 +5,9 @@ import torch.nn.functional as F
 from einops import rearrange, reduce
 from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
-from model.tools.normalizer import LinearNormalizer
-from model.tools.mask_generator import LowdimMaskGenerator
-from model.tools.module_attr_mixin import ModuleAttrMixin
+from models.tools.normalizer import LinearNormalizer
+from models.tools.mask_generator import LowdimMaskGenerator
+from models.tools.module_attr_mixin import ModuleAttrMixin
 
 
 class DiffusionPolicy(ModuleAttrMixin):
@@ -94,7 +94,9 @@ class DiffusionPolicy(ModuleAttrMixin):
         """
 
         assert self.obs_key in obs_dict
-        nobs = self.normalizer[self.obs_key].normalize(obs_dict[self.obs_key]) # converts np to torch
+        nobs = self.normalizer[self.obs_key].normalize(
+            obs_dict[self.obs_key]
+        )  # converts np to torch
         B, _, Do = nobs.shape
         To = self.n_obs_steps
         assert Do == self.obs_dim

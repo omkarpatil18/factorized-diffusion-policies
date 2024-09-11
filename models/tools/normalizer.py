@@ -3,7 +3,7 @@ from typing import Union, Dict
 import numpy as np
 import torch
 import torch.nn as nn
-from model.tools.pytorch_util import dict_apply
+from models.tools.pytorch_util import dict_apply
 
 FRANKA_JOINT_LIMITS = np.asarray(
     [

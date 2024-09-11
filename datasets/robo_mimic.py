@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import DATA_DIR, HOME
-from model.tools.normalizer import LinearNormalizer
+from models.tools.normalizer import LinearNormalizer
 
 # Handle external imports
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
