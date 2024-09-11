@@ -17,9 +17,13 @@ class GaussianMLP(nn.Module):
     ):
         super().__init__()
         self.start_block = MLP(in_features=n_obs_steps, out_features=128)
-        self.hidden_blocks = nn.ModuleList([MLP(in_features=128) for _ in range(hidden_dim)])
+        self.hidden_blocks = nn.ModuleList(
+            [MLP(in_features=128) for _ in range(hidden_dim)]
+        )
         self.end_block = MLP(in_features=128, out_features=n_action_steps * 2)
-
+        self.soft_plus = nn.Softplus()
+        self._min = 0.01
+        self._max = 10.0
         self.initialize_weights()
 
     def initialize_weights(self):
@@ -46,4 +50,23 @@ class GaussianMLP(nn.Module):
         x = cond
         for block in [self.start_block, *self.hidden_blocks, self.end_block]:
             x = block(x)
-        return x
+        return self.sample_gaussian(x)
+
+    def sample_gaussian(self, dist_inputs):
+        """Samples from the Gaussian resulting from the predicted mean and var"""
+        N, action_dim, action_steps_mean_std = dist_inputs.shape
+        split = action_steps_mean_std // 2
+
+        inputs_mean = dist_inputs[..., :split]
+        inputs_std = dist_inputs[..., split:]
+        inputs_std = torch.clamp(
+            self.soft_plus(inputs_std), min=self._min, max=self._max
+        )
+
+        return (
+            inputs_mean
+            + torch.normal(torch.zeros((N, action_dim, split)), std=1).to(
+                device=inputs_std.device
+            )
+            * inputs_std
+        )

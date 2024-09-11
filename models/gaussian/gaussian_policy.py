@@ -2,11 +2,10 @@ from typing import Dict
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from einops import rearrange, reduce
-from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
+from torch.distributions.multivariate_normal import MultivariateNormal
+from einops import reduce
 
 from models.tools.normalizer import LinearNormalizer
-from models.tools.mask_generator import LowdimMaskGenerator
 from models.tools.module_attr_mixin import ModuleAttrMixin
 
 
@@ -51,7 +50,7 @@ class GaussianPolicy(ModuleAttrMixin):
         )  # converts np to torch
 
         # handle different ways of passing observation
-        naction_pred = sample_gaussian(torch.transpose(self.model(cond=nobs), 1, 2))
+        naction_pred = torch.transpose(self.model(cond=nobs), 1, 2)
         action_pred = self.normalizer[self.action_key].unnormalize(naction_pred)
 
         result = {self.action_key: action_pred, "action_pred": action_pred}
@@ -68,15 +67,8 @@ class GaussianPolicy(ModuleAttrMixin):
         action = nbatch[self.action_key]
 
         # handle different ways of passing observation
-        pred = sample_gaussian(torch.transpose(self.model(cond=obs), 1, 2))
+        pred = torch.transpose(self.model(cond=obs), 1, 2)
         loss = F.mse_loss(pred, action, reduction="none")
         loss = reduce(loss, "b ... -> b (...)", "mean")
         loss = loss.mean()
         return loss
-
-
-def sample_gaussian(x):
-    """Samples from the Gaussian resulting from the predicted mean and var"""
-    N, action_steps_mean_std, action_dim = x.shape
-    split = action_steps_mean_std // 2
-    return torch.normal(mean=x[:, :split, :], std=x[:, split:, :])
