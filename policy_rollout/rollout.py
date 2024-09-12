@@ -7,6 +7,7 @@ from omegaconf import OmegaConf
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from train_diffusion import TrainDiffusion
+from train_gaussian import TrainGaussian
 from utils.misc import HOME, get_model_ckpt
 import policy_rollout.comp_inference as comp_inference
 
@@ -20,6 +21,13 @@ class PolicyRollout:
     def __init__(self, roll_cfg: OmegaConf):
         OmegaConf.resolve(roll_cfg)
         self.compose = roll_cfg.compose
+        model_type = roll_cfg.model_type
+        if model_type == "dit":
+            self.train_class = TrainDiffusion
+        elif model_type == "gaussian":
+            self.train_class = TrainGaussian
+        else:
+            raise NotImplementedError
         ckpt_root, ckpt_path = get_model_ckpt(
             CKPT_DIR, roll_cfg.datasets.filepath, [roll_cfg.ckpt_tag, "latest"]
         )
@@ -45,7 +53,7 @@ class PolicyRollout:
                 if key in ori_cfg.keys():
                     roll_cfg[key] = ori_cfg[key]
 
-            self.trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
+            self.trd = self.train_class.create_from_checkpoint(ckpt_path)
             print(f">>>>>>>>>>>> Initializing model from: {ckpt_path}")
         elif self.compose:
             self.trd = None
@@ -57,7 +65,7 @@ class PolicyRollout:
         """Get the model prediction for the current state."""
         roll_cfg = self.roll_cfg
         device = torch.device(roll_cfg.device)
-        trd_objs = []
+        tr_objs = []
         if self.compose:
             base_policy_tags = roll_cfg.traj.base_trajs
             for bpt in base_policy_tags:
@@ -65,15 +73,15 @@ class PolicyRollout:
                     CKPT_DIR, bpt, [roll_cfg.ckpt_tag, "latest"]
                 )
                 print(f"Loading base policy from {ckpt_path}")
-                trd_objs.append(TrainDiffusion.create_from_checkpoint(ckpt_path))
+                tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
         elif self.trd is not None:
-            trd_objs.append(self.trd)
+            tr_objs.append(self.trd)
         base_policies = []
-        for trd_obj in trd_objs:
-            if trd_obj.ema_model is not None:
-                bp = trd_obj.ema_model
-            else:
-                bp = trd_obj.model
+        for tr_obj in tr_objs:
+            try:
+                bp = tr_obj.ema_model
+            except:
+                bp = tr_obj.model
             bp.to(device)
             base_policies.append(bp)
 

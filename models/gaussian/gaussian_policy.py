@@ -2,7 +2,6 @@ from typing import Dict
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.distributions.multivariate_normal import MultivariateNormal
 from einops import reduce
 
 from models.tools.normalizer import LinearNormalizer
