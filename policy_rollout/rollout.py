@@ -60,11 +60,8 @@ class PolicyRollout:
         else:
             raise ValueError("No checkpoint found for the given key")
         self.roll_cfg = roll_cfg
-
-    def get_model_pred(self, obs_history):
-        """Get the model prediction for the current state."""
-        roll_cfg = self.roll_cfg
         device = torch.device(roll_cfg.device)
+
         tr_objs = []
         if self.compose:
             base_policy_tags = roll_cfg.traj.base_trajs
@@ -76,23 +73,25 @@ class PolicyRollout:
                 tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
         elif self.trd is not None:
             tr_objs.append(self.trd)
-        base_policies = []
+        self.base_policies = []
         for tr_obj in tr_objs:
             try:
                 bp = tr_obj.ema_model
             except:
                 bp = tr_obj.model
             bp.to(device)
-            base_policies.append(bp)
+            self.base_policies.append(bp)
 
-        policy = base_policies[0]  # for normalizer
+    def get_model_pred(self, obs_history):
+        """Get the model prediction for the current state."""
+        policy = self.base_policies[0]  # for normalizer
         with torch.no_grad():
             obs_dict = {policy.obs_key: obs_history}
             if self.compose:
                 result = comp_inference.predict_action(
                     roll_cfg=self.roll_cfg,
                     obs_dict=obs_dict,
-                    base_policies=base_policies,
+                    base_policies=self.base_policies,
                     horizon=self.roll_cfg.max_traj_len,
                 )
             else:

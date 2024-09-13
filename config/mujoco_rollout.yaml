@@ -7,14 +7,14 @@ defaults:
 
 name: mujoco_rollout
 exp_name: compositional_robotics
-num_rollouts: 10
+num_rollouts: 50
 compose: false
 sample_ori: true
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 ula: false
-gui: true
+gui: false
 residual: false # filler
 res_policy: ${datasets.filepath} # filler
 is_training: false

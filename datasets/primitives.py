@@ -6,7 +6,7 @@ from models.tools.normalizer import LinearNormalizer
 from utils.misc import DATA_DIR
 
 
-data_keys = ["js"]#, "eef"]
+data_keys = ["js"]  # , "eef"]
 metadata_keys = ["dt", "actuator_ids"]
 
 
@@ -84,13 +84,20 @@ def get_datasets(
     n_action_steps,
     obs_as_cond=True,
     max_traj_len=105,
+    datapoints=None,
     **kwargs,
 ):
     data = {}
     with h5py.File(os.path.join(DATA_DIR, folder, filepath), "r") as f:
+        datapoints = (
+            min(datapoints, len(f[data_keys[0]]))
+            if datapoints
+            else len(f[data_keys[0]])
+        )
+        print(f"### Working with {datapoints} datapoints ###")
         for key in data_keys:
             data[key] = []
-            for i in range(len(f[key])):
+            for i in range(datapoints):
                 data[key].append(np.array(f[key][f"{i}"]))
             clean_data = []
             discarded = []

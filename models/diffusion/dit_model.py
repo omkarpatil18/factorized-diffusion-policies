@@ -285,9 +285,9 @@ class DiT(nn.Module):
         n_action_steps,
         obs_dim,
         n_obs_steps,
-        hidden_size=768,
+        hidden_size=384,
         depth=12,
-        num_heads=12,
+        num_heads=6,
         mlp_ratio=4,
     ):
         super().__init__()

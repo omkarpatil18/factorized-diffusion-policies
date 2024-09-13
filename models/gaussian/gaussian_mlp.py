@@ -18,9 +18,13 @@ class GaussianMLP(nn.Module):
         super().__init__()
         self.start_block = MLP(in_features=n_obs_steps, out_features=128)
         self.hidden_blocks = nn.ModuleList(
-            [MLP(in_features=128) for _ in range(hidden_dim)]
+            [
+                *[MLP(in_features=128) for _ in range(hidden_dim//2)],
+                MLP(in_features=128, out_features=256),
+                *[MLP(in_features=256) for _ in range(hidden_dim//2)],
+            ]
         )
-        self.end_block = MLP(in_features=128, out_features=n_action_steps * 2)
+        self.end_block = MLP(in_features=256, out_features=n_action_steps * 2)
         self.soft_plus = nn.Softplus()
         self._min = 0.01
         self._max = 10.0

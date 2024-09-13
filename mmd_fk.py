@@ -1,3 +1,4 @@
+import numpy as np
 import torch
 import mujoco
 from datagen.gen_primitives.diffik import DiffIK
@@ -47,14 +48,23 @@ class RQ:
 class FK:
     """Forward Kinematics kernel: https://arxiv.org/pdf/1910.06451"""
 
+    def __init__(self, cfg) -> None:
+        self.cfg = cfg
+
     def __call__(self, X):
         """Expected shape: num_samples, traj_len, model.nbody, ts_dim"""
-        num_samples, _, nbody, _ = X.shape
+        num_samples, traj_len, nbody, _ = X.shape
         rq = RQ()
         rq_list = []
-        for nb in range(nbody):
-            rq_list.append(rq(torch.reshape(X[:, :, nb, :], (num_samples, -1))))
-        return torch.sum(torch.stack(rq_list), dim=0) / len(rq_list)
+        for i in range(traj_len):
+            rq_list_i = []
+            for nb in range(nbody):
+                rq_list_i.append(rq(torch.reshape(X[:, i, nb, :], (num_samples, -1))))
+            W = torch.tensor([i+1 for i in range(nbody)], device=self.cfg.device)[
+                :, None, None
+            ]
+            rq_list.append(torch.sum(torch.stack(rq_list_i) * W, dim=0) / torch.sum(W))
+        return torch.sum(torch.stack(rq_list), dim=0)  # / len(rq_list)
 
 
 class MMD_FK:
@@ -62,7 +72,7 @@ class MMD_FK:
 
     def __init__(self, cfg, fk=True):
         super().__init__()
-        self.kernel = FK()
+        self.kernel = FK(cfg)
         self.fk = fk
         self.cfg = cfg
 
@@ -77,7 +87,9 @@ class MMD_FK:
 
             num_samples = D.shape[0]
             traj_len = D[0].shape[0]
-            D_fk = torch.zeros(num_samples, traj_len, model.nbody, 3)
+            D_fk = torch.zeros(
+                num_samples, traj_len, model.nbody, 3, device=self.cfg.device
+            )
             for i in range(num_samples):
                 Di = D[i]
                 for j in range(traj_len):

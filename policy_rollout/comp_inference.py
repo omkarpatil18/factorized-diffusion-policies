@@ -81,11 +81,10 @@ def composed_eps(base_policies, trajectory, t, cond=None):
     """Adds eps predicted by each model"""
     # 2. predict model outputs
     outputs = []
-    for policy in base_policies:
-        outputs.append(policy.model(trajectory, t, cond=cond))
-    # outputs[1] = outputs[1] * 2
-    # return sum(outputs) / 3
-    return sum(outputs) / len(outputs)
+    weights = [1 / len(base_policies)] * len(base_policies)
+    for w, policy in zip(weights, base_policies):
+        outputs.append(w * policy.model(trajectory, t, cond=cond))
+    return sum(outputs) / sum(weights)
 
 
 def grad_func(trajectory, scheduler, **kwargs):

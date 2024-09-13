@@ -13,7 +13,7 @@ OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 @hydra.main(
     version_base=None,
-    config_path=str(pathlib.Path(__file__).parent.parent.joinpath("config")),
+    config_path=str(pathlib.Path(__file__).parent.parent.parent.joinpath("config")),
     config_name=pathlib.Path(__file__).stem,
 )
 def gen_data(cfg: OmegaConf):
