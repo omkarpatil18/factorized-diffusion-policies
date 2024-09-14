@@ -5,3 +5,5 @@ generator:
     _target_: datagen.gen_primitives.box_sampler.Sampler2D
   freq: 1
   dir_vec: [0, 0, 1]
+
+base_trajs: [line_x, line_y, line_z, circle_x, circle_y, circle_z, oscillate_x_axis, oscillate_y_axis, oscillate_z_axis]

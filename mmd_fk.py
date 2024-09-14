@@ -36,7 +36,7 @@ class RBF:
 class RQ:
     """Rational Quadratic kernel"""
 
-    def __init__(self, bandwidth=2):
+    def __init__(self, bandwidth=1):
         super().__init__()
         self.bandwidth = bandwidth
 
@@ -60,10 +60,10 @@ class FK:
             rq_list_i = []
             for nb in range(nbody):
                 rq_list_i.append(rq(torch.reshape(X[:, i, nb, :], (num_samples, -1))))
-            W = torch.tensor([i+1 for i in range(nbody)], device=self.cfg.device)[
-                :, None, None
-            ]
-            rq_list.append(torch.sum(torch.stack(rq_list_i) * W, dim=0) / torch.sum(W))
+            # # weighted average
+            # W = torch.tensor([i+1 for i in range(nbody)], device=self.cfg.device)[:, None, None]
+            # rq_list.append(torch.sum(torch.stack(rq_list_i) * W, dim=0) / torch.sum(W))
+            rq_list.append(torch.sum(torch.stack(rq_list_i), dim=0) / nbody)
         return torch.sum(torch.stack(rq_list), dim=0)  # / len(rq_list)
 
 

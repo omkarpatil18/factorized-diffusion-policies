@@ -10,6 +10,7 @@ def predict_action(
     obs_dict: Dict[str, torch.Tensor],
     base_policies=None,
     horizon=105,
+    comp_weights=None,
 ) -> Dict[str, torch.Tensor]:
     """
     obs_dict: must include obs key
@@ -19,14 +20,7 @@ def predict_action(
     noise_scheduler = hydra.utils.instantiate(roll_cfg.policy.noise_scheduler)
     obs_key = base_policies[0].obs_key
     action_key = base_policies[0].action_key
-    normalizer = base_policies[0].normalizer
-    # normalizer = LinearNormalizer()
-    # normalizer.fit(
-    #     data={key: {} for key in [obs_key, action_key]},
-    #     last_n_dims=1,
-    #     mode="limits",
-    #     device=roll_cfg.device,
-    # )
+    normalizer = base_policies[0].normalizer  # assuming js
 
     nobs = normalizer[obs_key].normalize(obs_dict[obs_key]).to(roll_cfg.device)
     B, _, Do = nobs.shape
@@ -63,6 +57,7 @@ def predict_action(
         cond=cond,
         base_policies=base_policies,
         scheduler=noise_scheduler,
+        comp_weights=comp_weights,
     )
 
     # unnormalize prediction
@@ -77,11 +72,12 @@ def predict_action(
     return result
 
 
-def composed_eps(base_policies, trajectory, t, cond=None):
+def composed_eps(base_policies, trajectory, t, cond=None, weights=None, **kwargs):
     """Adds eps predicted by each model"""
     # 2. predict model outputs
     outputs = []
-    weights = [1 / len(base_policies)] * len(base_policies)
+    if weights is None:
+        weights = [1 / len(base_policies)] * len(base_policies)
     for w, policy in zip(weights, base_policies):
         outputs.append(w * policy.model(trajectory, t, cond=cond))
     return sum(outputs) / sum(weights)
@@ -103,6 +99,7 @@ def conditional_sample(
     generator=None,
     base_policies=None,
     scheduler=None,
+    comp_weights=None,
     # keyword arguments to scheduler.step
     **kwargs,
 ):
@@ -134,7 +131,11 @@ def conditional_sample(
 
         # Reverse diffusion sampling
         comp_eps = composed_eps(
-            base_policies=base_policies, trajectory=trajectory, t=t, cond=cond
+            base_policies=base_policies,
+            trajectory=trajectory,
+            t=t,
+            cond=cond,
+            weights=comp_weights,
         )
         trajectory = scheduler.step(
             comp_eps, t, trajectory, generator=generator, **kwargs

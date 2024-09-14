@@ -31,7 +31,6 @@ class MujocoRollout(PolicyRollout):
         self.tg: Trajectory = hydra.utils.instantiate(roll_cfg.traj.generator)
         self.diffik = DiffIK(self.tg, sample_ori=roll_cfg.sample_ori, gui=False)
         # Structures for storing the rollout history
-        self.pred_actions = []
 
     def rollout_traj(self, pred_action, mj_viewer):
         diffik = self.diffik
@@ -95,6 +94,7 @@ class MujocoRollout(PolicyRollout):
             mj_viewer = None
 
         # Rollout loop
+        pred_actions = []
         for _ in range(num_rollouts):
             mujoco.mj_resetDataKeyframe(model, data, 0)
             if mj_viewer:
@@ -121,42 +121,48 @@ class MujocoRollout(PolicyRollout):
                 self.obs_history = np.expand_dims(self.obs_history, 0)
                 pred_action = self.get_model_pred(self.obs_history).squeeze(0)
                 self.rollout_traj(pred_action, mj_viewer)
-            self.pred_actions.append(pred_action)
+            pred_actions.append(pred_action)
 
         # Calculate MMD-FK between predictions and the original distribution
-        self.eval_preds()
+        self.eval_preds(pred_actions)
 
-    def eval_preds(self):
+    def eval_preds(self, pred_actions):
         """Calculate the MMD-FK between the predicted actions and the original distribution"""
-
-        def eval_mmd_fk(traj_key):
-            with h5py.File(
-                os.path.join(DATA_DIR, self.roll_cfg.datasets.folder, f"{traj_key}.h5"),
-                "r",
-            ) as f:
-                js_grp = f["js"]
-                demo_js = []
-                for idx in np.random.choice(range(len(js_grp)), len(self.pred_actions)):
-                    js = torch.as_tensor(
-                        js_grp[str(idx)][()][: self.roll_cfg.max_traj_len]
-                    )
-                    if js.shape[0] == self.roll_cfg.max_traj_len:
-                        demo_js.append(js)
-                    else:
-                        pass
-
-                demo_js = torch.stack(demo_js).to(self.roll_cfg.device)
-                pred_actions = torch.stack(self.pred_actions)
-                mmd_fk = MMD_FK(self.roll_cfg, fk=True)
-                dist = mmd_fk.dist(pred_actions, demo_js)
-                print(f"MMD-FK for {traj_key}: {dist.item()}")
-
-        if self.roll_cfg.compose:
-            for traj_key in self.roll_cfg.traj.base_trajs:
-                eval_mmd_fk(traj_key)
+        roll_cfg = self.roll_cfg
+        if roll_cfg.compose:
+            for traj_key in roll_cfg.traj.base_trajs:
+                mmd = eval_mmd_fk(roll_cfg, traj_key, pred_actions)
+                print(f"MMD-FK for {traj_key}: {mmd}")
         else:
-            traj_key = self.roll_cfg.traj.generator.key
-            eval_mmd_fk(traj_key)
+            traj_key = roll_cfg.traj.generator.key
+            mmd = eval_mmd_fk(roll_cfg, traj_key, pred_actions)
+            print(f"MMD-FK for {traj_key}: {mmd}")
+
+
+def eval_mmd_fk(roll_cfg, traj_key, pred_actions, demo_js=None):
+    if demo_js is None:
+        ds_path = os.path.join(DATA_DIR, roll_cfg.datasets.folder, f"{traj_key}.h5")
+        demo_js = []
+        with h5py.File(
+            ds_path,
+            "r",
+        ) as f:
+            print(f"+++ Using DS path: {ds_path}")
+            js_grp = f["js"]
+            np.random.seed(seed=42)  # deterministic randomness for opt
+            for idx in np.random.choice(range(len(js_grp)), len(pred_actions)):
+                js = torch.as_tensor(js_grp[str(idx)][()][: roll_cfg.max_traj_len])
+                if js.shape[0] == roll_cfg.max_traj_len:
+                    demo_js.append(js)
+                else:
+                    pass
+    if isinstance(demo_js, list):
+        demo_js = torch.stack(demo_js).to(roll_cfg.device)
+    if isinstance(pred_actions, list):
+        pred_actions = torch.stack(pred_actions)
+    mmd_fk = MMD_FK(roll_cfg, fk=True)
+    dist = mmd_fk.dist(pred_actions, demo_js)
+    return dist.item()
 
 
 # +traj=line_x models@_global_=gaussian_mlp ++ckpt_tag=gaussian ++model_type=gaussian

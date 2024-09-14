@@ -264,32 +264,25 @@ def _fit(
     assert last_n_dims >= 0
     assert output_max > output_min
 
-    if len(data) != 0:
-        # convert data to torch and type
-        if isinstance(data, object):
-            data = data[:]
-        if isinstance(data, np.ndarray):
-            data = torch.from_numpy(data)
-        if dtype is not None:
-            data = data.type(dtype)
+    # convert data to torch and type
+    if isinstance(data, object):
+        data = data[:]
+    if isinstance(data, np.ndarray):
+        data = torch.from_numpy(data)
+    if dtype is not None:
+        data = data.type(dtype)
 
-        # convert shape
-        dim = 1
-        if last_n_dims > 0:
-            dim = np.prod(data.shape[-last_n_dims:])
-        data = data.reshape(-1, dim)
+    # convert shape
+    dim = 1
+    if last_n_dims > 0:
+        dim = np.prod(data.shape[-last_n_dims:])
+    data = data.reshape(-1, dim)
 
-        # compute input stats min max mean std
-        input_min, _ = data.min(axis=0)
-        input_max, _ = data.max(axis=0)
-        input_mean = data.mean(axis=0)
-        input_std = data.std(axis=0)
-    else:
-        input_min = torch.tensor([-1], dtype=dtype, device=device)
-        input_max = torch.tensor([1], dtype=dtype, device=device)
-        input_mean = torch.tensor([0], dtype=dtype, device=device)
-        input_std = torch.tensor([1], dtype=dtype, device=device)
-        # print("Warning: Normalizer initialized with None data")
+    # compute input stats min max mean std
+    input_min, _ = data.min(axis=0)
+    input_max, _ = data.max(axis=0)
+    input_mean = data.mean(axis=0)
+    input_std = data.std(axis=0)
 
     if "joint" in mode:
         # change to Franka joint limits
