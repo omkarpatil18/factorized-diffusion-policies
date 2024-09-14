@@ -135,6 +135,51 @@ class Line(Trajectory):
         return pos
 
 
+class Step(Trajectory):
+    """Return the (x, y, z) coordinates of a line defined by a direction vector dir
+    as a function of time t and frequency freq."""
+
+    def __init__(self, dir_vec: list, **kwargs):
+        self.dir_vec = dir_vec
+        self.up_vec = [0, 0, 1]
+        self.switch_time1 = 0
+        self.switch_time2 = 0
+        super().__init__(**kwargs)
+
+    def pos_step(self, t: float) -> np.ndarray:
+        if t < 0.33:
+            pos = list(
+                np.array([self.x0, self.y0, self.z0])
+                + CUBE_DIM * self.freq * t * np.array(self.dir_vec)
+            )
+            self.switch_time1 = t
+        elif t > 0.33 and t < 0.66:
+            pos = list(
+                np.array([self.x0, self.y0, self.z0])
+                + CUBE_DIM * self.freq * (t - self.switch_time1) * np.array(self.up_vec)
+                + CUBE_DIM * self.freq * self.switch_time1 * np.array(self.dir_vec)
+            )
+            self.switch_time2 = t
+        elif t > 0.66:
+            pos = list(
+                np.array([self.x0, self.y0, self.z0])
+                # for x
+                + CUBE_DIM
+                * self.freq
+                * (t - self.switch_time2 + self.switch_time1)
+                * np.array(self.dir_vec)
+                # for z
+                + CUBE_DIM
+                * self.freq
+                * (self.switch_time2 - self.switch_time1)
+                * np.array(self.up_vec)
+            )
+
+        # if self.oob_check and not self.oo_box_check(*pos):
+        #     return None
+        return pos
+
+
 class Vibrate(Line):
     """Return the (x, y, z) coordinates of shaking about a point along the
     direction vector dir as a function of time t and frequency freq."""

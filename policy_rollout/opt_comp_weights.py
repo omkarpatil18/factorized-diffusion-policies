@@ -13,15 +13,15 @@ from scipy.optimize import minimize
 
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import HOME, DATA_DIR
+from utils.misc import HOME, DATA_DIR, softmax
 import policy_rollout.comp_inference as comp_inference
 from policy_rollout.rollout import PolicyRollout
 from mujoco_rollout import eval_mmd_fk as _eval_mmd_fk
 from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
 from datagen.gen_primitives.traj_generator import Trajectory
 
-NUM_SAMPLES = 10
-OPT_STEPS = 10
+NUM_SAMPLES = 5
+EPS = 1e-6
 
 
 def _gen_comp_samples(comp_weights, roll_cfg, obs_hist_list, base_policies):
@@ -101,14 +101,19 @@ class OptCompWeights(PolicyRollout):
         base_trajs = roll_cfg.traj.base_trajs
         traj_data = {}
         for traj in base_trajs:
-            ds_path = os.path.join(DATA_DIR, roll_cfg.datasets.folder, f"{traj}.h5")
+            ds_path = os.path.join(
+                DATA_DIR,
+                roll_cfg.datasets.folder,
+                f"{traj.replace('_5_', '').replace('_15_', '').replace('_40_', '')}.h5",
+            )
             demo_js = []
             with h5py.File(
                 ds_path,
                 "r",
             ) as f:
-                print(f"+++ Using DS path: {ds_path}")
+                # print(f"+++ Using DS path: {ds_path}")
                 js_grp = f["js"]
+                np.random.seed(seed=42)  # deterministic randomness for opt
                 for idx in np.random.choice(range(len(js_grp)), NUM_SAMPLES):
                     js = torch.as_tensor(
                         js_grp[str(idx)][()][: roll_cfg.max_traj_len],
@@ -122,8 +127,14 @@ class OptCompWeights(PolicyRollout):
         for traj_key, traj_demos in traj_data.items():
             x0.append(
                 _eval_mmd_fk(roll_cfg, traj_key, traj_demos, demo_js=target_demo_js)
+                + EPS
             )
-        x0 = np.array(x0) / sum(x0)
+        # x0 = softmax(np.reciprocal(x0))
+        x0 = np.reciprocal(x0)
+        x0 = x0 / sum(x0)  # less extreme than softmax
+        l1_norm = lambda x: x / sum(x)
+        init_values = [x0]
+        init_values.extend([l1_norm(np.random.sample(x0.shape)) for _ in range(3)])
 
         # minimize: weights must sum to 1
         eq_cons = {
@@ -131,20 +142,21 @@ class OptCompWeights(PolicyRollout):
             "fun": lambda x: np.sum(x) - 1,
             "jac": lambda x: np.ones(len(x)),
         }
-        res = minimize(
-            _get_score,
-            x0,
-            method="SLSQP",
-            constraints=[eq_cons],
-            jac="2-point",
-            args=(roll_cfg, obs_hist_list, base_policies, target_demo_js),
-            options={
-                "finite_diff_rel_step": 1,
-                "disp": True,
-            },  # , "maxiter": OPT_STEPS},
-            bounds=[(0, 1) for _ in range(len(base_policies))],
-        )
-        return res
+        for init_v in init_values:
+            res = minimize(
+                _get_score,
+                init_v,
+                method="SLSQP",
+                constraints=[eq_cons],
+                jac="2-point",
+                args=(roll_cfg, obs_hist_list, base_policies, target_demo_js),
+                options={
+                    "finite_diff_rel_step": 1,
+                    "disp": True,
+                },  # , "maxiter": OPT_STEPS},
+                bounds=[(0, 1) for _ in range(len(base_policies))],
+            )
+            print(res)
 
 
 # +traj=spiral_x models@_global_=gaussian_mlp ++ckpt_tag=gaussian ++model_type=gaussian

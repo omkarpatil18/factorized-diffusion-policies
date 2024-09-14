@@ -14,7 +14,7 @@ ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 ula: false
-gui: false
+gui: true
 residual: false # filler
 res_policy: ${datasets.filepath} # filler
 is_training: false

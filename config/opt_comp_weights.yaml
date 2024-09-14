@@ -10,7 +10,7 @@ name: opt_comp_weights
 exp_name: compositional_robotics
 compose: true
 sample_ori: true
-ckpt_tag: "dit"
+ckpt_tag: "primitives"
 device: "cuda:0"
 num_inference_steps: 8
 ula: false

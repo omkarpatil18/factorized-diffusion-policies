@@ -6,4 +6,4 @@ generator:
   freq: 1
   radius: 0.025
 
-base_trajs: [line_x, circle_x]
+base_trajs: [line_x_or_y, circle_x] #, _5_spiral_x]

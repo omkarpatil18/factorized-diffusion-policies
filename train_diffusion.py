@@ -40,7 +40,7 @@ class TrainDiffusion(BaseTrainer):
         pytorch_total_params = sum(
             p.numel() for p in self.ema_model.parameters() if p.requires_grad
         )
-        print(f"=== Total trainable parameters: {pytorch_total_params} ===")
+        # print(f"=== Total trainable parameters: {pytorch_total_params} ===")
         # configure training state
         self.optimizer = hydra.utils.instantiate(
             cfg.optimizer, params=self.model.parameters()

@@ -24,7 +24,10 @@ def get_datasets(**kwargs):
             data[key] = np.array(data[key])
 
     dataset_len = len(data[fetch_keys[0]])
-    mask = np.random.rand(dataset_len) < 0.8
+    # mask = np.random.rand(dataset_len) < 0.8
+    mask = np.full(dataset_len, False)
+    mask[:int(dataset_len*0.8)] = True
+    np.random.shuffle(mask)
     train_data = {key: data[key][mask] for key in fetch_keys}
     val_data = {key: data[key][~mask] for key in fetch_keys}
 

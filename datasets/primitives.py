@@ -110,7 +110,10 @@ def get_datasets(
             data[key] = np.array(clean_data)
 
     dataset_len = len(data[data_keys[0]])
-    mask = np.random.rand(dataset_len) < 0.8
+    # mask = np.random.rand(dataset_len) < 0.8
+    mask = np.full(dataset_len, False)
+    mask[:int(dataset_len*0.8)] = True
+    np.random.shuffle(mask)
     train_data = {key: data[key][mask] for key in data_keys}
     val_data = {key: data[key][~mask] for key in data_keys}
 

@@ -69,7 +69,7 @@ class PolicyRollout:
                 _, ckpt_path = get_model_ckpt(
                     CKPT_DIR, bpt, [roll_cfg.ckpt_tag, "latest"]
                 )
-                print(f"Loading base policy from {ckpt_path}")
+                # print(f"Loading base policy from {ckpt_path}")
                 tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
         elif self.trd is not None:
             tr_objs.append(self.trd)

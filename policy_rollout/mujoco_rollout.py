@@ -69,10 +69,10 @@ class MujocoRollout(PolicyRollout):
             if time_until_next_step > 0:
                 time.sleep(time_until_next_step)
 
-            # Check for OOB termination
-            if not self.tg.oo_box_check(*data.site(diffik.site_id).xpos.copy()):
-                # print("-- OOB termination --")
-                return True
+            # # Check for OOB termination
+            # if not self.tg.oo_box_check(*data.site(diffik.site_id).xpos.copy()):
+            #     # print("-- OOB termination --")
+            #     return True
         return False
 
     def run(self):
@@ -141,7 +141,11 @@ class MujocoRollout(PolicyRollout):
 
 def eval_mmd_fk(roll_cfg, traj_key, pred_actions, demo_js=None):
     if demo_js is None:
-        ds_path = os.path.join(DATA_DIR, roll_cfg.datasets.folder, f"{traj_key}.h5")
+        ds_path = os.path.join(
+            DATA_DIR,
+            roll_cfg.datasets.folder,
+            f"{traj_key.replace('_5_', '').replace('_15_', '').replace('_40_', '')}.h5",
+        )
         demo_js = []
         with h5py.File(
             ds_path,
