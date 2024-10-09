@@ -135,6 +135,30 @@ class Line(Trajectory):
         return pos
 
 
+class LineOscX(OscillateXAxis):
+
+    def __init__(self, dir_vec: list, ampl=np.pi / 4, **kwargs):
+        super().__init__(ampl, **kwargs)
+        self.dir_vec = dir_vec
+
+    def pos_step(self, t: float) -> np.ndarray:
+        pos = list(
+            np.array([self.x0, self.y0, self.z0])
+            + CUBE_DIM * self.freq * t * np.array(self.dir_vec)
+        )
+        # if self.oob_check and not self.oo_box_check(*pos):
+        #     return None
+        return pos
+
+
+class SnakeX(Trajectory):
+    pass
+
+
+class SpringX(Trajectory):
+    pass
+
+
 class Step(Trajectory):
     """Return the (x, y, z) coordinates of a line defined by a direction vector dir
     as a function of time t and frequency freq."""

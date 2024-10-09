@@ -78,6 +78,7 @@ def composed_eps(base_policies, trajectory, t, cond=None, weights=None, **kwargs
     outputs = []
     if weights is None:
         weights = [1 / len(base_policies)] * len(base_policies)
+    assert len(weights) == len(base_policies), "Incorrect weights provided! ..."
     for w, policy in zip(weights, base_policies):
         outputs.append(w * policy.model(trajectory, t, cond=cond))
     return sum(outputs) / sum(weights)

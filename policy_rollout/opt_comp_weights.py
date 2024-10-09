@@ -20,7 +20,6 @@ from mujoco_rollout import eval_mmd_fk as _eval_mmd_fk
 from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
 from datagen.gen_primitives.traj_generator import Trajectory
 
-NUM_SAMPLES = 5
 EPS = 1e-6
 
 
@@ -63,26 +62,26 @@ class OptCompWeights(PolicyRollout):
     def optimize_weights(self):
         """Method to optimize the composition weights"""
         diffik = self.diffik
-        roll_cfg = self.roll_cfg
+        opt_cfg = self.roll_cfg
         base_policies = self.base_policies
 
         # set the sampling conditionals
         itr = 0
         obs_hist_list = []
-        while itr < NUM_SAMPLES:
+        while itr < opt_cfg.num_samples:
             mujoco.mj_resetDataKeyframe(diffik.model, diffik.data, 0)
             try:
                 diffik.set_initial_state(None)
             except InvalidIKException:
                 continue
             itr += 1
-            obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
+            obs_history = np.zeros((1, opt_cfg.n_obs_steps, opt_cfg.obs_dim))
             obs_history[:, :, :] = np.expand_dims(diffik.data.qpos.copy(), 0)
             obs_hist_list.append(torch.as_tensor(obs_history))
 
         # get the reference data
-        traj_key = roll_cfg.traj.generator.key
-        ds_path = os.path.join(DATA_DIR, roll_cfg.datasets.folder, f"{traj_key}.h5")
+        traj_key = opt_cfg.traj.generator.key
+        ds_path = os.path.join(DATA_DIR, opt_cfg.datasets.folder, f"{traj_key}.h5")
         target_demo_js = []
         with h5py.File(
             ds_path,
@@ -90,20 +89,20 @@ class OptCompWeights(PolicyRollout):
         ) as f:
             print(f"+++ Using DS path: {ds_path}")
             js_grp = f["js"]
-            np.random.seed(seed=42)  # deterministic randomness for opt
-            for idx in np.random.choice(range(len(js_grp)), NUM_SAMPLES):
-                js = torch.as_tensor(js_grp[str(idx)][()][: roll_cfg.max_traj_len])
-                if js.shape[0] == roll_cfg.max_traj_len:
+            np.random.seed(seed=0)  # deterministic randomness for opt
+            for idx in np.random.choice(range(len(js_grp)), opt_cfg.num_samples):
+                js = torch.as_tensor(js_grp[str(idx)][()][: opt_cfg.max_traj_len])
+                if js.shape[0] == opt_cfg.max_traj_len:
                     target_demo_js.append(js)
 
         # init values from mmd-fk between datasets
         # x0 = [1 / len(base_policies)] * len(base_policies)
-        base_trajs = roll_cfg.traj.base_trajs
+        base_trajs = opt_cfg.traj.base_trajs
         traj_data = {}
         for traj in base_trajs:
             ds_path = os.path.join(
                 DATA_DIR,
-                roll_cfg.datasets.folder,
+                opt_cfg.datasets.folder,
                 f"{traj.replace('_5_', '').replace('_15_', '').replace('_40_', '')}.h5",
             )
             demo_js = []
@@ -113,20 +112,20 @@ class OptCompWeights(PolicyRollout):
             ) as f:
                 # print(f"+++ Using DS path: {ds_path}")
                 js_grp = f["js"]
-                np.random.seed(seed=42)  # deterministic randomness for opt
-                for idx in np.random.choice(range(len(js_grp)), NUM_SAMPLES):
+                np.random.seed(seed=0)  # deterministic randomness for opt
+                for idx in np.random.choice(range(len(js_grp)), opt_cfg.num_samples):
                     js = torch.as_tensor(
-                        js_grp[str(idx)][()][: roll_cfg.max_traj_len],
-                        device=roll_cfg.device,
+                        js_grp[str(idx)][()][: opt_cfg.max_traj_len],
+                        device=opt_cfg.device,
                     )
-                    if js.shape[0] == roll_cfg.max_traj_len:
+                    if js.shape[0] == opt_cfg.max_traj_len:
                         demo_js.append(js)
             traj_data[traj] = demo_js
 
         x0 = []
         for traj_key, traj_demos in traj_data.items():
             x0.append(
-                _eval_mmd_fk(roll_cfg, traj_key, traj_demos, demo_js=target_demo_js)
+                _eval_mmd_fk(opt_cfg, traj_key, traj_demos, demo_js=target_demo_js)
                 + EPS
             )
         # x0 = softmax(np.reciprocal(x0))
@@ -149,9 +148,9 @@ class OptCompWeights(PolicyRollout):
                 method="SLSQP",
                 constraints=[eq_cons],
                 jac="2-point",
-                args=(roll_cfg, obs_hist_list, base_policies, target_demo_js),
+                args=(opt_cfg, obs_hist_list, base_policies, target_demo_js),
                 options={
-                    "finite_diff_rel_step": 1,
+                    "finite_diff_rel_step": 0.1,
                     "disp": True,
                 },  # , "maxiter": OPT_STEPS},
                 bounds=[(0, 1) for _ in range(len(base_policies))],

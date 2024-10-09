@@ -69,7 +69,7 @@ class PolicyRollout:
                 _, ckpt_path = get_model_ckpt(
                     CKPT_DIR, bpt, [roll_cfg.ckpt_tag, "latest"]
                 )
-                # print(f"Loading base policy from {ckpt_path}")
+                print(f"Loading base policy from {ckpt_path}")
                 tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
         elif self.trd is not None:
             tr_objs.append(self.trd)
@@ -93,6 +93,7 @@ class PolicyRollout:
                     obs_dict=obs_dict,
                     base_policies=self.base_policies,
                     horizon=self.roll_cfg.max_traj_len,
+                    comp_weights=self.roll_cfg.comp_weights,
                 )
             else:
                 result = policy.predict_action(

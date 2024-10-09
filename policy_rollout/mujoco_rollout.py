@@ -15,7 +15,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from datagen.gen_primitives.diffik import DiffIK, InvalidIKException
 from datagen.gen_primitives.traj_generator import Trajectory
-from utils.misc import HOME, DATA_DIR, add_visual_capsule
+from utils.misc import HOME, DATA_DIR, add_visual_capsule, set_seed
 from policy_rollout.rollout import PolicyRollout
 from mmd_fk import MMD_FK
 
@@ -54,8 +54,8 @@ class MujocoRollout(PolicyRollout):
                     mj_viewer.user_scn,
                     og_xpos,
                     xpos,
-                    0.002,
-                    np.array([0.0, 1.0, 0.0, 1.0]),
+                    0.007,
+                    np.array([0.0, 1.0, self.rollout_itr, 1.0]),
                 )
                 mj_viewer.user_scn.ngeom += 1
                 og_xpos = xpos
@@ -95,7 +95,8 @@ class MujocoRollout(PolicyRollout):
 
         # Rollout loop
         pred_actions = []
-        for _ in range(num_rollouts):
+        for rollout_itr in range(num_rollouts):
+            self.rollout_itr = rollout_itr
             mujoco.mj_resetDataKeyframe(model, data, 0)
             if mj_viewer:
                 mujoco.mjv_defaultFreeCamera(model, mj_viewer.cam)
@@ -104,7 +105,13 @@ class MujocoRollout(PolicyRollout):
             try:
                 diffik.set_initial_state(mj_viewer)
             except InvalidIKException:
+                print("diffik init not found")
                 continue
+            # if rollout_itr == 3:
+            #     mujoco.mj_resetDataKeyframe(model, data, 0)
+            #     mujoco.mjv_defaultFreeCamera(model, mj_viewer.cam)
+            #     mj_viewer.sync()
+            #     pass
             if roll_cfg.obs_as_cond:
                 self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
                 self.obs_history[:, :, :] = np.expand_dims(data.qpos.copy(), 0)
@@ -123,20 +130,30 @@ class MujocoRollout(PolicyRollout):
                 self.rollout_traj(pred_action, mj_viewer)
             pred_actions.append(pred_action)
 
+        # with h5py.File(
+        #     os.path.join(
+        #         "/home/local/ASURITE/opatil3/src/compositional_robotics/datagen/gen_primitives",
+        #         "temp.h5",
+        #     ),
+        #     "w",
+        # ) as hf:
+        #     js_grp = hf.create_group("js")
+        #     for idx, js in enumerate(pred_actions):
+        #         js_grp.create_dataset(f"{idx}", data=js.cpu())
+
         # Calculate MMD-FK between predictions and the original distribution
         self.eval_preds(pred_actions)
 
     def eval_preds(self, pred_actions):
         """Calculate the MMD-FK between the predicted actions and the original distribution"""
         roll_cfg = self.roll_cfg
-        if roll_cfg.compose:
-            for traj_key in roll_cfg.traj.base_trajs:
-                mmd = eval_mmd_fk(roll_cfg, traj_key, pred_actions)
-                print(f"MMD-FK for {traj_key}: {mmd}")
-        else:
-            traj_key = roll_cfg.traj.generator.key
-            mmd = eval_mmd_fk(roll_cfg, traj_key, pred_actions)
-            print(f"MMD-FK for {traj_key}: {mmd}")
+        # if roll_cfg.compose:
+        #     for traj_key in roll_cfg.traj.base_trajs:
+        #         mmd = eval_mmd_fk(roll_cfg, traj_key, pred_actions)
+        #         print(f"MMD-FK for {traj_key}: {mmd}")
+        traj_key = roll_cfg.traj.generator.key
+        mmd = eval_mmd_fk(roll_cfg, traj_key, pred_actions)
+        print(f"MMD-FK for {traj_key}: {mmd}")
 
 
 def eval_mmd_fk(roll_cfg, traj_key, pred_actions, demo_js=None):
@@ -170,12 +187,17 @@ def eval_mmd_fk(roll_cfg, traj_key, pred_actions, demo_js=None):
 
 
 # +traj=line_x models@_global_=gaussian_mlp ++ckpt_tag=gaussian ++model_type=gaussian
+# +traj=spiral_x ++compose=true ++ckpt_tag=x ++comp_weights='[6.229e-02, 7.150e-02, 8.662e-01]'
+# +traj=step_x ++compose=true ++comp_weights='[ 9.432e-01, 0.000e+00, 0.000e+00, 0.000e+00, 2.810e-13, 3.646e-12, 5.682e-02, 3.468e-14, 0.000e+00]'
+
+
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.parent.joinpath("config")),
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
+    set_seed(seed=42)
     OmegaConf.resolve(cfg)
     rollout = MujocoRollout(cfg)
     rollout.run()
