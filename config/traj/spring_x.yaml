@@ -7,7 +7,7 @@ generator:
   radius: 0.025
 
 # base_trajs: [line_x, circle_y]
-base_trajs: [line_x, line_y, line_z, circle_x, circle_y, circle_z, oscillate_x_axis, oscillate_y_axis, oscillate_z_axis, _15_spring_x]
+base_trajs: [line_x, line_y, line_z, circle_x, circle_y, circle_z, oscillate_x_axis, oscillate_y_axis, oscillate_z_axis] #, _5_spring_x]
 
 
 

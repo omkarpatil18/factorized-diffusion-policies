@@ -11,7 +11,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 from utils.misc import HOME, DATA_DIR, add_visual_capsule
 
-FILENAME = "oscillate_z_axis.h5"
+FILENAME = "line_osc_x.h5"
 
 
 with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
@@ -50,8 +50,8 @@ with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
         mujoco.mjv_defaultFreeCamera(model, viewer.cam)
         viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
-        for num, idx in enumerate(np.random.choice(range(len(js_grp)), 100)):
-            # if num == 3:
+        for num, idx in enumerate(np.random.choice(range(len(js_grp)), 10)):
+            # if num == 1:
             #     mujoco.mj_resetDataKeyframe(model, data, 0)
             #     mujoco.mjv_defaultFreeCamera(model, viewer.cam)
             #     viewer.sync()
@@ -67,17 +67,8 @@ with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
             while time.time() - step_start < 2:
                 mujoco.mj_step(model, data)
 
-            for i in range(1, len(eef_traj)):
-                add_visual_capsule(
-                    viewer.user_scn,
-                    eef_traj[i - 1][:3],
-                    eef_traj[i][:3],
-                    0.007,
-                    np.array([num // 4, 1, num, 1.0]),
-                )
-                i += 1
-            viewer.user_scn.ngeom += 1
             viewer.sync()
+            og_xpos_list = data.xpos.copy()
 
             for js_idx, js in enumerate(js_traj):
                 step_start = time.time()
@@ -92,10 +83,21 @@ with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
                 # Control the robot
                 data.ctrl[actuator_ids] = js[actuator_ids]
                 mujoco.mj_step(model, data)
-                viewer.sync()
+
+                # Visualize the trajectory
+                xpos_list = data.xpos.copy()
+                for xpos, og_xpos in zip(xpos_list, og_xpos_list):
+                    add_visual_capsule(
+                        viewer.user_scn,
+                        og_xpos,
+                        xpos,
+                        0.007,
+                        np.array([0.0, 1.0, num, 1.0]),
+                    )
+                    og_xpos_list = xpos_list
+                    viewer.sync()
 
                 # Run the simulation in real time
-
                 time_until_next_step = dt - (time.time() - step_start)
                 if time_until_next_step > 0:
                     time.sleep(time_until_next_step)

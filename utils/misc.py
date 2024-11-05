@@ -52,8 +52,10 @@ def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tag=None):
 def add_visual_capsule(scene, point1, point2, radius, rgba):
     """Adds one capsule to an mjvScene."""
 
-    # if model.ngeom >= model.maxgeom:
-    #     return
+    # max geom set to 20k
+    if scene.ngeom >= scene.maxgeom:
+        return
+
     scene.ngeom += 1  # increment ngeom
     # initialise a new capsule, add it to the model using mjv_makeConnector
     mujoco.mjv_initGeom(

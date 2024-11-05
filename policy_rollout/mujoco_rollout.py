@@ -38,6 +38,7 @@ class MujocoRollout(PolicyRollout):
         data = diffik.data
         roll_cfg = self.roll_cfg
         og_xpos = data.site(diffik.site_id).xpos.copy()
+        # og_xpos_list = data.xpos.copy()
 
         for js_idx in range(pred_action.shape[0]):
             self.rollout_steps += 1
@@ -49,7 +50,9 @@ class MujocoRollout(PolicyRollout):
 
             # Visualize the trajectory
             xpos = data.site(diffik.site_id).xpos.copy()
-            if mj_viewer:
+            # xpos_list = data.xpos.copy()
+            if mj_viewer and self.rollout_itr > 0:
+                # for xpos, og_xpos in zip(xpos_list, og_xpos_list):
                 add_visual_capsule(
                     mj_viewer.user_scn,
                     og_xpos,
@@ -57,8 +60,8 @@ class MujocoRollout(PolicyRollout):
                     0.007,
                     np.array([0.0, 1.0, self.rollout_itr, 1.0]),
                 )
-                mj_viewer.user_scn.ngeom += 1
                 og_xpos = xpos
+                # og_xpos_list = xpos_list
                 mj_viewer.sync()
 
             self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
@@ -103,15 +106,16 @@ class MujocoRollout(PolicyRollout):
                 mj_viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
             self.rollout_steps = 0
             try:
+                np.random.seed(seed=64)
                 diffik.set_initial_state(mj_viewer)
             except InvalidIKException:
                 print("diffik init not found")
                 continue
-            # if rollout_itr == 3:
-            #     mujoco.mj_resetDataKeyframe(model, data, 0)
-            #     mujoco.mjv_defaultFreeCamera(model, mj_viewer.cam)
-            #     mj_viewer.sync()
-            #     pass
+            if rollout_itr == 2:
+                mujoco.mj_resetDataKeyframe(model, data, 0)
+                mujoco.mjv_defaultFreeCamera(model, mj_viewer.cam)
+                mj_viewer.sync()
+                pass
             if roll_cfg.obs_as_cond:
                 self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
                 self.obs_history[:, :, :] = np.expand_dims(data.qpos.copy(), 0)
@@ -129,14 +133,11 @@ class MujocoRollout(PolicyRollout):
                 pred_action = self.get_model_pred(self.obs_history).squeeze(0)
                 self.rollout_traj(pred_action, mj_viewer)
             pred_actions.append(pred_action)
+            if rollout_itr == 0:
+                pass
 
         # with h5py.File(
-        #     os.path.join(
-        #         "/home/local/ASURITE/opatil3/src/compositional_robotics/datagen/gen_primitives",
-        #         "temp.h5",
-        #     ),
-        #     "w",
-        # ) as hf:
+        #     os.path.join(HOME, "src/compositional_robotics/datagen/gen_primitives", "temp.h5"), "w") as hf:
         #     js_grp = hf.create_group("js")
         #     for idx, js in enumerate(pred_actions):
         #         js_grp.create_dataset(f"{idx}", data=js.cpu())
@@ -189,15 +190,13 @@ def eval_mmd_fk(roll_cfg, traj_key, pred_actions, demo_js=None):
 # +traj=line_x models@_global_=gaussian_mlp ++ckpt_tag=gaussian ++model_type=gaussian
 # +traj=spiral_x ++compose=true ++ckpt_tag=x ++comp_weights='[6.229e-02, 7.150e-02, 8.662e-01]'
 # +traj=step_x ++compose=true ++comp_weights='[ 9.432e-01, 0.000e+00, 0.000e+00, 0.000e+00, 2.810e-13, 3.646e-12, 5.682e-02, 3.468e-14, 0.000e+00]'
-
-
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.parent.joinpath("config")),
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
-    set_seed(seed=42)
+    set_seed(seed=452)
     OmegaConf.resolve(cfg)
     rollout = MujocoRollout(cfg)
     rollout.run()

@@ -50,7 +50,7 @@ class MujocoRollout(PolicyRollout):
 
             # Visualize the trajectory
             xpos = data.site(diffik.site_id).xpos.copy()
-            if mj_viewer:
+            if mj_viewer and self.rollout_itr > 1:
                 add_visual_capsule(
                     mj_viewer.user_scn,
                     og_xpos,
@@ -58,7 +58,6 @@ class MujocoRollout(PolicyRollout):
                     0.007,
                     np.array([0.0, 1.0, self.rollout_itr, 1.0]),
                 )
-                mj_viewer.user_scn.ngeom += 1
                 og_xpos = xpos
                 mj_viewer.sync()
 
@@ -130,11 +129,11 @@ class MujocoRollout(PolicyRollout):
                 mujoco.mj_forward(model, data)
             except InvalidIKException:
                 continue
-            # if rollout_itr == 3:
-            #     mujoco.mj_resetDataKeyframe(model, data, 0)
-            #     mujoco.mjv_defaultFreeCamera(model, mj_viewer.cam)
-            #     mj_viewer.sync()
-            #     pass
+            if rollout_itr == 3:
+                mujoco.mj_resetDataKeyframe(model, data, 0)
+                mujoco.mjv_defaultFreeCamera(model, mj_viewer.cam)
+                mj_viewer.sync()
+                pass
             if roll_cfg.obs_as_cond:
                 self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
                 self.obs_history[:, :, :] = np.expand_dims(data.qpos.copy(), 0)
@@ -152,6 +151,8 @@ class MujocoRollout(PolicyRollout):
                 pred_action = self.get_model_pred(self.obs_history).squeeze(0)
                 self.rollout_traj(pred_action, mj_viewer)
             pred_actions.append(pred_action)
+            if rollout_itr == 0:
+                pass
 
         # Calculate MMD-FK between predictions and the original distribution
         # self.eval_preds(pred_actions)

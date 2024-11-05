@@ -11,7 +11,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 from utils.misc import HOME, DATA_DIR, add_visual_capsule
 
-FILENAME = "snake_15_dse.h5"
+FILENAME = "spring_x.h5"
 
 
 with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
@@ -46,7 +46,7 @@ with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
         viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
 
         for num, idx in enumerate(np.random.choice(range(len(js_grp)), 10)):
-            # if num == 3:
+            # if num == 2:
             #     mujoco.mj_resetDataKeyframe(model, data, 0)
             #     mujoco.mjv_defaultFreeCamera(model, viewer.cam)
             #     viewer.sync()
@@ -61,15 +61,31 @@ with h5py.File(os.path.join(DATA_DIR, "primitives", FILENAME), "r") as f:
 
             viewer.sync()
 
+            og_xpos_list = data.xpos.copy()
             for js_idx, js in enumerate(js_traj):
                 step_start = time.time()
                 # Control the robot
-                data.ctrl[:] = js[:]
+                data.qpos[:] = js[:]
                 mujoco.mj_step(model, data)
+
+                # Visualize the trajectory
+                xpos_list = data.xpos.copy()
+                # for xpos, og_xpos in zip(xpos_list, og_xpos_list):
+                og_xpos = og_xpos_list[9]
+                xpos = xpos_list[9]
+
+                add_visual_capsule(
+                    viewer.user_scn,
+                    og_xpos,
+                    xpos,
+                    0.007,
+                    np.array([0.0, 1.0, num, 1.0]),
+                )
+                viewer.user_scn.ngeom += 1
+                og_xpos_list = xpos_list
                 viewer.sync()
 
                 # Run the simulation in real time
-
                 time_until_next_step = 0.01 - (time.time() - step_start)
                 if time_until_next_step > 0:
                     time.sleep(time_until_next_step)
