@@ -1,7 +1,0 @@
-generator:
-  key: "vib_z"
-  _target_: datagen.gen_primitives.traj_generator.Vibrate
-  sampler: 
-    _target_: datagen.gen_primitives.box_sampler.Sampler2D
-  freq: 1
-  dir_vec: [0, 0, 1]

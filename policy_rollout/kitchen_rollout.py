@@ -13,7 +13,7 @@ from hydra.core.hydra_config import HydraConfig
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from policy_rollout.rollout import PolicyRollout
-import datagen.kitchen.kitchen_env  # import required to register environments
+import dataviz.kitchen.kitchen_env  # import required to register environments
 import gym
 
 

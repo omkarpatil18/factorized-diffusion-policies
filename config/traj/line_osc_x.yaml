@@ -1,9 +1,0 @@
-generator:
-  key: "line_osc_x"
-  _target_: datagen.gen_primitives.traj_generator.LineOscX
-  sampler: 
-    _target_: datagen.gen_primitives.box_sampler.Sampler2D
-  freq: 1
-  dir_vec: [0.5, 0, 0.5]
-
-base_trajs: [line_x, line_y, line_z, circle_x, circle_y, circle_z, oscillate_x_axis, oscillate_y_axis, oscillate_z_axis] #, _5_line_osc_x]

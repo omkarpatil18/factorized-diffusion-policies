@@ -1,8 +1,0 @@
-generator:
-  key: "two_curve_modes"
-  _target_: datagen.gen_primitives.traj_generator.TwoCurveModes
-  sampler: 
-    _target_: datagen.gen_primitives.box_sampler.Sampler2DRev
-  freq: 1
-  dir_vec: [1, 0, 0]
-  sample_ori: false

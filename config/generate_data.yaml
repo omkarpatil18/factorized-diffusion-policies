@@ -1,8 +1,0 @@
-defaults:
-  - _self_
-  - override hydra/hydra_logging: disabled  
-  - override hydra/job_logging: disabled 
-
-demos: 50
-gui: false
-sample_ori: false
