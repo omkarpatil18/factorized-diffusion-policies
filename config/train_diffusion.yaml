@@ -1,13 +1,11 @@
 defaults:
   - models@_here_: dit
-  - datasets: primitives
-  - traj: line_x
+  - datasets: robo_mimic
   - _self_
 
-residual: false
-name: ${eval:'"resid" if ${residual} else "dit"'}
+name: dit
 exp_name: compositional_robotics
-res_policy: ${datasets.filepath}
+policy_name: ${datasets.filepath}
 device: "cuda:0"
 is_training: true
 obs_as_cond: true
@@ -60,8 +58,8 @@ logging:
   project: compositional_robotics
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
-  tags: ["${name}", "${res_policy}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+  tags: ["${name}", "${policy_name}", "${exp_name}"]
   id: null
   group: null
 
@@ -75,14 +73,14 @@ checkpoint:
   save_last_snapshot: False
 
 multi_run:
-  run_dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
-  wandb_name_base: o${n_obs_steps}_h${n_action_steps}_${res_policy}_${now:%Y.%m.%d-%H.%M.%S}
+  run_dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+  wandb_name_base: o${n_obs_steps}_h${n_action_steps}_${policy_name}_${now:%Y.%m.%d-%H.%M.%S}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+    dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
   sweep:
-    dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+    dir: training/results/${datasets.folder}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
     subdir: ${hydra.job.num}

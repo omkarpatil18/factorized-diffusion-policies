@@ -16,8 +16,7 @@ num_inference_steps: 8
 ula: false
 gui: false
 save_video: true
-residual: false # filler
-res_policy: ${datasets.filepath} # filler
+policy_name: ${datasets.filepath} # filler
 is_training: false
 action_keys: ${datasets.action_keys}
 obs_keys: ${datasets.obs_keys}
@@ -33,20 +32,20 @@ logging:
   project: compositional_robotics
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
-  tags: ["${name}", "${res_policy}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+  tags: ["${name}", "${policy_name}", "${exp_name}"]
   id: null
   group: null
 
 multi_run:
-  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
-  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
   sweep:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${res_policy}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
     subdir: ${hydra.job.num}

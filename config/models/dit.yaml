@@ -4,8 +4,8 @@ obs_dim: ${datasets.obs_dim}
 action_dim: ${datasets.action_dim}
 
 policy:
-  _target_: ${eval:'"models.diffusion.residual_diffusion_policy.ResidualDiffusionPolicy" if ${residual} else "models.diffusion.diffusion_policy.DiffusionPolicy"'}
-  res_policy: ${res_policy}
+  _target_: models.diffusion.diffusion_policy.DiffusionPolicy
+  policy_name: ${policy_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
   obs_keys: ${datasets.obs_keys}

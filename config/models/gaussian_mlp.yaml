@@ -5,7 +5,7 @@ action_dim: ${datasets.action_dim}
 
 policy:
   _target_: models.gaussian.gaussian_policy.GaussianPolicy
-  res_policy: ${res_policy}
+  policy_name: ${policy_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
   obs_keys: ${datasets.obs_keys}
