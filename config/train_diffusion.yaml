@@ -7,18 +7,18 @@ name: dit
 exp_name: compositional_robotics
 policy_name: ${datasets.filepath}
 device: "cuda:0"
-is_training: true
 obs_as_cond: true
+max_demos: null # all = null
 
 dataloader:
-  batch_size: 64
+  batch_size: 256
   num_workers: 1
   shuffle: True
   pin_memory: True
   persistent_workers: False
 
 val_dataloader:
-  batch_size: 64
+  batch_size: 256
   num_workers: 1
   shuffle: False
   pin_memory: True

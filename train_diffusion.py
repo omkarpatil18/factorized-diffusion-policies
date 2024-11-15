@@ -6,7 +6,7 @@ import hydra
 import torch
 from omegaconf import OmegaConf
 import pathlib
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 import numpy as np
 import wandb
 import tqdm
@@ -61,6 +61,8 @@ class TrainDiffusion(BaseTrainer):
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
+        # define dataloaders
+        print(f"Training with {train_dataset.n_demos} demonstrations! ...")
         train_dataloader = DataLoader(train_dataset, **cfg.dataloader)
         val_dataloader = DataLoader(val_dataset, **cfg.val_dataloader)
         normalizer = train_dataset.get_normalizer()

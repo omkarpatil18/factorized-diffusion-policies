@@ -1,5 +1,6 @@
 import os
 import sys
+import random
 import numpy as np
 import hydra
 from omegaconf import OmegaConf
@@ -18,6 +19,74 @@ import robomimic.utils.file_utils as FileUtils
 
 class RoboMimicDataset(SequenceDataset):
     """Custom normalization"""
+
+    def __init__(self, max_demos, **kwargs):
+        """For few-shot learning"""
+        self.max_demos = max_demos
+        super().__init__(**kwargs)
+
+    def load_demo_info(self, filter_by_attribute=None, demos=None):
+        """
+        Args:
+            filter_by_attribute (str): if provided, use the provided filter key
+                to select a subset of demonstration trajectories to load
+
+            demos (list): list of demonstration keys to load from the hdf5 file. If
+                omitted, all demos in the file (or under the @filter_by_attribute
+                filter key) are used.
+        """
+        # filter demo trajectory by mask
+        if demos is not None:
+            self.demos = demos
+        elif filter_by_attribute is not None:
+            self.demos = [
+                elem.decode("utf-8")
+                for elem in np.array(
+                    self.hdf5_file["mask/{}".format(filter_by_attribute)][:]
+                )
+            ]
+        else:
+            self.demos = list(self.hdf5_file["data"].keys())
+
+        # only take max number of demos
+        random.shuffle(self.demos)
+        self.demos = self.demos[: self.max_demos]
+
+        # sort demo keys
+        inds = np.argsort([int(elem[5:]) for elem in self.demos])
+        self.demos = [self.demos[i] for i in inds]
+        self.n_demos = len(self.demos)
+
+        # keep internal index maps to know which transitions belong to which demos
+        self._index_to_demo_id = dict()  # maps every index to a demo id
+        self._demo_id_to_start_indices = dict()  # gives start index per demo id
+        self._demo_id_to_demo_length = dict()
+
+        # determine index mapping
+        self.total_num_sequences = 0
+        for ep in self.demos:
+            demo_length = self.hdf5_file["data/{}".format(ep)].attrs["num_samples"]
+            self._demo_id_to_start_indices[ep] = self.total_num_sequences
+            self._demo_id_to_demo_length[ep] = demo_length
+
+            num_sequences = demo_length
+            # determine actual number of sequences taking into account whether to pad for frame_stack and seq_length
+            if not self.pad_frame_stack:
+                num_sequences -= self.n_frame_stack - 1
+            if not self.pad_seq_length:
+                num_sequences -= self.seq_length - 1
+
+            if self.pad_seq_length:
+                assert demo_length >= 1  # sequence needs to have at least one sample
+                num_sequences = max(num_sequences, 1)
+            else:
+                assert (
+                    num_sequences >= 1
+                )  # assume demo_length >= (self.n_frame_stack - 1 + self.seq_length)
+
+            for _ in range(num_sequences):
+                self._index_to_demo_id[self.total_num_sequences] = ep
+                self.total_num_sequences += 1
 
     def get_item(self, index):
         """Overriding implementation of getitem from SequenceDataset."""
@@ -134,6 +203,7 @@ def get_datasets(**kwargs):
         hdf5_cache_mode=config.hdf5_cache_mode,
         hdf5_use_swmr=config.hdf5_use_swmr,
         hdf5_normalize_obs=config.hdf5_normalize_obs,
+        max_demos=config.max_demos,
     )
     train_dataset = RoboMimicDataset(
         **ds_kwargs, filter_by_attribute=train_filter_by_attribute

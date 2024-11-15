@@ -7,7 +7,6 @@ name: gaussian_mlp
 exp_name: compositional_robotics
 policy_name: ${datasets.filepath}
 device: "cuda:0"
-is_training: true
 
 dataloader:
   batch_size: 64

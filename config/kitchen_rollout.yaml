@@ -17,7 +17,6 @@ ula: false
 gui: false
 save_video: true
 policy_name: ${datasets.filepath} # filler
-is_training: false
 action_keys: ${datasets.action_keys}
 obs_keys: ${datasets.obs_keys}
 max_traj_len: 475

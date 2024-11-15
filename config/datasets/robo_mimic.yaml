@@ -2,9 +2,11 @@ _target_: datasets.robo_mimic.get_datasets
 folder: robomimic
 filepath: can_low_dim # option: lift_low_dim/can_low_dim/square_low_dim/toolhang_low_dim
 obs_dim: ${eval:'7 + ${get_obs:'${datasets.filepath}'}'}
+# obs_dim: 9
 action_dim: 7
 n_obs_steps: 1
 n_action_steps: 10 
+max_demos: ${max_demos}
 
 # following are used from robomimic
 num_data_workers : 0  
@@ -43,6 +45,6 @@ pad_frame_stack : True
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
 action_keys : ["actions"] #, "rewards", "dones"]
-obs_keys : ["object", "robot0_eef_pos", "robot0_eef_quat", 'robot0_gripper_qpos'] #, "robot0_joint_pos", "robot0_gripper_qpos"] 
+obs_keys : ["robot0_eef_pos", "robot0_eef_quat", 'robot0_gripper_qpos', "object"] #, "robot0_joint_pos", "robot0_gripper_qpos"] 
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null
