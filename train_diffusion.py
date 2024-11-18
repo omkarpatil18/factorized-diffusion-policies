@@ -12,6 +12,7 @@ import wandb
 import tqdm
 from models.diffusion.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
+from utils.misc import get_env_obs_dim
 from diffusers.training_utils import EMAModel
 from utils.misc import set_seed
 from models.tools.pytorch_util import dict_apply, optimizer_to
@@ -214,7 +215,10 @@ class TrainDiffusion(BaseTrainer):
                     with torch.no_grad():
                         # sample trajectory from testing set, and evaluate difference
                         batch = test_sampling_batch  # already on gpu
-                        obs_dict = {self.model.obs_key: batch[self.model.obs_key]}
+                        obs_dict = {
+                            self.model.env_obs_key: batch[self.model.env_obs_key],
+                            self.model.rob_obs_key: batch[self.model.rob_obs_key],
+                        }
                         gt_action = batch[self.model.action_key]
                         result = policy.predict_action(obs_dict=obs_dict)
                         pred_action = result["action_pred"]
@@ -263,23 +267,11 @@ class TrainDiffusion(BaseTrainer):
                 self.epoch += 1
 
 
-def get_obs(filepath):
-    if filepath == "can_low_dim":
-        return 16
-    if filepath == "square_low_dim":
-        return 16
-    if filepath == "lift_low_dim":
-        return 12
-    if filepath == "toolhang_low_dim":
-        return 46
-    return 0
-
-
 OmegaConf.register_new_resolver("eval", eval, replace=True)
-OmegaConf.register_new_resolver("get_obs", get_obs, replace=True)
+OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True)
 
 
-# datasets=robo_mimic ++datasets.filepath=lift_low_dim ++logging.mode="disabled"
+# datasets=robo_mimic ++datasets.filepath=lift_low_dim ++logging.mode="disabled" ++max_demos=5
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),

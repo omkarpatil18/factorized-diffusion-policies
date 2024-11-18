@@ -5,15 +5,17 @@ action_dim: ${datasets.action_dim}
 
 policy:
   _target_: models.diffusion.diffusion_policy.DiffusionPolicy
-  policy_name: ${policy_name}
+  task_name: ${task_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
-  obs_keys: ${datasets.obs_keys}
+  env_obs_keys: ${datasets.env_obs_keys}
+  rob_obs_keys: ${datasets.rob_obs_keys}
+  mm: ${mm}   
   
   model:
     _target_: models.diffusion.dit_model.DiT
-    action_dim: "${eval: ${action_dim} if ${obs_as_cond} else ${obs_dim} + ${action_dim}}"
-    obs_dim: "${eval: ${obs_dim}*${n_obs_steps} if ${obs_as_cond} else None}"
+    action_dim: ${action_dim}
+    obs_dim: ${eval:'${obs_dim}*${n_obs_steps}'}
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 
@@ -35,7 +37,6 @@ policy:
   n_action_steps: ${n_action_steps}
   n_obs_steps: ${n_obs_steps}
   num_inference_steps: 8
-  obs_as_cond: ${obs_as_cond}
 
 ema:
   _target_: models.tools.ema_model.EMAModel

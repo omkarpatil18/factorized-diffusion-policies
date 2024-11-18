@@ -9,18 +9,16 @@ name: kitchen_rollout
 exp_name: compositional_robotics
 num_rollouts: 50
 compose: false
-sample_ori: true
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
-ula: false
 gui: false
 save_video: true
-policy_name: ${datasets.filepath} # filler
+task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
-obs_keys: ${datasets.obs_keys}
+env_obs_keys: ${datasets.env_obs_keys}
+rob_obs_keys: ${datasets.rob_obs_keys}
 max_traj_len: 475
-obs_as_cond: true
 rollout_steps: 8
 
 # robomimic specific
@@ -31,20 +29,20 @@ logging:
   project: compositional_robotics
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
-  tags: ["${name}", "${policy_name}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}"]
   id: null
   group: null
 
 multi_run:
-  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
-  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
   sweep:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
     subdir: ${hydra.job.num}

@@ -2,27 +2,28 @@ defaults:
   - models@_here_: dit
   - datasets: robo_mimic
   - _self_
-  - override hydra/hydra_logging: disabled  
-  - override hydra/job_logging: disabled 
+  # - override hydra/hydra_logging: disabled  
+  # - override hydra/job_logging: disabled 
 
 name: robomimic_rollout
 exp_name: compositional_robotics
 num_rollouts: 50
 compose: false
-sample_ori: true
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
-ula: false
-gui: false
+gui: true
 save_video: true
-policy_name: ${datasets.filepath} # filler
+task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
-obs_keys: ${datasets.obs_keys}
+env_obs_keys: ${datasets.env_obs_keys}
+rob_obs_keys: ${datasets.rob_obs_keys} 
 max_traj_len: ${get_max_traj_len:'${datasets.filepath}'}
-obs_as_cond: true
-rollout_steps: 1
-model_type: dit
+rollout_steps: 2
+max_demos: null # filler
+mm: false # true only for mm-only rollouts
+mm_tag: mm_100 # motion model tag
+comp_weights: null
 
 # robomimic specific
 video_skip: 5
@@ -32,20 +33,20 @@ logging:
   project: compositional_robotics
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
-  tags: ["${name}", "${policy_name}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}", "${ckpt_tag}", "${comp_weights}"]
   id: null
   group: null
 
 multi_run:
-  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
-  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+  run_dir: rollout/results/${datasets.folder}/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}_${task_name}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+    dir: rollout/results/${datasets.folder}/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}
   sweep:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${policy_name}
+    dir: rollout/results/${datasets.folder}/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}
     subdir: ${hydra.job.num}

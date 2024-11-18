@@ -49,6 +49,19 @@ def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tag=None):
     return None, None
 
 
+# env obs dim
+def get_env_obs_dim(filepath):
+    if filepath == "can_low_dim":
+        return 14
+    if filepath == "square_low_dim":
+        return 14
+    if filepath == "lift_low_dim":
+        return 10
+    if filepath == "toolhang_low_dim":
+        return 44
+    return 0
+
+
 def add_visual_capsule(scene, point1, point2, radius, rgba):
     """Adds one capsule to an mjvScene."""
 

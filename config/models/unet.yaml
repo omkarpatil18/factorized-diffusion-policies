@@ -5,15 +5,16 @@ n_action_steps: 25 # has to be 4n+1
 
 policy:
   _target_: models.diffusion_policy.DiffusionPolicy
-  policy_name: ${policy_name}
+  task_name: ${task_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
-  obs_keys: ${datasets.obs_keys}
+  env_obs_keys: ${datasets.env_obs_keys}
+  rob_obs_keys: ${datasets.rob_obs_keys}
 
   model:
     _target_: models.unet.conditional_unet1d.ConditionalUnet1D
-    input_dim: "${eval: ${action_dim} if ${obs_as_cond} else ${obs_dim} + ${action_dim}}"
-    cond_dim: "${eval: ${obs_dim}*${n_obs_steps} if ${obs_as_cond} else None}"
+    input_dim: ${action_dim}
+    cond_dim: ${eval:'${obs_dim}*${n_obs_steps}'}
     diffusion_step_embed_dim: 256
     down_dims: [256, 512, 1024]
     kernel_size: 5
@@ -41,7 +42,6 @@ policy:
   n_action_steps: ${n_action_steps}
   n_obs_steps: ${n_obs_steps}
   num_inference_steps: 8
-  obs_as_cond: ${obs_as_cond}
 
 ema:
   _target_: models.tools.ema_model.EMAModel

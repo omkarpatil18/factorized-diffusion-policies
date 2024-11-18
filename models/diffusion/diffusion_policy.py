@@ -6,7 +6,6 @@ from einops import rearrange, reduce
 from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
 from models.tools.normalizer import LinearNormalizer
-from models.tools.mask_generator import LowdimMaskGenerator
 from models.tools.module_attr_mixin import ModuleAttrMixin
 
 
@@ -20,31 +19,27 @@ class DiffusionPolicy(ModuleAttrMixin):
         n_action_steps,
         n_obs_steps,
         action_keys,
-        obs_keys,
+        rob_obs_keys,
+        env_obs_keys,
         num_inference_steps=None,
-        obs_as_cond=False,
+        mm=False,
         # parameters passed to step
         **kwargs,
     ):
         super().__init__()
         self.model = model
         self.noise_scheduler = noise_scheduler
-        self.mask_generator = LowdimMaskGenerator(
-            action_dim=action_dim,
-            obs_dim=0 if obs_as_cond else obs_dim,
-            max_n_obs_steps=n_obs_steps,
-            action_visible=False,
-        )
         self.normalizer = LinearNormalizer()
         self.obs_dim = obs_dim
         self.action_dim = action_dim
+        self.n_obs_steps = n_obs_steps
         self.n_action_steps = n_action_steps
         self.action_key = "action_" + "_".join(
             action_keys
         )  # inputs can be merged in the dataset
-        self.obs_key = "obs_" + "_".join(obs_keys)
-        self.n_obs_steps = n_obs_steps
-        self.obs_as_cond = obs_as_cond
+        self.env_obs_key = "env_obs_" + "_".join(env_obs_keys)
+        self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
+        self.mm = mm  # motion model
         self.kwargs = kwargs
 
         if num_inference_steps is None:
@@ -52,9 +47,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.num_inference_steps = num_inference_steps
 
     # ========= inference  ============
-    def conditional_sample(
-        self, condition_data, condition_mask, cond=None, generator=None, **kwargs
-    ):
+    def conditional_sample(self, condition_data, cond=None, generator=None, **kwargs):
         model = self.model
         scheduler = self.noise_scheduler
 
@@ -69,37 +62,43 @@ class DiffusionPolicy(ModuleAttrMixin):
         scheduler.set_timesteps(self.num_inference_steps)
 
         for t in scheduler.timesteps:
-            # 1. apply conditioning
-            trajectory[condition_mask] = condition_data[condition_mask]
-
-            # 2. predict model output
+            # 1. predict model output
             model_output = model(trajectory, t, cond=cond)
 
-            # 3. compute previous image: x_t -> x_t-1
+            # 2. compute previous image: x_t -> x_t-1
             trajectory = scheduler.step(
                 model_output, t, trajectory, generator=generator  # , **kwargs
             ).prev_sample
 
-        # finally make sure conditioning is enforced
-        trajectory[condition_mask] = condition_data[condition_mask]
-
         return trajectory
 
     def predict_action(
-        self, obs_dict: Dict[str, torch.Tensor], horizon=105, **kwargs
+        self, obs_dict: Dict[str, torch.Tensor], **kwargs
     ) -> Dict[str, torch.Tensor]:
         """
         obs_dict: must include obs key
         result: must include action key
         """
 
-        assert self.obs_key in obs_dict
-        nobs = self.normalizer[self.obs_key].normalize(
-            obs_dict[self.obs_key]
+        assert self.rob_obs_key in obs_dict
+        env_obs = obs_dict[self.env_obs_key]
+        rob_obs = obs_dict[self.rob_obs_key]
+
+        env_obs = self.normalizer[self.env_obs_key].normalize(
+            obs_dict[self.env_obs_key]
         )  # converts np to torch
-        B, _, Do = nobs.shape
-        To = self.n_obs_steps
-        assert Do == self.obs_dim
+        rob_obs = self.normalizer[self.rob_obs_key].normalize(
+            obs_dict[self.rob_obs_key]
+        )  # converts np to torch
+
+        env_obs = env_obs.reshape(env_obs.shape[0], -1)
+        rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
+
+        cond = rob_obs
+        if not self.mm:
+            cond = torch.concatenate([rob_obs, env_obs], axis=-1)
+
+        B, obs_dim = cond.shape
         Da = self.action_dim
         Ta = self.n_action_steps
         self.roll_cfg = kwargs.get("roll_cfg", None)
@@ -108,26 +107,13 @@ class DiffusionPolicy(ModuleAttrMixin):
         device = self.device
         dtype = self.dtype
 
-        # handle different ways of passing observation
-        cond = None
-        if self.obs_as_cond:
-            # condition throught global feature
-            cond = nobs.reshape(nobs.shape[0], -1)
-            shape = (B, Ta, Da)
-            cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
-            cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
-        else:
-            # condition through impainting
-            shape = (B, horizon, Da + Do)
-            cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
-            cond_mask = torch.zeros_like(cond_data, dtype=torch.bool)
-            cond_data[:, :To, Da:] = nobs[:, :To, :]
-            cond_mask[:, :To, Da:] = True
+        # condition throught global feature
+        shape = (B, Ta, Da)
+        cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
 
         # run sampling
         nsample = self.conditional_sample(
             cond_data,
-            cond_mask,
             cond=cond,
             roll_cfg=self.roll_cfg,
             **self.kwargs,
@@ -138,10 +124,6 @@ class DiffusionPolicy(ModuleAttrMixin):
         action_pred = self.normalizer[self.action_key].unnormalize(naction_pred)
 
         result = {self.action_key: action_pred, "action_pred": action_pred}
-        if not self.obs_as_cond:
-            nobs_pred = nsample[..., Da:]
-            obs_pred = self.normalizer[self.obs_key].unnormalize(nobs_pred)
-            result["obs_pred"] = obs_pred
         return result
 
     # ========= training  ============
@@ -151,19 +133,16 @@ class DiffusionPolicy(ModuleAttrMixin):
     def compute_loss(self, batch):
         # normalize input
         nbatch = self.normalizer.normalize(batch)
-        obs = nbatch[self.obs_key]
-        action = nbatch[self.action_key]
+        trajectory = nbatch[self.action_key]
+        env_obs = nbatch[self.env_obs_key]
+        rob_obs = nbatch[self.rob_obs_key]
 
-        # handle different ways of passing observation
-        cond = None
-        if self.obs_as_cond:
-            cond = obs.reshape(obs.shape[0], -1)
-            trajectory = action
-        else:
-            trajectory = torch.cat([action, obs], dim=-1)
+        env_obs = env_obs.reshape(env_obs.shape[0], -1)
+        rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
 
-        # mask for loss
-        condition_mask = self.mask_generator(trajectory.shape)
+        cond = rob_obs
+        if not self.mm:
+            cond = torch.concatenate([rob_obs, env_obs], axis=-1)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -179,12 +158,6 @@ class DiffusionPolicy(ModuleAttrMixin):
         # (this is the forward diffusion process)
         noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
 
-        # compute loss mask
-        loss_mask = ~condition_mask
-
-        # apply conditioning
-        noisy_trajectory[condition_mask] = trajectory[condition_mask]
-
         # Predict the noise residual
         pred = self.model(noisy_trajectory, timesteps, cond=cond)
 
@@ -197,7 +170,6 @@ class DiffusionPolicy(ModuleAttrMixin):
             raise ValueError(f"Unsupported prediction type {pred_type}")
 
         loss = F.mse_loss(pred, target, reduction="none")
-        loss = loss * loss_mask.type(loss.dtype)
         loss = reduce(loss, "b ... -> b (...)", "mean")
         loss = loss.mean()
         return loss

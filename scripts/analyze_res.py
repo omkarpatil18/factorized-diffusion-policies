@@ -10,7 +10,7 @@ from utils.misc import HOME
 
 
 RES_DIR = os.path.join(
-    HOME, "src/compositional_robotics/policy_rollout/rollout/results/"
+    HOME, "src/compositional_robotics/rollout/results/"
 )
 
 
@@ -37,10 +37,14 @@ def show_res(filepath):
     if len(found) > 0:
         for ckpt_root, ckpt_path in found:
             data = {"rewards": [], "dones": []}
-            with h5py.File(ckpt_path, "r") as f:
-                for demo_key in list(f["data"].keys()):
-                    for key in ["rewards", "dones"]:
-                        data[key].append(np.array(f["data"][demo_key][key]))
+            try:
+                with h5py.File(ckpt_path, "r") as f:
+                    for demo_key in list(f["data"].keys()):
+                        for key in ["rewards", "dones"]:
+                            data[key].append(np.array(f["data"][demo_key][key]))
+            except Exception as exc:
+                print(exc)
+                continue
             avg_rewards = [np.round(np.mean(r), 4) for r in data["rewards"]]
             total_rewards = [np.sum(r) for r in data["rewards"]]
 
@@ -64,7 +68,7 @@ if __name__ == "__main__":
     # show_res(filepath="kitchen_complete_v0")
     # show_res(filepath="kitchen_partial_v0")
     # show_res(filepath="kitchen_mixed_v0")
-    # show_res(filepath="lift_low_dim")
+    show_res(filepath="lift_low_dim")
     # show_res(filepath="can_low_dim")
     # show_res(filepath="square_low_dim")
-    show_res(filepath="toolhang_low_dim")
+    # show_res(filepath="toolhang_low_dim")

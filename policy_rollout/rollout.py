@@ -7,7 +7,6 @@ from omegaconf import OmegaConf
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from train_diffusion import TrainDiffusion
-from train_gaussian import TrainGaussian
 from utils.misc import HOME, get_model_ckpt
 import policy_rollout.comp_inference as comp_inference
 
@@ -21,13 +20,7 @@ class PolicyRollout:
     def __init__(self, roll_cfg: OmegaConf):
         OmegaConf.resolve(roll_cfg)
         self.compose = roll_cfg.compose
-        model_type = roll_cfg.model_type
-        if model_type == "dit":
-            self.train_class = TrainDiffusion
-        elif model_type == "gaussian":
-            self.train_class = TrainGaussian
-        else:
-            raise NotImplementedError
+        self.train_class = TrainDiffusion
         ckpt_root, ckpt_path = get_model_ckpt(
             CKPT_DIR, roll_cfg.datasets.filepath, [roll_cfg.ckpt_tag, "latest"]
         )
@@ -39,14 +32,14 @@ class PolicyRollout:
             )
             ori_cfg = OmegaConf.load(cfg_path)
             override_keys = [
-                "obs_dim",
+                # "obs_dim",
                 "action_dim",
                 "n_obs_steps",
                 "n_action_steps",
-                "obs_as_cond",
                 "max_traj_len",
                 "policy",
-                "obs_keys",
+                "env_obs_keys",
+                "rob_obs_keys",
                 "action_keys",
             ]
             for key in override_keys:  # override with the original config
@@ -64,13 +57,22 @@ class PolicyRollout:
 
         tr_objs = []
         if self.compose:
-            base_policy_tags = roll_cfg.traj.base_trajs
-            for bpt in base_policy_tags:
-                _, ckpt_path = get_model_ckpt(
-                    CKPT_DIR, bpt, [roll_cfg.ckpt_tag, "latest"]
-                )
-                print(f"Loading base policy from {ckpt_path}")
-                tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
+            # Few-shot policy
+            _, ckpt_path = get_model_ckpt(
+                directory=CKPT_DIR,
+                ckpt_name=roll_cfg.ckpt_tag,
+                ckpt_tag=[roll_cfg.task_name, "latest"],
+            )
+            print(f" =>> Loading few-shot policy from {ckpt_path}")
+            tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
+
+            # Motion model policy
+            _, ckpt_path = get_model_ckpt(
+                directory=CKPT_DIR, ckpt_name=roll_cfg.mm_tag, ckpt_tag=["latest"]
+            )
+            print(f" =>> Loading motion model from {ckpt_path}")
+            tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
+
         elif self.trd is not None:
             tr_objs.append(self.trd)
         self.base_policies = []
@@ -82,23 +84,24 @@ class PolicyRollout:
             bp.to(device)
             self.base_policies.append(bp)
 
-    def get_model_pred(self, obs_history):
+    def get_model_pred(self, env_obs_history, rob_obs_history):
         """Get the model prediction for the current state."""
-        policy = self.base_policies[0]  # for normalizer
+        fs_policy = self.base_policies[0]  # for normalizer
         with torch.no_grad():
-            obs_dict = {policy.obs_key: obs_history}
+            obs_dict = {
+                fs_policy.env_obs_key: env_obs_history,
+                fs_policy.rob_obs_key: rob_obs_history,
+            }
             if self.compose:
                 result = comp_inference.predict_action(
                     roll_cfg=self.roll_cfg,
                     obs_dict=obs_dict,
                     base_policies=self.base_policies,
-                    horizon=self.roll_cfg.max_traj_len,
                     comp_weights=self.roll_cfg.comp_weights,
                 )
             else:
-                result = policy.predict_action(
+                result = fs_policy.predict_action(
                     obs_dict=obs_dict,
-                    horizon=self.roll_cfg.max_traj_len,
                     roll_cfg=self.roll_cfg,
                 )
             pred_action = result["action_pred"]

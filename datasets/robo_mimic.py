@@ -20,9 +20,11 @@ import robomimic.utils.file_utils as FileUtils
 class RoboMimicDataset(SequenceDataset):
     """Custom normalization"""
 
-    def __init__(self, max_demos, **kwargs):
+    def __init__(self, max_demos, env_obs_keys, rob_obs_keys, **kwargs):
         """For few-shot learning"""
         self.max_demos = max_demos
+        self.env_obs_keys = env_obs_keys
+        self.rob_obs_keys = rob_obs_keys
         super().__init__(**kwargs)
 
     def load_demo_info(self, filter_by_attribute=None, demos=None):
@@ -113,53 +115,38 @@ class RoboMimicDataset(SequenceDataset):
         for key, val in action_seq.items():
             meta["action_" + key] = val
 
-        # determine goal index
-        goal_index = None
-        if self.goal_mode == "last":
-            goal_index = end_index_in_demo - 1
-
-        obs_seq = self.get_obs_sequence_from_demo(
+        env_obs_seq = self.get_obs_sequence_from_demo(
             demo_id,
             index_in_demo=index_in_demo,
-            keys=self.obs_keys,
+            keys=self.env_obs_keys,
             num_frames_to_stack=self.n_frame_stack - 1,
             seq_length=1,
             prefix="obs",
         )
-        # merge obs
-        meta["obs_" + "_".join(self.obs_keys)] = np.concatenate(
-            (list(obs_seq.values())), axis=1
+
+        rob_obs_seq = self.get_obs_sequence_from_demo(
+            demo_id,
+            index_in_demo=index_in_demo,
+            keys=self.rob_obs_keys,
+            num_frames_to_stack=self.n_frame_stack - 1,
+            seq_length=1,
+            prefix="obs",
         )
 
-        if self.load_next_obs:
-            meta["next_obs"] = self.get_obs_sequence_from_demo(
-                demo_id,
-                index_in_demo=index_in_demo,
-                keys=self.obs_keys,
-                num_frames_to_stack=self.n_frame_stack - 1,
-                seq_length=self.seq_length,
-                prefix="next_obs",
-            )
-
-        if goal_index is not None:
-            goal = self.get_obs_sequence_from_demo(
-                demo_id,
-                index_in_demo=goal_index,
-                keys=self.obs_keys,
-                num_frames_to_stack=0,
-                seq_length=1,
-                prefix="next_obs",
-            )
-            meta["goal_obs"] = {
-                k: goal[k][0] for k in goal
-            }  # remove sequence dimension for goal
-
+        # merge obs
+        meta["env_obs_" + "_".join(self.env_obs_keys)] = np.concatenate(
+            (list(env_obs_seq.values())), axis=1
+        )
+        meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
+            (list(rob_obs_seq.values())), axis=1
+        )
         return meta
 
     def get_normalizer(self, mode="limits", **kwargs):
         normalizer = LinearNormalizer()
         data = {"action_" + key: [] for key in self.dataset_keys}
-        data["obs_" + "_".join(self.obs_keys)] = []
+        data["env_obs_" + "_".join(self.env_obs_keys)] = []
+        data["rob_obs_" + "_".join(self.rob_obs_keys)] = []
         for seq in self:
             for key, val in seq.items():
                 if key in data:
@@ -191,7 +178,7 @@ def get_datasets(**kwargs):
     )
     ds_kwargs = dict(
         hdf5_path=dataset_path,
-        obs_keys=config.obs_keys,
+        obs_keys=set(config.env_obs_keys + config.rob_obs_keys),
         dataset_keys=config.action_keys,
         load_next_obs=config.hdf5_load_next_obs,  # whether to load next observations (s') from dataset
         frame_stack=config.frame_stack,
@@ -206,11 +193,17 @@ def get_datasets(**kwargs):
         max_demos=config.max_demos,
     )
     train_dataset = RoboMimicDataset(
-        **ds_kwargs, filter_by_attribute=train_filter_by_attribute
+        **ds_kwargs,
+        filter_by_attribute=train_filter_by_attribute,
+        env_obs_keys=config.env_obs_keys,
+        rob_obs_keys=config.rob_obs_keys,
     )
 
     valid_dataset = RoboMimicDataset(
-        **ds_kwargs, filter_by_attribute=valid_filter_by_attribute
+        **ds_kwargs,
+        filter_by_attribute=valid_filter_by_attribute,
+        env_obs_keys=config.env_obs_keys,
+        rob_obs_keys=config.rob_obs_keys,
     )
 
     return train_dataset, valid_dataset

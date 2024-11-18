@@ -174,7 +174,6 @@ def evaluate_success(env_infos):
     return np.sign(mean_score) * (1e6 * round(success_percentage, 2) + abs(mean_score))
 
 
-# traj, obs_as_cond, compose, num_rollouts, ckpt_tag, gui
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.parent.joinpath("config")),

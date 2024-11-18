@@ -12,7 +12,7 @@ from omegaconf import OmegaConf
 from hydra.core.hydra_config import HydraConfig
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME
+from utils.misc import DATA_DIR, HOME, get_env_obs_dim
 from policy_rollout.rollout import PolicyRollout
 
 # Handle external imports
@@ -140,7 +140,12 @@ class RobomimicRollout(PolicyRollout):
         # set the observation
         self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
         input_obs = np.concatenate(
-            [np.expand_dims(obs[key], 0) for key in roll_cfg.datasets.obs_keys], axis=1
+            [
+                np.expand_dims(obs[key], 0)
+                for key in roll_cfg.datasets.rob_obs_keys
+                + roll_cfg.datasets.env_obs_keys
+            ],
+            axis=1,
         )
         self.obs_history[:, :, :] = np.expand_dims(input_obs, 0)
         rollout_steps = roll_cfg.rollout_steps
@@ -148,7 +153,14 @@ class RobomimicRollout(PolicyRollout):
             steps = 0  # count the num of action steps
             while steps < roll_cfg.max_traj_len and not self.roll_success:
                 # get action from policy
-                act_h = self.get_model_pred(self.obs_history).squeeze(0)
+                act_h = self.get_model_pred(
+                    env_obs_history=self.obs_history[
+                        ..., - get_env_obs_dim(roll_cfg.task_name) :
+                    ],
+                    rob_obs_history=self.obs_history[
+                        ..., : - get_env_obs_dim(roll_cfg.task_name)
+                    ],
+                ).squeeze(0)
                 # action_horizon = act_h.shape[0]
                 for h in range(rollout_steps):
                     act = act_h[h].cpu().numpy()
@@ -199,7 +211,11 @@ class RobomimicRollout(PolicyRollout):
                 state_dict = self.env.get_state()
                 self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
                 input_obs = np.concatenate(
-                    [np.expand_dims(obs[key], 0) for key in roll_cfg.datasets.obs_keys],
+                    [
+                        np.expand_dims(obs[key], 0)
+                        for key in roll_cfg.datasets.rob_obs_keys
+                        + roll_cfg.datasets.env_obs_keys
+                    ],
                     axis=1,
                 )
                 self.obs_history[:, -1, :] = np.expand_dims(input_obs, 0)
@@ -254,5 +270,6 @@ def main(cfg: OmegaConf):
     rollout.run()
 
 
+# ++ckpt_tag=dit_15 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[0.9, 0.1]"
 if __name__ == "__main__":
     main()
