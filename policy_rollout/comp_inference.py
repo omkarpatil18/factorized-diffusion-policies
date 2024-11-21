@@ -74,7 +74,7 @@ def composed_eps(base_policies, trajectory, t, conds=None, weights=None, **kwarg
     assert len(weights) == len(base_policies), "Incorrect weights provided! ..."
     for w, policy, c in zip(weights, base_policies, conds):
         outputs.append(w * policy.model(trajectory, t, cond=c))
-    return sum(outputs) / sum(weights)
+    return sum(outputs) # / sum(weights)
 
 
 def grad_func(trajectory, scheduler, **kwargs):

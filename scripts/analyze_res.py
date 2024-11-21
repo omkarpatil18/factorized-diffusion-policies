@@ -9,9 +9,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import HOME
 
 
-RES_DIR = os.path.join(
-    HOME, "src/compositional_robotics/rollout/results/"
-)
+RES_DIR = os.path.join(HOME, "src/compositional_robotics/rollout/results/")
 
 
 def get_stored_res(directory=None, ckpt_name=None, ckpt_tag=None):
@@ -34,6 +32,7 @@ def get_stored_res(directory=None, ckpt_name=None, ckpt_tag=None):
 def show_res(filepath):
     # works for any kind of file
     found = get_stored_res(RES_DIR, filepath, ["results_ds.hdf5"])
+    found = sorted(found, key=lambda x: x[1])
     if len(found) > 0:
         for ckpt_root, ckpt_path in found:
             data = {"rewards": [], "dones": []}
@@ -68,7 +67,7 @@ if __name__ == "__main__":
     # show_res(filepath="kitchen_complete_v0")
     # show_res(filepath="kitchen_partial_v0")
     # show_res(filepath="kitchen_mixed_v0")
-    show_res(filepath="lift_low_dim")
-    # show_res(filepath="can_low_dim")
+    # show_res(filepath="lift_low_dim")
+    show_res(filepath="can_low_dim")
     # show_res(filepath="square_low_dim")
     # show_res(filepath="toolhang_low_dim")

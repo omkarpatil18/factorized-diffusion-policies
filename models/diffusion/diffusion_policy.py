@@ -130,7 +130,7 @@ class DiffusionPolicy(ModuleAttrMixin):
     def set_normalizer(self, normalizer: LinearNormalizer):
         self.normalizer.load_state_dict(normalizer.state_dict())
 
-    def compute_loss(self, batch):
+    def compute_loss(self, batch, mm_policy):
         # normalize input
         nbatch = self.normalizer.normalize(batch)
         trajectory = nbatch[self.action_key]
@@ -159,7 +159,11 @@ class DiffusionPolicy(ModuleAttrMixin):
         noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
 
         # Predict the noise residual
-        pred = self.model(noisy_trajectory, timesteps, cond=cond)
+        pred = 0
+        if mm_policy is not None:
+            with torch.no_grad():
+                pred += mm_policy.model(noisy_trajectory, timesteps, cond=rob_obs)
+        pred += self.model(noisy_trajectory, timesteps, cond=cond)
 
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":

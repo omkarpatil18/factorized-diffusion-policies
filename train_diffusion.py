@@ -12,15 +12,16 @@ import wandb
 import tqdm
 from models.diffusion.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
-from utils.misc import get_env_obs_dim
+from utils.misc import get_env_obs_dim, JsonLogger, set_seed, get_model_ckpt, HOME
 from diffusers.training_utils import EMAModel
-from utils.misc import set_seed
 from models.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
-from utils.misc import JsonLogger
 from models.tools.lr_scheduler import get_scheduler
+from datasets.robo_mimic import RoboMimicDataset
+from torch.utils.data import ConcatDataset
 
 # os.environ["WANDB_SILENT"] = "true"
+CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
 
 
 class TrainDiffusion(BaseTrainer):
@@ -38,9 +39,24 @@ class TrainDiffusion(BaseTrainer):
         self.ema_model: DiffusionPolicy = None
         if cfg.training.use_ema:
             self.ema_model = copy.deepcopy(self.model)
-        pytorch_total_params = sum(
-            p.numel() for p in self.ema_model.parameters() if p.requires_grad
-        )
+
+        # configure motion model
+        self.mm_policy = None
+        if "mm_tag" in cfg and cfg.mm_tag is not None:
+            _, ckpt_path = get_model_ckpt(
+                directory=CKPT_DIR, ckpt_name=cfg.mm_tag, ckpt_tag=["latest"]
+            )
+            print(f"=>=>=> Loading motion model from {ckpt_path}")
+            mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
+            try:
+                self.mm_policy = mm_trd.ema_model
+            except:
+                self.mm_policy = mm_trd.model
+            self.mm_policy.to(torch.device(cfg.training.device))
+
+        # pytorch_total_params = sum(
+        #     p.numel() for p in self.ema_model.parameters() if p.requires_grad
+        # )
         # print(f"=== Total trainable parameters: {pytorch_total_params} ===")
         # configure training state
         self.optimizer = hydra.utils.instantiate(
@@ -63,10 +79,15 @@ class TrainDiffusion(BaseTrainer):
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
         # define dataloaders
-        print(f"Training with {train_dataset.n_demos} demonstrations! ...")
+        if isinstance(train_dataset, RoboMimicDataset):
+            print(f"Training with {train_dataset.n_demos} demonstrations! ...")
+            normalizer = train_dataset.get_normalizer()
+        elif isinstance(train_dataset, ConcatDataset):
+            raise NotImplementedError  # Haven't figured out the normalizer
+            for ds in train_dataset.datasets:
+                print(f"Training with {ds.n_demos} demonstrations for {str(ds)}! ...")
         train_dataloader = DataLoader(train_dataset, **cfg.dataloader)
         val_dataloader = DataLoader(val_dataset, **cfg.val_dataloader)
-        normalizer = train_dataset.get_normalizer()
 
         self.model.set_normalizer(normalizer)
         if cfg.training.use_ema:
@@ -132,7 +153,9 @@ class TrainDiffusion(BaseTrainer):
                         )
 
                         # compute loss
-                        raw_loss = self.model.compute_loss(batch)
+                        raw_loss = self.model.compute_loss(
+                            batch, mm_policy=self.mm_policy
+                        )
                         loss = raw_loss / cfg.training.gradient_accumulate_every
                         loss.backward()
 
@@ -199,7 +222,9 @@ class TrainDiffusion(BaseTrainer):
                                 )
                                 if test_sampling_batch is None:
                                     test_sampling_batch = batch
-                                loss = self.model.compute_loss(batch)
+                                loss = self.model.compute_loss(
+                                    batch, mm_policy=self.mm_policy
+                                )
                                 val_losses.append(loss)
                                 if (
                                     cfg.training.max_val_steps is not None

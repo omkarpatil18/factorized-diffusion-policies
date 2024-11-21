@@ -10,7 +10,8 @@ policy:
   action_keys: ${datasets.action_keys}
   env_obs_keys: ${datasets.env_obs_keys}
   rob_obs_keys: ${datasets.rob_obs_keys}
-  mm: ${mm}   
+  mm: ${mm}
+  mm_tag: ${mm_tag} 
   
   model:
     _target_: models.diffusion.dit_model.DiT
