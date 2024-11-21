@@ -42,9 +42,9 @@ class TrainDiffusion(BaseTrainer):
 
         # configure motion model
         self.mm_policy = None
-        if "mm_tag" in cfg and cfg.mm_tag is not None:
+        if "mm_bb" in cfg and cfg.mm_bb is not None:
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=cfg.mm_tag, ckpt_tag=["latest"]
+                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest"]
             )
             print(f"=>=>=> Loading motion model from {ckpt_path}")
             mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
@@ -52,6 +52,7 @@ class TrainDiffusion(BaseTrainer):
                 self.mm_policy = mm_trd.ema_model
             except:
                 self.mm_policy = mm_trd.model
+            self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
 
         # pytorch_total_params = sum(
@@ -130,14 +131,14 @@ class TrainDiffusion(BaseTrainer):
             self.ema_model.to(device)
         optimizer_to(self.optimizer, device)
 
-        # save batch for sampling
-        test_sampling_batch = None
-
         # training loop
         log_path = os.path.join(self.output_dir, "logs.json.txt")
         with JsonLogger(log_path) as json_logger:
             for local_epoch_idx in range(cfg.training.num_epochs):
+                # save batch for sampling
+                test_sampling_batch = None
                 step_log = dict()
+
                 # ========= train for this epoch ==========
                 train_losses = list()
                 with tqdm.tqdm(
@@ -235,28 +236,28 @@ class TrainDiffusion(BaseTrainer):
                             # log epoch average validation loss
                             step_log["val_loss"] = val_loss
 
-                # run diffusion sampling on a test batch
-                if (self.epoch % cfg.training.sample_every) == 0:
-                    with torch.no_grad():
-                        # sample trajectory from testing set, and evaluate difference
-                        batch = test_sampling_batch  # already on gpu
-                        obs_dict = {
-                            self.model.env_obs_key: batch[self.model.env_obs_key],
-                            self.model.rob_obs_key: batch[self.model.rob_obs_key],
-                        }
-                        gt_action = batch[self.model.action_key]
-                        result = policy.predict_action(obs_dict=obs_dict)
-                        pred_action = result["action_pred"]
-                        mse = torch.nn.functional.mse_loss(pred_action, gt_action)
-                        # log
-                        step_log["test_action_mse_error"] = mse.item()
-                        # release RAM
-                        del batch
-                        del obs_dict
-                        del gt_action
-                        del result
-                        del pred_action
-                        del mse
+                # # run diffusion sampling on a test batch
+                # if (self.epoch % cfg.training.sample_every) == 0:
+                #     with torch.no_grad():
+                #         # sample trajectory from testing set, and evaluate difference
+                #         batch = test_sampling_batch  # already on gpu
+                #         obs_dict = {
+                #             self.model.env_obs_key: batch[self.model.env_obs_key],
+                #             self.model.rob_obs_key: batch[self.model.rob_obs_key],
+                #         }
+                #         gt_action = batch[self.model.action_key]
+                #         result = policy.predict_action(obs_dict=obs_dict)
+                #         pred_action = result["action_pred"]
+                #         mse = torch.nn.functional.mse_loss(pred_action, gt_action)
+                #         # log
+                #         step_log["test_action_mse_error"] = mse.item()
+                #         # release RAM
+                #         del batch
+                #         del obs_dict
+                #         del gt_action
+                #         del result
+                #         del pred_action
+                #         del mse
 
                 # checkpoint
                 if (self.epoch % cfg.training.checkpoint_every) == 0:

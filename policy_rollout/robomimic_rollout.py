@@ -271,5 +271,6 @@ def main(cfg: OmegaConf):
 
 
 # ++ckpt_tag=dit_15 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[0.9, 0.1]"
+# ++ckpt_tag=dit_cond_5 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[1, 1]" ++mm_tag=mm_lift_low_dim_100
 if __name__ == "__main__":
     main()

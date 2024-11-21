@@ -8,9 +8,9 @@ model_name:  ${eval:'"mm_${task_name}" if ${mm} else "dit"'}
 exp_name: compositional_robotics
 device: "cuda:0"
 max_demos: null # all = null
-full_name: ${model_name}_${max_demos}
-mm_tag: null # null implies indep training
+mm_bb: null # null implies indep training
 mm: false # only true while training a mm
+full_name: ${model_name}_cond_${max_demos}
 
 dataloader:
   batch_size: 256
@@ -34,7 +34,7 @@ optimizer:
   weight_decay: 1.0e-3
 
 training:
-  mm_tag: ${mm_tag}
+  mm_bb: ${mm_bb}
   device: ${device}
   seed: 42
   debug: False
@@ -42,7 +42,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 2500
+  num_epochs: 2000
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control
@@ -68,10 +68,10 @@ logging:
 
 checkpoint:
   topk:
-    monitor_key: train_loss
+    monitor_key: val_loss
     mode: min
     k: 1
-    format_str: 'epoch={epoch:04d}-train-loss={train_loss:.3f}.ckpt'
+    format_str: 'epoch={epoch:04d}-val-loss={val_loss:.3f}.ckpt'
   save_last_ckpt: True
   save_last_snapshot: False
 
