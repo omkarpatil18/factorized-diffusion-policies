@@ -23,6 +23,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         env_obs_keys,
         num_inference_steps=None,
         mm=False,
+        mm_bb=None,
         # parameters passed to step
         **kwargs,
     ):
@@ -33,7 +34,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.obs_dim = obs_dim
         self.action_dim = action_dim
         self.n_obs_steps = n_obs_steps
-        self.n_action_steps = n_action_steps
+        self.n_action_steps = n_action_steps * 2 if mm_bb else n_action_steps
         self.action_key = "action_" + "_".join(
             action_keys
         )  # inputs can be merged in the dataset
@@ -94,11 +95,11 @@ class DiffusionPolicy(ModuleAttrMixin):
         env_obs = env_obs.reshape(env_obs.shape[0], -1)
         rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
 
-        cond = rob_obs
+        cond = None
         if not self.mm:
             cond = torch.concatenate([rob_obs, env_obs], axis=-1)
 
-        B, obs_dim = cond.shape
+        B, _ = rob_obs.shape
         Da = self.action_dim
         Ta = self.n_action_steps
         self.roll_cfg = kwargs.get("roll_cfg", None)
@@ -140,7 +141,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         env_obs = env_obs.reshape(env_obs.shape[0], -1)
         rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
 
-        cond = rob_obs
+        cond = None
         if not self.mm:
             cond = torch.concatenate([rob_obs, env_obs], axis=-1)
 
@@ -159,12 +160,60 @@ class DiffusionPolicy(ModuleAttrMixin):
         noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
 
         # Predict the noise residual
-        pred = 0
-        if mm_policy is not None:
-            with torch.no_grad():
-                pred += mm_policy.model(noisy_trajectory, timesteps, cond=rob_obs)
-        pred += self.model(noisy_trajectory, timesteps, cond=cond)
+        pred = self.model(noisy_trajectory, timesteps, cond=cond)
 
+        pred_type = self.noise_scheduler.config.prediction_type
+        if pred_type == "epsilon":
+            target = noise
+        elif pred_type == "sample":
+            target = trajectory
+        else:
+            raise ValueError(f"Unsupported prediction type {pred_type}")
+
+        loss = F.mse_loss(pred, target, reduction="none")
+        loss = reduce(loss, "b ... -> b (...)", "mean")
+        loss = loss.mean()
+        return loss
+
+    def compute_cond_loss(self, batch, mm_policy):
+        # normalize input
+        nbatch = self.normalizer.normalize(batch)
+        trajectory = nbatch[self.action_key]
+        env_obs = nbatch[self.env_obs_key]
+        rob_obs = nbatch[self.rob_obs_key]
+
+        env_obs = env_obs.reshape(env_obs.shape[0], -1)
+        rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
+        cond = torch.concatenate([rob_obs, env_obs], axis=-1)
+
+        # Sample noise that we'll add to the images
+        noise = torch.randn(trajectory.shape, device=trajectory.device)
+        bsz = trajectory.shape[0]
+        # Sample a random timestep for each image
+        timesteps = torch.randint(
+            0,
+            self.noise_scheduler.config.num_train_timesteps,
+            (bsz,),
+            device=trajectory.device,
+        ).long()
+
+        # Add noise to the clean images according to the noise magnitude at each timestep
+        # (this is the forward diffusion process)
+        noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
+
+        # Predict the noise residual
+        pred = 0
+        if mm_policy is not None:  # motion model
+            with torch.no_grad():
+                pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
+                pred[..., -1] = 0  # let cond policy control the gipper
+                _, AS_mm, _ = pred.shape
+        fs_inp = torch.concatenate(
+            (noisy_trajectory, pred), dim=1
+        )  # cat along the time axis
+        pred += self.model(fs_inp, timesteps, cond=cond)[:, :-AS_mm, :]
+
+        # calculate loss
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":
             target = noise

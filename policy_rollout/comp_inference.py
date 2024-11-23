@@ -17,6 +17,7 @@ def predict_action(
     base_policies: Policies to compose for prediction
     """
     fs_policy = base_policies[0]
+    mm_policy = base_policies[1]
     noise_scheduler = hydra.utils.instantiate(roll_cfg.policy.noise_scheduler)
     action_key = fs_policy.action_key
     normalizer = fs_policy.normalizer
@@ -36,7 +37,7 @@ def predict_action(
     env_obs = env_obs.reshape(env_obs.shape[0], -1)
     rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
 
-    cond_mm = rob_obs
+    cond_mm = None
     cond_fs = torch.concatenate([rob_obs, env_obs], axis=-1)
 
     # build input
@@ -68,13 +69,27 @@ def predict_action(
 def composed_eps(base_policies, trajectory, t, conds=None, weights=None, **kwargs):
     """Adds eps predicted by each model"""
     # 2. predict model outputs
-    outputs = []
     if weights is None:
-        weights = [1 / len(base_policies)] * len(base_policies)
-    assert len(weights) == len(base_policies), "Incorrect weights provided! ..."
-    for w, policy, c in zip(weights, base_policies, conds):
-        outputs.append(w * policy.model(trajectory, t, cond=c))
-    return sum(outputs) # / sum(weights)
+        weights = [1, 1]
+
+    fs_policy = base_policies[0]
+    mm_policy = base_policies[1]
+    fs_cond = conds[0]
+    mm_cond = conds[1]
+
+    # Predict the noise residual
+    mm_pred = mm_policy.model(trajectory, t, cond=mm_cond)
+    mm_pred[..., -1] = 0  # let cond policy control the gipper
+    fs_inp = torch.concatenate((trajectory, mm_pred), dim=1)  # cat along the time axis
+    fs_pred = fs_policy.model(fs_inp, t, cond=fs_cond)[:, : fs_policy.n_action_steps, :]
+    return weights[0] * fs_pred + weights[1] * mm_pred
+
+    # outputs = []
+    # for w, policy, c in zip(weights, base_policies, conds):
+    #     outputs.append(w * policy.model(trajectory, t, cond=c))
+    # # last policy is the motion model
+    # outputs[-1][..., -1] = 0  # let cond policy control the gipper
+    # return sum(outputs)  # / sum(weights)
 
 
 def grad_func(trajectory, scheduler, **kwargs):

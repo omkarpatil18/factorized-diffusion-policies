@@ -42,18 +42,8 @@ class TrainDiffusion(BaseTrainer):
 
         # configure motion model
         self.mm_policy = None
-        if "mm_bb" in cfg and cfg.mm_bb is not None:
-            _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest"]
-            )
-            print(f"=>=>=> Loading motion model from {ckpt_path}")
-            mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
-            try:
-                self.mm_policy = mm_trd.ema_model
-            except:
-                self.mm_policy = mm_trd.model
-            self.mm_policy.eval()
-            self.mm_policy.to(torch.device(cfg.training.device))
+        self.mm = cfg.mm
+        self.loss_func = self.model.compute_loss
 
         # pytorch_total_params = sum(
         #     p.numel() for p in self.ema_model.parameters() if p.requires_grad
@@ -76,6 +66,23 @@ class TrainDiffusion(BaseTrainer):
             if lastest_ckpt_path.is_file():
                 print(f"Resuming from checkpoint {lastest_ckpt_path}")
                 self.load_checkpoint(path=lastest_ckpt_path)
+
+        # configure motion model
+        if "mm_bb" in cfg and cfg.mm_bb is not None:
+            assert not self.mm, "Cannot have a motion model backbone for an mm"
+            _, ckpt_path = get_model_ckpt(
+                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest"]
+            )
+            print(f"=>=>=> Loading motion model from {ckpt_path}")
+            mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
+            try:
+                self.mm_policy = mm_trd.ema_model
+            except:
+                self.mm_policy = mm_trd.model
+            self.mm_policy.eval()
+            self.mm_policy.to(torch.device(cfg.training.device))
+            # change loss function to use mm
+            self.loss_func = self.model.compute_cond_loss
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
@@ -154,9 +161,7 @@ class TrainDiffusion(BaseTrainer):
                         )
 
                         # compute loss
-                        raw_loss = self.model.compute_loss(
-                            batch, mm_policy=self.mm_policy
-                        )
+                        raw_loss = self.loss_func(batch, mm_policy=self.mm_policy)
                         loss = raw_loss / cfg.training.gradient_accumulate_every
                         loss.backward()
 
@@ -223,9 +228,7 @@ class TrainDiffusion(BaseTrainer):
                                 )
                                 if test_sampling_batch is None:
                                     test_sampling_batch = batch
-                                loss = self.model.compute_loss(
-                                    batch, mm_policy=self.mm_policy
-                                )
+                                loss = self.loss_func(batch, mm_policy=self.mm_policy)
                                 val_losses.append(loss)
                                 if (
                                     cfg.training.max_val_steps is not None
@@ -235,29 +238,6 @@ class TrainDiffusion(BaseTrainer):
                             val_loss = torch.mean(torch.tensor(val_losses)).item()
                             # log epoch average validation loss
                             step_log["val_loss"] = val_loss
-
-                # # run diffusion sampling on a test batch
-                # if (self.epoch % cfg.training.sample_every) == 0:
-                #     with torch.no_grad():
-                #         # sample trajectory from testing set, and evaluate difference
-                #         batch = test_sampling_batch  # already on gpu
-                #         obs_dict = {
-                #             self.model.env_obs_key: batch[self.model.env_obs_key],
-                #             self.model.rob_obs_key: batch[self.model.rob_obs_key],
-                #         }
-                #         gt_action = batch[self.model.action_key]
-                #         result = policy.predict_action(obs_dict=obs_dict)
-                #         pred_action = result["action_pred"]
-                #         mse = torch.nn.functional.mse_loss(pred_action, gt_action)
-                #         # log
-                #         step_log["test_action_mse_error"] = mse.item()
-                #         # release RAM
-                #         del batch
-                #         del obs_dict
-                #         del gt_action
-                #         del result
-                #         del pred_action
-                #         del mse
 
                 # checkpoint
                 if (self.epoch % cfg.training.checkpoint_every) == 0:
