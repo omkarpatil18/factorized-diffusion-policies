@@ -12,7 +12,7 @@ compose: false
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
-gui: true
+gui: false
 save_video: true
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
@@ -22,7 +22,7 @@ max_traj_len: ${get_max_traj_len:'${datasets.filepath}'}
 rollout_steps: 2
 max_demos: null # filler
 mm: false # true only for mm-only rollouts
-mm_tag: mm_100 # motion model tag
+mm_bb: mm_100 # motion model tag
 comp_weights: null
 
 # robomimic specific

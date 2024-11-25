@@ -68,7 +68,7 @@ class PolicyRollout:
 
             # Motion model policy
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=roll_cfg.mm_tag, ckpt_tag=["latest"]
+                directory=CKPT_DIR, ckpt_name=roll_cfg.mm_bb, ckpt_tag=["latest"]
             )
             print(f" =>> Loading motion model from {ckpt_path}")
             tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))

@@ -12,7 +12,7 @@ from omegaconf import OmegaConf
 from hydra.core.hydra_config import HydraConfig
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, get_env_obs_dim
+from utils.misc import DATA_DIR, HOME, get_env_obs_dim, set_seed
 from policy_rollout.rollout import PolicyRollout
 
 # Handle external imports
@@ -155,10 +155,10 @@ class RobomimicRollout(PolicyRollout):
                 # get action from policy
                 act_h = self.get_model_pred(
                     env_obs_history=self.obs_history[
-                        ..., - get_env_obs_dim(roll_cfg.task_name) :
+                        ..., -get_env_obs_dim(roll_cfg.task_name) :
                     ],
                     rob_obs_history=self.obs_history[
-                        ..., : - get_env_obs_dim(roll_cfg.task_name)
+                        ..., : -get_env_obs_dim(roll_cfg.task_name)
                     ],
                 ).squeeze(0)
                 # action_horizon = act_h.shape[0]
@@ -265,12 +265,12 @@ OmegaConf.register_new_resolver("get_max_traj_len", get_max_traj_len, replace=Tr
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
+    set_seed(100042)
     OmegaConf.resolve(cfg)
     rollout = RobomimicRollout(cfg)
     rollout.run()
 
 
-# ++ckpt_tag=dit_15 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[0.9, 0.1]"
-# ++ckpt_tag=dit_cond_5 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[1, 1]" ++mm_tag=mm_lift_low_dim_100
+# ++ckpt_tag=dit_cond_5 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[1, 1]" ++mm_bb=mm_lift_low_dim_100
 if __name__ == "__main__":
     main()

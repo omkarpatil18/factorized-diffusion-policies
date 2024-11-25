@@ -211,7 +211,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         fs_inp = torch.concatenate(
             (noisy_trajectory, pred), dim=1
         )  # cat along the time axis
-        pred += self.model(fs_inp, timesteps, cond=cond)[:, :-AS_mm, :]
+        pred += self.model(fs_inp, timesteps, cond=cond)[:, :AS_mm, :]
+        # pred += self.model(trajectory, timesteps, cond=cond)
 
         # calculate loss
         pred_type = self.noise_scheduler.config.prediction_type

@@ -83,7 +83,7 @@ class BaseTrainer:
             include_keys = payload["pickles"].keys()
 
         for key, value in payload["state_dicts"].items():
-            if key not in exclude_keys:
+            if key not in exclude_keys and self.__dict__[key]:
                 self.__dict__[key].load_state_dict(value, **kwargs)
         for key in include_keys:
             if key in payload["pickles"]:

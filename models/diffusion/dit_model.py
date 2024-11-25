@@ -304,6 +304,11 @@ class DiT(nn.Module):
             torch.zeros(1, n_action_steps, hidden_size), requires_grad=False
         )
 
+        # # Will use trainable sin-cos embedding:
+        # self.pos_embed = nn.Parameter(
+        #     torch.zeros(1, n_action_steps, hidden_size), requires_grad=True
+        # )
+
         self.blocks = nn.ModuleList(
             [
                 DiffusionTransformerEncoderBlock(
@@ -333,6 +338,16 @@ class DiT(nn.Module):
             np.arange(self.n_action_steps, dtype=np.float32),
         )
         self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
+
+        # # Initialize pos_embed by sin-cos embedding:
+        # pos_embed = get_1d_sincos_pos_embed_from_grid(
+        #     self.hidden_size,
+        #     np.arange(self.n_action_steps // 2, dtype=np.float32),
+        # )
+        # pos_embed_half = torch.from_numpy(pos_embed).float().unsqueeze(0)
+        # self.pos_embed.data.copy_(
+        #     torch.concatenate((pos_embed_half, pos_embed_half), axis=1)
+        # )
 
         # Initialize action and obs embedding:
         nn.init.normal_(self.x_embedder.weight, std=0.02)

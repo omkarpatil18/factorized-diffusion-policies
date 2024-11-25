@@ -10,7 +10,7 @@ device: "cuda:0"
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_cond2.1_${max_demos}
+full_name: ${model_name}_cond2.4_${max_demos}
 
 dataloader:
   batch_size: 256
@@ -42,13 +42,13 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 2000
+  num_epochs: 3000
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control
   # in epochs
   rollout_every: 50
-  checkpoint_every: 50
+  checkpoint_every: 250
   val_every: 1
   sample_every: 5
   # steps per epoch
@@ -61,8 +61,8 @@ logging:
   project: compositional_robotics
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${model_name}_${task_name}
-  tags: ["${model_name}", "${task_name}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${full_name}_${task_name}
+  tags: ["${full_name}", "${task_name}", "${exp_name}"]
   id: null
   group: null
 
