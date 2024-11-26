@@ -206,6 +206,29 @@ class DiffusionPolicy(ModuleAttrMixin):
         if mm_policy is not None:  # motion model
             with torch.no_grad():
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
+
+                # ############## fancy noising scheme ##############
+                # mm_noise = torch.randn(trajectory.shape, device=trajectory.device)
+                # mm_timesteps = torch.randint(
+                #     0,
+                #     self.noise_scheduler.config.num_train_timesteps,
+                #     (bsz,),
+                #     device=trajectory.device,
+                # ).long()
+                # mm_timesteps = torch.minimum(mm_timesteps, timesteps)
+
+                # alphas_cumprod = self.noise_scheduler.alphas_cumprod.to(
+                #     device=trajectory.device
+                # )
+                # alphas_cumprod = alphas_cumprod.to(dtype=trajectory.dtype)
+                # mm_timesteps = mm_timesteps.to(trajectory.device)
+                # sqrt_one_minus_alpha_prod = (1 - alphas_cumprod[mm_timesteps]) ** 0.5
+                # sqrt_one_minus_alpha_prod = sqrt_one_minus_alpha_prod.flatten()
+                # while len(sqrt_one_minus_alpha_prod.shape) < len(trajectory.shape):
+                #     sqrt_one_minus_alpha_prod = sqrt_one_minus_alpha_prod.unsqueeze(-1)
+                # pred += sqrt_one_minus_alpha_prod * mm_noise
+                # ##################################################
+
                 pred[..., -1] = 0  # let cond policy control the gipper
                 _, AS_mm, _ = pred.shape
         fs_inp = torch.concatenate(

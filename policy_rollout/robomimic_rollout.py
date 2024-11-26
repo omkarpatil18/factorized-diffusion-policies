@@ -271,6 +271,6 @@ def main(cfg: OmegaConf):
     rollout.run()
 
 
-# ++ckpt_tag=dit_cond_5 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[1, 1]" ++mm_bb=mm_lift_low_dim_100
+# ++ckpt_tag=dit_cond2.5_5 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[1, 1]" ++mm_bb=mm2_lift_low_dim_100
 if __name__ == "__main__":
     main()
