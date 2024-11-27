@@ -33,9 +33,10 @@ def softmax(x):
     return e_x / e_x.sum()
 
 
-def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tag=None):
+def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tag=None, return_all=False):
     """Recursively search for a model ckpt in a directory and its subdirectories."""
     assert os.path.isdir(directory)
+    paths = []
     for root, dirnames, filenames in os.walk(directory):
         for filename in filenames:
             abs_path = os.path.join(root, filename)
@@ -45,8 +46,11 @@ def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tag=None):
                     if tag not in abs_path:
                         sat = False
                 if sat:
-                    return root, abs_path
-    return None, None
+                    if return_all:
+                        paths.append((root, abs_path))
+                    else:
+                        return root, abs_path
+    return paths
 
 
 # env obs dim
