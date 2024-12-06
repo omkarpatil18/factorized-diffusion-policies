@@ -13,6 +13,14 @@ import mujoco
 HOME = "/home/local/ASURITE/opatil3/"
 DATA_DIR = "/media/scratch2/omkar/datasets/compositional_robotics"
 
+CAMERA_NAMES = [
+    "front_rgb",
+    "right_shoulder_rgb",
+    "left_shoulder_rgb",
+    "overhead_rgb",
+    "front_rgb",
+]
+
 
 def set_seed(seed: int = 42) -> None:
     np.random.seed(seed)

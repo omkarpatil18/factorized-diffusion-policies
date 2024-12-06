@@ -286,8 +286,12 @@ def _fit(
 
     if "joint" in mode:
         # change to Franka joint limits
-        input_min = torch.tensor(FRANKA_JOINT_LIMITS[:, 0], dtype=dtype, device=device)
-        input_max = torch.tensor(FRANKA_JOINT_LIMITS[:, 1], dtype=dtype, device=device)
+        input_min[:7] = torch.tensor(
+            FRANKA_JOINT_LIMITS[:, 0], dtype=dtype, device=device
+        )
+        input_max[:7] = torch.tensor(
+            FRANKA_JOINT_LIMITS[:, 1], dtype=dtype, device=device
+        )
 
     # compute scale and offset
     if "limits" in mode:

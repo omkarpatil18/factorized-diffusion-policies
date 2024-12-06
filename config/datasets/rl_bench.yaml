@@ -1,0 +1,40 @@
+_target_: datasets.rl_bench.get_datasets
+folder: rlbench
+filepath: open_grill
+obs_dim: 60
+action_dim: 8
+n_obs_steps: 2
+n_action_steps: 8
+# max_demos: ${max_demos}
+
+# following are used from robomimic
+num_data_workers : 0  
+
+# One of ["all" or None]. Set to "all" to cache entire hdf5 in memory - this is 
+# by far the fastest for data loading.
+# Set to None to use no caching - in this case, every batch sample is retrieved via file i/o.
+# You should almost never set this to None, even for large image datasets.
+cache_mode : "all"
+
+# if provided, use the list of demo keys under the hdf5 group "mask/@hdf5_filter_key" for training, instead 
+# of the full dataset. This provides a convenient way to train on only a subset of the trajectories in a dataset.
+hdf5_filter_key : "train"
+
+# if provided, use the list of demo keys under the hdf5 group "mask/@hdf5_validation_filter_key" for validation.
+# Must be provided if @experiment.validate is True.
+hdf5_validation_filter_key : "valid"
+
+# length of experience sequence to fetch from the dataset
+# and whether to pad the beginning / end of the sequence at boundaries of trajectory in dataset
+seq_length : ${n_action_steps}
+pad_seq_length : True
+frame_stack : ${n_obs_steps}
+pad_frame_stack : True
+
+# keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
+# require additional keys from each trajectory in the hdf5, they should be specified here.
+action_keys : ["joint_positions", "gripper_open"] #, "rewards", "dones"]
+env_obs_keys : [] 
+rob_obs_keys : ["joint_positions", "gripper_open"] 
+# one of [None, "last"] - set to "last" to include goal observations in each batch
+goal_mode : null

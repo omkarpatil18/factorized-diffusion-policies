@@ -1,4 +1,11 @@
-"""Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy"""
+"""
+Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy
+--------------------------------------------------------------------------------------
+Assumptions made by the code
+- The FS policy is spec first followed by the motion model
+- Joint state action has the word 'js' or 'joint' in it's key for the normalizer to deal with it
+- Action when joint position starts with it followed by the gripper open/close
+"""
 
 import os
 import copy
