@@ -12,7 +12,15 @@ policy:
   rob_obs_keys: ${datasets.rob_obs_keys}
   mm: ${mm}
   mm_bb: ${mm_bb}
-  
+
+  img_enc:
+    backbone: resnet18
+    dilation: false # we replace stride with dilation in the last convolutional block (DC5)
+    position_embedding: sine
+    output_dim: 64
+    masks: false # return interrim layers
+    lr_backbone: 1e-4
+
   model:
     _target_: models.diffusion.dit_model.DiT
     action_dim: ${action_dim}

@@ -338,8 +338,8 @@ class RLBenchDataset(Dataset):
         for seq_idx in range(len(self)):
             for key, val in self[seq_idx].items():
                 data[key].append(val)
-        data = {key: np.array(value) for key, value in data.items()}
-        normalizer.fit(data=data, last_n_dims=1, mode=mode, **kwargs)
+        npdata = {key: np.array(value) for key, value in data.items()}
+        normalizer.fit(data=npdata, last_n_dims=1, mode=mode, **kwargs)
         return normalizer
 
 
@@ -351,12 +351,14 @@ def get_datasets(**kwargs):
     data = {key: [] for key in low_dim_keys}  # store all data here
     for cam in CAMERA_NAMES:
         data[cam] = []
+    data["path"] = []
 
     task_folder = join(DATA_DIR, cfg.folder, cfg.filepath)
     for dir in listdir(task_folder):  # variations
         eps_path = join(task_folder, dir, "episodes")
         for ep in listdir(eps_path):  # episodes
             ep_path = join(eps_path, ep)
+            data["path"].append(ep_path)
             for cam in CAMERA_NAMES:  # cameras
                 cam_folder = join(ep_path, cam)
                 cam_imgs = sorted(
@@ -369,8 +371,9 @@ def get_datasets(**kwargs):
                 )
                 video_array = []
                 for img in cam_imgs:
-                    im = cv2.imread(img)
-                    video_array.append(np.asarray(im))
+                    im = np.asarray(cv2.imread(img), dtype=np.float32)
+                    im = np.einsum("h w c -> c h w", im)  # channel last
+                    video_array.append(im)
                 video_array = np.array(video_array)
                 data[cam].append(video_array)
 
@@ -387,8 +390,18 @@ def get_datasets(**kwargs):
                     if len(data[key][-1].shape) < 2:
                         data[key][-1] = np.expand_dims(data[key][-1], axis=1)
 
+        # validate the data
+        # cmd file num check: du -a | sed '/.*\.\/.*\/.*/!d' | cut -d/ -f2 | sort | uniq -c
+        dataset_len = len(data[low_dim_keys[0]])
+        for i in range(dataset_len):
+            ep_len = len(data["joint_positions"][i])
+            for key in data.keys():
+                if key != "path":
+                    assert (
+                        len(data[key][i]) == ep_len
+                    ), f"unequal ep len for ep {data['path'][i]} for {key}"
+
     # train test split
-    dataset_len = len(data[low_dim_keys[0]])
     mask = np.full(dataset_len, False)
     mask[: int(dataset_len * 0.8)] = True
     np.random.shuffle(mask)
@@ -398,7 +411,7 @@ def get_datasets(**kwargs):
     # few-shot spec
     train_dataset_len = len(train_data[low_dim_keys[0]])
     fs_mask = np.full(train_dataset_len, False)
-    fs_mask[: int(train_dataset_len * cfg.max_demos)] = True
+    fs_mask[: int(cfg.max_demos)] = True
     np.random.shuffle(fs_mask)
     train_data = {
         key: list(itertools.compress(train_data[key], fs_mask))

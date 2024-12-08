@@ -1,11 +1,11 @@
 _target_: datasets.rl_bench.get_datasets
 folder: rlbench
 filepath: open_grill
-obs_dim: 60
+obs_dim: ${eval:'${policy.img_enc.output_dim}*${get_num_cameras:} + 8'}
 action_dim: 8
-n_obs_steps: 2
+n_obs_steps: 1
 n_action_steps: 8
-# max_demos: ${max_demos}
+max_demos: ${max_demos}
 
 # following are used from robomimic
 num_data_workers : 0  

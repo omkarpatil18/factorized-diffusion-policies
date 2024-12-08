@@ -19,12 +19,19 @@ import wandb
 import tqdm
 from models.diffusion.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
-from utils.misc import get_env_obs_dim, JsonLogger, set_seed, get_model_ckpt, HOME
+from utils.misc import (
+    get_env_obs_dim,
+    get_num_cameras,
+    JsonLogger,
+    set_seed,
+    get_model_ckpt,
+    HOME,
+)
 from diffusers.training_utils import EMAModel
 from models.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
 from models.tools.lr_scheduler import get_scheduler
-from datasets.robo_mimic import RoboMimicDataset
+from datasets import RoboMimicDataset, RLBenchDataset
 from torch.utils.data import ConcatDataset
 
 # os.environ["WANDB_SILENT"] = "true"
@@ -94,7 +101,7 @@ class TrainDiffusion(BaseTrainer):
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
         # define dataloaders
-        if isinstance(train_dataset, RoboMimicDataset):
+        if isinstance(train_dataset, RoboMimicDataset) or isinstance(train_dataset, RLBenchDataset):
             print(f"Training with {train_dataset.n_demos} demonstrations! ...")
             normalizer = train_dataset.get_normalizer()
         elif isinstance(train_dataset, ConcatDataset):
@@ -280,9 +287,10 @@ class TrainDiffusion(BaseTrainer):
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True)
-
+OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
 
 # datasets=robo_mimic ++datasets.filepath=lift_low_dim ++logging.mode="disabled" ++max_demos=5
+# datasets=rl_bench ++datasets.filepath=open_box ++logging.mode="disabled" ++max_demos=50
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),

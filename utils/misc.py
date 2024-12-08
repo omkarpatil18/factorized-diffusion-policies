@@ -18,7 +18,7 @@ CAMERA_NAMES = [
     "right_shoulder_rgb",
     "left_shoulder_rgb",
     "overhead_rgb",
-    "front_rgb",
+    "wrist_rgb",
 ]
 
 
@@ -72,6 +72,10 @@ def get_env_obs_dim(filepath):
     if filepath == "toolhang_low_dim":
         return 44
     return 0
+
+# number of cameras
+def get_num_cameras():
+    return len(CAMERA_NAMES)
 
 
 def add_visual_capsule(scene, point1, point2, radius, rgba):

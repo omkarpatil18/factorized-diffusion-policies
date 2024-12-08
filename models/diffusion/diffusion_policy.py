@@ -7,6 +7,8 @@ from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
 from models.tools.normalizer import LinearNormalizer
 from models.tools.module_attr_mixin import ModuleAttrMixin
+from models.img_encoder.resnet_backbone import build_resnet_backbone
+from utils.misc import CAMERA_NAMES
 
 
 class DiffusionPolicy(ModuleAttrMixin):
@@ -24,6 +26,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         num_inference_steps=None,
         mm=False,
         mm_bb=None,
+        img_enc=None,  # config
         # parameters passed to step
         **kwargs,
     ):
@@ -40,6 +43,17 @@ class DiffusionPolicy(ModuleAttrMixin):
         )  # inputs can be merged in the dataset
         self.env_obs_key = "env_obs_" + "_".join(env_obs_keys)
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
+
+        # resnet backbone
+        self.backbones = []
+        for _ in CAMERA_NAMES:
+            backbone = build_resnet_backbone(img_enc)
+            self.backbones.append(backbone)
+        self.backbones = nn.ModuleList(self.backbones)
+        self.bb_input_proj = nn.Conv2d(
+            self.backbones[0].num_channels, img_enc.output_dim, kernel_size=1
+        )
+
         self.mm = mm  # motion model
         self.kwargs = kwargs
 
@@ -80,42 +94,48 @@ class DiffusionPolicy(ModuleAttrMixin):
         obs_dict: must include obs key
         result: must include action key
         """
+        # normalize
+        nobs_dict = self.normalizer.normalize(obs_dict)
 
-        assert self.rob_obs_key in obs_dict
-        env_obs = obs_dict[self.env_obs_key]
-        rob_obs = obs_dict[self.rob_obs_key]
-
-        env_obs = self.normalizer[self.env_obs_key].normalize(
-            obs_dict[self.env_obs_key]
-        )  # converts np to torch
-        rob_obs = self.normalizer[self.rob_obs_key].normalize(
-            obs_dict[self.rob_obs_key]
-        )  # converts np to torch
-
-        env_obs = env_obs.reshape(env_obs.shape[0], -1)
-        rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
-
-        cond = None
+        # set cond
+        agg_cond = None
         if not self.mm:
-            cond = torch.concatenate([rob_obs, env_obs], axis=-1)
+            # low_dim cond
+            assert self.rob_obs_key in nobs_dict
+            env_obs = nobs_dict[self.env_obs_key]
+            rob_obs = nobs_dict[self.rob_obs_key]
+            env_obs = env_obs.reshape(env_obs.shape[0], -1)
+            rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
+            low_dim_cond = torch.concatenate([rob_obs, env_obs], axis=-1)
 
+            # img cond
+            img_cond = []
+            for cam_idx, cam in enumerate(CAMERA_NAMES):
+                cam_img = nobs_dict["cam_obs_" + cam]
+                B, _, C, H, W = cam_img.shape
+                cam_img = cam_img.reshape(B, -1, H, W)
+                features, pos = self.backbones[cam_idx](cam_img)
+                features = features[0]  # take the last layer feature
+                img_cond.append(
+                    torch.flatten(self.bb_input_proj(features), start_dim=1)
+                )
+            img_cond = torch.concatenate(img_cond, axis=-1)
+            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+
+        # build input
         B, _ = rob_obs.shape
         Da = self.action_dim
         Ta = self.n_action_steps
         self.roll_cfg = kwargs.get("roll_cfg", None)
-
-        # build input
         device = self.device
         dtype = self.dtype
-
-        # condition throught global feature
         shape = (B, Ta, Da)
         cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
 
         # run sampling
         nsample = self.conditional_sample(
             cond_data,
-            cond=cond,
+            cond=agg_cond,
             roll_cfg=self.roll_cfg,
             **self.kwargs,
         )
@@ -135,15 +155,31 @@ class DiffusionPolicy(ModuleAttrMixin):
         # normalize input
         nbatch = self.normalizer.normalize(batch)
         trajectory = nbatch[self.action_key]
-        env_obs = nbatch[self.env_obs_key]
-        rob_obs = nbatch[self.rob_obs_key]
 
-        env_obs = env_obs.reshape(env_obs.shape[0], -1)
-        rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
-
-        cond = None
+        agg_cond = None
         if not self.mm:
-            cond = torch.concatenate([rob_obs, env_obs], axis=-1)
+            # low dim cond
+            rob_obs = nbatch[self.rob_obs_key]
+            rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
+            env_obs = torch.tensor([], device=rob_obs.device)
+            if self.env_obs_key in nbatch:
+                env_obs = nbatch[self.env_obs_key]
+                env_obs = env_obs.reshape(env_obs.shape[0], -1)
+            low_dim_cond = torch.concatenate([rob_obs, env_obs], axis=-1)
+
+            # img cond
+            img_cond = []
+            for cam_idx, cam in enumerate(CAMERA_NAMES):
+                cam_img = batch["cam_obs_" + cam]
+                B, _, C, H, W = cam_img.shape
+                cam_img = cam_img.reshape(B, -1, H, W)
+                features, pos = self.backbones[cam_idx](cam_img)
+                features = features[0]  # take the last layer feature
+                img_cond.append(
+                    torch.flatten(self.bb_input_proj(features), start_dim=1)
+                )
+            img_cond = torch.concatenate(img_cond, axis=-1)
+            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -160,7 +196,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
 
         # Predict the noise residual
-        pred = self.model(noisy_trajectory, timesteps, cond=cond)
+        pred = self.model(noisy_trajectory, timesteps, cond=agg_cond)
 
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":
