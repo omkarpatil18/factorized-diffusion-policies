@@ -1,4 +1,5 @@
 import os
+import cv2
 import random
 import torch
 import numpy as np
@@ -72,6 +73,7 @@ def get_env_obs_dim(filepath):
     if filepath == "toolhang_low_dim":
         return 44
     return 0
+
 
 # number of cameras
 def get_num_cameras():
@@ -186,3 +188,43 @@ class JsonLogger:
 
     def get_last_log(self):
         return copy.deepcopy(self.last_log)
+
+
+def save_videos(video, dt=0.02, video_path=None):
+    """
+    Save videos of rollouts
+    video: list
+        Torch tensor of images [num_cam, depth, height, width]
+    """
+    if isinstance(video, list):
+        cam_names = list(video[0].keys())
+        _, h, w = video[0][cam_names[0]].shape
+        w = w * len(cam_names)
+        fps = int(1 / dt)
+        out = cv2.VideoWriter(video_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+        for ts, image_dict in enumerate(video):
+            images = []
+            for cam_name in cam_names:
+                image = image_dict[cam_name]
+                image = image[:, :, [2, 1, 0]]  # swap B and R channel
+                images.append(image)
+            images = np.concatenate(images, axis=1)
+            out.write(images)
+        out.release()
+        print(f"Saved video to: {video_path}")
+    elif isinstance(video, dict):
+        cam_names = list(video.keys())
+        all_cam_videos = []
+        for cam_name in cam_names:
+            all_cam_videos.append(video[cam_name])
+        all_cam_videos = np.concatenate(all_cam_videos, axis=2)  # width dimension
+
+        n_frames, _, h, w = all_cam_videos.shape
+        fps = int(1 / dt)
+        out = cv2.VideoWriter(video_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+        for t in range(n_frames):
+            image = all_cam_videos[t]
+            image = image[:, :, [2, 1, 0]]  # swap B and R channel
+            out.write(image)
+        out.release()
+        print(f"Saved video to: {video_path}")

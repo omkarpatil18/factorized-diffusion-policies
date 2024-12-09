@@ -100,12 +100,13 @@ class DiffusionPolicy(ModuleAttrMixin):
         # set cond
         agg_cond = None
         if not self.mm:
-            # low_dim cond
-            assert self.rob_obs_key in nobs_dict
-            env_obs = nobs_dict[self.env_obs_key]
+            # low dim cond
             rob_obs = nobs_dict[self.rob_obs_key]
-            env_obs = env_obs.reshape(env_obs.shape[0], -1)
             rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
+            env_obs = torch.tensor([], device=rob_obs.device)
+            if self.env_obs_key in nobs_dict:
+                env_obs = nobs_dict[self.env_obs_key]
+                env_obs = env_obs.reshape(env_obs.shape[0], -1)
             low_dim_cond = torch.concatenate([rob_obs, env_obs], axis=-1)
 
             # img cond

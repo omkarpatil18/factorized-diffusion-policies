@@ -84,13 +84,13 @@ class PolicyRollout:
             bp.to(device)
             self.base_policies.append(bp)
 
-    def get_model_pred(self, env_obs_history, rob_obs_history):
+    def get_model_pred(self, rob_obs_history, **kwargs):
         """Get the model prediction for the current state."""
         fs_policy = self.base_policies[0]  # for normalizer
         with torch.no_grad():
             obs_dict = {
-                fs_policy.env_obs_key: env_obs_history,
                 fs_policy.rob_obs_key: rob_obs_history,
+                **kwargs,  # env_obs_history and visual inputs
             }
             if self.compose:
                 result = comp_inference.predict_action(
