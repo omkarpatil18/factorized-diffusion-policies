@@ -332,14 +332,24 @@ class RLBenchDataset(Dataset):
         }
         if len(self.env_obs_keys) > 0:
             data["env_obs_" + "_".join(self.env_obs_keys)] = []
+        low_dim_keys = list(data.keys())
+        img_keys = []
         for cam in CAMERA_NAMES:
-            data["cam_obs_" + cam] = []
+            img_keys.append("cam_obs_" + cam)
+            data[img_keys[-1]] = []
 
+        # iterate over the dataset
         for seq_idx in range(len(self)):
             for key, val in self[seq_idx].items():
                 data[key].append(val)
-        npdata = {key: np.array(value) for key, value in data.items()}
-        normalizer.fit(data=npdata, last_n_dims=1, mode=mode, **kwargs)
+
+        # normalize
+        low_dim_data = {key: np.array(data[key]) for key in low_dim_keys}
+        normalizer.fit(data=low_dim_data, last_n_dims=1, mode=mode, **kwargs)
+
+        img_data = {key: np.array(data[key]) for key in img_keys}
+        normalizer.fit(data=img_data, last_n_dims=2, mode=mode, **kwargs)
+
         return normalizer
 
 

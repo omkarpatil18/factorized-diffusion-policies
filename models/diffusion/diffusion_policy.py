@@ -47,8 +47,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         # resnet backbone
         self.backbones = []
         for _ in CAMERA_NAMES:
-            backbone = build_resnet_backbone(img_enc)
-            self.backbones.append(backbone)
+            self.backbones.append(build_resnet_backbone(img_enc))
         self.backbones = nn.ModuleList(self.backbones)
         self.bb_input_proj = nn.Conv2d(
             self.backbones[0].num_channels, img_enc.output_dim, kernel_size=1

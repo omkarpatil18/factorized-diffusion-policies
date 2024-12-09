@@ -65,7 +65,7 @@ class RLBenchRollout(PolicyRollout):
                     for key in roll_cfg.datasets.rob_obs_keys:
                         robs = np.expand_dims(obs.__dict__[key], 0)
                         if len(robs.shape) < 2:  # for gripper open
-                            robs = np.expand_dims(robs, axis=1)
+                            robs = np.expand_dims(robs, axis=0)
                         rob_obs.append(robs)
 
                     cam_obs = get_cam_obs(obs=obs, camera_names=CAMERA_NAMES)
@@ -100,7 +100,8 @@ class RLBenchRollout(PolicyRollout):
             )
             if roll_cfg.rec_video:
                 save_videos(
-                    video=video_frames, video_path=os.path.join(OUTPUT_DIR, f"rollout_{rollout_id}.mp4")
+                    video=video_frames,
+                    video_path=os.path.join(OUTPUT_DIR, f"rollout_{rollout_id}.mp4"),
                 )
 
         success_rate = np.mean(np.array(highest_rewards) == env_max_reward)
@@ -140,7 +141,7 @@ def get_cam_obs(obs, camera_names):
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
-    set_seed(100043)
+    set_seed(100042)
     OmegaConf.resolve(cfg)
     rollout = RLBenchRollout(cfg)
     rollout.run()

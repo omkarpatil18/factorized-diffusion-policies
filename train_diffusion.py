@@ -253,6 +253,25 @@ class TrainDiffusion(BaseTrainer):
                             # log epoch average validation loss
                             step_log["val_loss"] = val_loss
 
+                # run diffusion sampling on a test batch
+                if (self.epoch % cfg.training.sample_every) == 0:
+                    with torch.no_grad():
+                        # sample trajectory from testing set, and evaluate difference
+                        batch = test_sampling_batch  # already on gpu
+                        gt_action = batch[self.model.action_key]
+                        del batch[self.model.action_key]
+                        result = policy.predict_action(obs_dict=batch)
+                        pred_action = result["action_pred"]
+                        mse = torch.nn.functional.mse_loss(pred_action, gt_action)
+                        # log
+                        step_log["test_action_mse_error"] = mse.item()
+                        # release RAM
+                        del batch
+                        del gt_action
+                        del result
+                        del pred_action
+                        del mse
+
                 # checkpoint
                 if (self.epoch % cfg.training.checkpoint_every) == 0:
                     # checkpointing
