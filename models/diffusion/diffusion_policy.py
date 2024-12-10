@@ -45,12 +45,12 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
 
         # resnet backbone
-        self.backbones = []
-        for _ in CAMERA_NAMES:
-            self.backbones.append(build_resnet_backbone(img_enc))
-        self.backbones = nn.ModuleList(self.backbones)
+        self.backbones = {}
+        for cam in CAMERA_NAMES:
+            self.backbones[cam] = build_resnet_backbone(img_enc)
+        self.backbones = nn.ModuleDict(self.backbones)
         self.bb_input_proj = nn.Conv2d(
-            self.backbones[0].num_channels, img_enc.output_dim, kernel_size=1
+            self.backbones[cam].num_channels, img_enc.output_dim, kernel_size=1
         )
 
         self.mm = mm  # motion model
@@ -110,11 +110,11 @@ class DiffusionPolicy(ModuleAttrMixin):
 
             # img cond
             img_cond = []
-            for cam_idx, cam in enumerate(CAMERA_NAMES):
+            for cam in CAMERA_NAMES:
                 cam_img = nobs_dict["cam_obs_" + cam]
                 B, _, C, H, W = cam_img.shape
                 cam_img = cam_img.reshape(B, -1, H, W)
-                features, pos = self.backbones[cam_idx](cam_img)
+                features, pos = self.backbones[cam](cam_img)
                 features = features[0]  # take the last layer feature
                 img_cond.append(
                     torch.flatten(self.bb_input_proj(features), start_dim=1)
@@ -169,11 +169,11 @@ class DiffusionPolicy(ModuleAttrMixin):
 
             # img cond
             img_cond = []
-            for cam_idx, cam in enumerate(CAMERA_NAMES):
+            for cam in CAMERA_NAMES:
                 cam_img = batch["cam_obs_" + cam]
                 B, _, C, H, W = cam_img.shape
                 cam_img = cam_img.reshape(B, -1, H, W)
-                features, pos = self.backbones[cam_idx](cam_img)
+                features, pos = self.backbones[cam](cam_img)
                 features = features[0]  # take the last layer feature
                 img_cond.append(
                     torch.flatten(self.bb_input_proj(features), start_dim=1)

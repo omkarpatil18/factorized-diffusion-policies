@@ -348,7 +348,7 @@ class RLBenchDataset(Dataset):
         normalizer.fit(data=low_dim_data, last_n_dims=1, mode=mode, **kwargs)
 
         img_data = {key: np.array(data[key]) for key in img_keys}
-        normalizer.fit(data=img_data, last_n_dims=2, mode=mode, **kwargs)
+        normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
 
         return normalizer
 

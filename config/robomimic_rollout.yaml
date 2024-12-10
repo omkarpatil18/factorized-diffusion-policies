@@ -19,7 +19,7 @@ action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
 rob_obs_keys: ${datasets.rob_obs_keys} 
 max_traj_len: ${get_max_traj_len:'${datasets.filepath}'}
-rollout_steps: 2
+rollout_steps: 8
 max_demos: null # filler
 mm: false # true only for mm-only rollouts
 mm_bb: mm_100 # motion model tag

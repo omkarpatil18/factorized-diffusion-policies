@@ -141,7 +141,7 @@ def get_cam_obs(obs, camera_names):
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
-    set_seed(100042)
+    set_seed(42)
     OmegaConf.resolve(cfg)
     rollout = RLBenchRollout(cfg)
     rollout.run()

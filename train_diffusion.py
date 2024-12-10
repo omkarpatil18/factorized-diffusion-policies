@@ -105,7 +105,7 @@ class TrainDiffusion(BaseTrainer):
             print(f"Training with {train_dataset.n_demos} demonstrations! ...")
             normalizer = train_dataset.get_normalizer()
         elif isinstance(train_dataset, ConcatDataset):
-            raise NotImplementedError  # Haven't figured out the normalizer
+            raise NotImplementedError  # Yet to figure out stuff
             for ds in train_dataset.datasets:
                 print(f"Training with {ds.n_demos} demonstrations for {str(ds)}! ...")
         train_dataloader = DataLoader(train_dataset, **cfg.dataloader)

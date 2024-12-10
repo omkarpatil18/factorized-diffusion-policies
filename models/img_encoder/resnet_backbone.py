@@ -80,11 +80,11 @@ class BackboneBase(nn.Module):
         #         parameter.requires_grad_(False)
         if return_interm_layers:
             return_layers = {
-                "layer1": "0",
-                "layer2": "1",
+                "layer1": "4",
+                "layer2": "3",
                 "layer3": "2",
-                "layer4": "3",
-                "avgpool": "4",
+                "layer4": "1",
+                "avgpool": "0",
             }
         else:
             return_layers = {"avgpool": "0"}
