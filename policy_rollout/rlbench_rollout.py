@@ -36,7 +36,7 @@ class RLBenchRollout(PolicyRollout):
         OUTPUT_DIR = self.OUTPUT_DIR
         env = Environment(
             action_mode=MoveArmThenGripper(
-                arm_action_mode=JointPosition(), gripper_action_mode=Discrete()
+                arm_action_mode=JointVelocity(), gripper_action_mode=Discrete()
             ),
             obs_config=ObservationConfig(),
             robot_setup="panda",
@@ -141,7 +141,7 @@ def get_cam_obs(obs, camera_names):
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
-    set_seed(42)
+    set_seed(0)
     OmegaConf.resolve(cfg)
     rollout = RLBenchRollout(cfg)
     rollout.run()

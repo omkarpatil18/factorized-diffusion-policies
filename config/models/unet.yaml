@@ -1,15 +1,25 @@
+n_obs_steps: ${datasets.n_obs_steps}
+n_action_steps: ${datasets.n_action_steps} 
 obs_dim: ${datasets.obs_dim}
 action_dim: ${datasets.action_dim}
-n_obs_steps: 5
-n_action_steps: 25 # has to be 4n+1
 
 policy:
-  _target_: models.diffusion_policy.DiffusionPolicy
+  _target_: models.diffusion.diffusion_policy.DiffusionPolicy
   task_name: ${task_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
   env_obs_keys: ${datasets.env_obs_keys}
   rob_obs_keys: ${datasets.rob_obs_keys}
+  mm: ${mm}
+  mm_bb: ${mm_bb}
+
+  img_enc:
+    backbone: resnet18
+    dilation: false # we replace stride with dilation in the last convolutional block (DC5)
+    position_embedding: sine
+    output_dim: 64
+    masks: false # return interrim layers
+    lr_backbone: 1e-4
 
   model:
     _target_: models.unet.conditional_unet1d.ConditionalUnet1D
@@ -20,7 +30,6 @@ policy:
     kernel_size: 5
     n_groups: 8
     cond_predict_scale: True
-    
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 

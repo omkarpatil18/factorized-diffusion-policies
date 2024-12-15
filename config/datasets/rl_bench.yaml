@@ -4,7 +4,7 @@ filepath: open_grill
 obs_dim: ${eval:'${policy.img_enc.output_dim}*${get_num_cameras:} + 8'}
 action_dim: 8
 n_obs_steps: 1
-n_action_steps: 8
+n_action_steps: 9
 max_demos: ${max_demos}
 
 # following are used from robomimic
@@ -33,7 +33,7 @@ pad_frame_stack : True
 
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
-action_keys : ["joint_positions", "gripper_open"] #, "rewards", "dones"]
+action_keys : ["joint_velocities", "gripper_open"] #, "rewards", "dones"]
 env_obs_keys : [] 
 rob_obs_keys : ["joint_positions", "gripper_open"] 
 # one of [None, "last"] - set to "last" to include goal observations in each batch

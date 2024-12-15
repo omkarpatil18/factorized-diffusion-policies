@@ -79,8 +79,10 @@ class LinearNormalizer(DictOfTensorMixin):
         ori_mode = mode
         if isinstance(data, dict):
             for key, value in data.items():
-                if "js" in key or "joint" in key:  # min-max normalization
-                    mode = "joint_limits"
+                if "js" in key or "joint_position" in key:  # custom limits
+                    mode += "_joint"
+                if "gripper" in key:
+                    mode += "_gripper"
                 self.params_dict[key] = _fit(
                     value,
                     last_n_dims=last_n_dims,
@@ -260,7 +262,13 @@ def _fit(
     fit_offset=True,
     device="cpu",
 ):
-    assert mode in ["joint_limits", "limits", "gaussian"]
+    assert mode in [
+        "limits_joint",
+        "limits_gripper",
+        "limits_joint_gripper",
+        "limits",
+        "gaussian",
+    ]
     assert last_n_dims >= 0
     assert output_max > output_min
 
@@ -326,6 +334,11 @@ def _fit(
             offset = -input_mean * scale
         else:
             offset = torch.zeros_like(input_mean)
+
+    # don't normalize the gripper dimension
+    if "gripper" in mode:
+        scale[-1] = 1
+        offset[-1] = 0
 
     # save
     this_params = nn.ParameterDict(

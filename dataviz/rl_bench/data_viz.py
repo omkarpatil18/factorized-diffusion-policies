@@ -9,7 +9,7 @@ from utils.misc import DATA_DIR, HOME, get_model_ckpt
 
 import cv2
 
-TASK_NAME = "open_grill"
+TASK_NAME = "open_box"
 
 paths = get_model_ckpt(DATA_DIR, TASK_NAME, ["right_shoulder_rgb"], return_all=True)
 ep_folders = set([path[0] for path in paths])

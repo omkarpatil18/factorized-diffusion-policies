@@ -4,7 +4,8 @@ Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_
 Assumptions made by the code
 - The FS policy is spec first followed by the motion model
 - Joint state action has the word 'js' or 'joint' in it's key for the normalizer to deal with it
-- Action when joint position starts with it followed by the gripper open/close
+- Gripper has the work 'gripper' in the key for the normalizer to ignore it
+- Action when joint position starts with it followed by the gripper open (last)
 """
 
 import os
@@ -59,11 +60,11 @@ class TrainDiffusion(BaseTrainer):
         self.mm = cfg.mm
         self.loss_func = self.model.compute_loss
 
-        # pytorch_total_params = sum(
-        #     p.numel() for p in self.ema_model.parameters() if p.requires_grad
-        # )
-        # print(f"=== Total trainable parameters: {pytorch_total_params} ===")
         # configure training state
+        pytorch_total_params = sum(
+            p.numel() for p in self.ema_model.parameters() if p.requires_grad
+        )
+        print(f"=== Total trainable parameters: {pytorch_total_params} ===")
         self.optimizer = hydra.utils.instantiate(
             cfg.optimizer, params=self.model.parameters()
         )

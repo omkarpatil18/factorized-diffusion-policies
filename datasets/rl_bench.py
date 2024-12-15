@@ -404,7 +404,7 @@ def get_datasets(**kwargs):
         # cmd file num check: du -a | sed '/.*\.\/.*\/.*/!d' | cut -d/ -f2 | sort | uniq -c
         dataset_len = len(data[low_dim_keys[0]])
         for i in range(dataset_len):
-            ep_len = len(data["joint_positions"][i])
+            ep_len = len(data[low_dim_keys[0]][i])
             for key in data.keys():
                 if key != "path":
                     assert (

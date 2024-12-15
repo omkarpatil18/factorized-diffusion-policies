@@ -4,7 +4,7 @@ from rlbench.action_modes.arm_action_modes import JointVelocity, JointPosition
 from rlbench.action_modes.gripper_action_modes import Discrete
 from rlbench.environment import Environment
 from rlbench.observation_config import ObservationConfig
-from rlbench.tasks import CloseDrawer
+from rlbench.tasks import CloseMicrowave
 import time
 
 obs_config = ObservationConfig()
@@ -23,7 +23,7 @@ env.launch()
 steps_per_task = 100
 num_episodes = 5
 
-task = env.get_task(CloseDrawer)
+task = env.get_task(CloseMicrowave)
 task.sample_variation()  # random variation
 demo = task.get_demos(1, live_demos=True)
 

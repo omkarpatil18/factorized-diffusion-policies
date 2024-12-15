@@ -10,17 +10,17 @@ device: "cuda:0"
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_${max_demos}_v2
+full_name: ${model_name}_${max_demos}_v5
 
 dataloader:
-  batch_size: 256
+  batch_size: 64
   num_workers: 1
   shuffle: True
   pin_memory: True
   persistent_workers: False
 
 val_dataloader:
-  batch_size: 256
+  batch_size: 64
   num_workers: 1
   shuffle: True
   pin_memory: True
