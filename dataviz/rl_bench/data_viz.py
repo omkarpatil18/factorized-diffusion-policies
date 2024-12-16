@@ -20,7 +20,8 @@ for ep in ep_folders:
         key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
     )
     for im in imgs:
-        front_rgb = cv2.cvtColor(cv2.imread(im), cv2.COLOR_RGB2BGR)
+        front_rgb = cv2.imread(im)
+        # front_rgb = cv2.cvtColor(front_rgb, cv2.COLOR_BGR2RGB)
         cv2.imshow("right_shoulder_rgb", front_rgb)
         cv2.waitKey(10)
     cv2.waitKey(20)

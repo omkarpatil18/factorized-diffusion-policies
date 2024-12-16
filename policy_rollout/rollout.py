@@ -79,6 +79,7 @@ class PolicyRollout:
         for tr_obj in tr_objs:
             try:
                 bp = tr_obj.ema_model
+                assert bp is not None
             except:
                 bp = tr_obj.model
             bp.to(device)

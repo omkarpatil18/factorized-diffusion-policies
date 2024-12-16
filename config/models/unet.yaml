@@ -14,12 +14,12 @@ policy:
   mm_bb: ${mm_bb}
 
   img_enc:
-    backbone: resnet18
-    dilation: false # we replace stride with dilation in the last convolutional block (DC5)
-    position_embedding: sine
-    output_dim: 64
-    masks: false # return interrim layers
-    lr_backbone: 1e-4
+  #   backbone: resnet18
+  #   dilation: false # we replace stride with dilation in the last convolutional block (DC5)
+  #   position_embedding: sine
+    output_dim: 512
+  #   masks: false # return interrim layers
+  #   lr_backbone: 1e-6
 
   model:
     _target_: models.unet.conditional_unet1d.ConditionalUnet1D
@@ -33,17 +33,27 @@ policy:
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 
+  # noise_scheduler:
+  #   _target_: diffusers.schedulers.scheduling_ddim.DDIMScheduler
+  #   num_train_timesteps: 100
+  #   beta_start: 0.0001
+  #   beta_end: 0.02
+  #   # beta_schedule is important
+  #   # this is the best we found
+  #   beta_schedule: squaredcos_cap_v2
+  #   clip_sample: True
+  #   set_alpha_to_one: True
+  #   steps_offset: 0
+  #   prediction_type: epsilon # or sample
+
   noise_scheduler:
-    _target_: diffusers.schedulers.scheduling_ddim.DDIMScheduler
+    _target_: diffusers.schedulers.scheduling_ddpm.DDPMScheduler
     num_train_timesteps: 100
     beta_start: 0.0001
     beta_end: 0.02
-    # beta_schedule is important
-    # this is the best we found
     beta_schedule: squaredcos_cap_v2
-    clip_sample: True
-    set_alpha_to_one: True
-    steps_offset: 0
+    variance_type: fixed_small # Yilun's paper uses fixed_small_log instead, but easy to cause Nan
+    clip_sample: True # required when predict_epsilon=False
     prediction_type: epsilon # or sample
 
   obs_dim: ${obs_dim}

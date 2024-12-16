@@ -8,6 +8,7 @@ from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 from models.tools.normalizer import LinearNormalizer
 from models.tools.module_attr_mixin import ModuleAttrMixin
 from models.img_encoder.resnet_backbone import build_resnet_backbone
+from models.img_encoder.resnet import get_resnet, replace_bn_with_gn
 from utils.misc import CAMERA_NAMES
 
 
@@ -26,7 +27,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         num_inference_steps=None,
         mm=False,
         mm_bb=None,
-        img_enc=None,  # config
+        # img_enc=None,  # config
         # parameters passed to step
         **kwargs,
     ):
@@ -47,11 +48,17 @@ class DiffusionPolicy(ModuleAttrMixin):
         # resnet backbone
         self.backbones = {}
         for cam in CAMERA_NAMES:
-            self.backbones[cam] = build_resnet_backbone(img_enc)
+            # self.backbones[cam] = build_resnet_backbone(img_enc)
+
+            # IMPORTANT!
+            # replace all BatchNorm with GroupNorm to work with EMA
+            # performance will tank if you forget to do this!
+            self.backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
+
         self.backbones = nn.ModuleDict(self.backbones)
-        self.bb_input_proj = nn.Conv2d(
-            self.backbones[cam].num_channels, img_enc.output_dim, kernel_size=1
-        )
+        # self.bb_input_proj = nn.Conv2d(
+        #     self.backbones[cam].num_channels, img_enc.output_dim, kernel_size=1
+        # )
 
         self.mm = mm  # motion model
         self.kwargs = kwargs
@@ -114,11 +121,14 @@ class DiffusionPolicy(ModuleAttrMixin):
                 cam_img = nobs_dict["cam_obs_" + cam]
                 B, _, C, H, W = cam_img.shape
                 cam_img = cam_img.reshape(B, -1, H, W)
-                features, pos = self.backbones[cam](cam_img)
-                features = features[0]  # take the last layer feature
-                img_cond.append(
-                    torch.flatten(self.bb_input_proj(features), start_dim=1)
-                )
+                # features, pos = self.backbones[cam](cam_img)
+                # features = features[0]  # take the last layer feature
+                # img_cond.append(
+                #     torch.flatten(self.bb_input_proj(features), start_dim=1)
+                # )
+
+                features = self.backbones[cam](cam_img)
+                img_cond.append(features)
             img_cond = torch.concatenate(img_cond, axis=-1)
             agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
 
@@ -173,11 +183,14 @@ class DiffusionPolicy(ModuleAttrMixin):
                 cam_img = batch["cam_obs_" + cam]
                 B, _, C, H, W = cam_img.shape
                 cam_img = cam_img.reshape(B, -1, H, W)
-                features, pos = self.backbones[cam](cam_img)
-                features = features[0]  # take the last layer feature
-                img_cond.append(
-                    torch.flatten(self.bb_input_proj(features), start_dim=1)
-                )
+                # features, pos = self.backbones[cam](cam_img)
+                # features = features[0]  # take the last layer feature
+                # img_cond.append(
+                #     torch.flatten(self.bb_input_proj(features), start_dim=1)
+                # )
+
+                features = self.backbones[cam](cam_img)
+                img_cond.append(features)
             img_cond = torch.concatenate(img_cond, axis=-1)
             agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
 

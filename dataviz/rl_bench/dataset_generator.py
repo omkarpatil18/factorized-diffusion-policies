@@ -18,7 +18,7 @@ import rlbench.backend.task as task
 from rlbench import ObservationConfig
 from rlbench.action_modes.action_mode import MoveArmThenGripper
 from rlbench.action_modes.arm_action_modes import JointVelocity, JointPosition
-from rlbench.action_modes.gripper_action_modes import Discrete
+from rlbench.action_modes.gripper_action_modes import Discrete, GripperJointPosition
 from rlbench.backend import utils
 from rlbench.backend.const import *
 from rlbench.backend.utils import task_file_to_task_class
@@ -191,7 +191,7 @@ def run(i, lock, task_index, variation_count, results, file_lock, tasks, args):
         obs_config.front_camera.render_mode = RenderMode.OPENGL3
 
     rlbench_env = Environment(
-        action_mode=MoveArmThenGripper(JointVelocity(), Discrete()),
+        action_mode=MoveArmThenGripper(JointPosition(), GripperJointPosition()),
         obs_config=obs_config,
         arm_max_velocity=args.arm_max_velocity,
         arm_max_acceleration=args.arm_max_acceleration,

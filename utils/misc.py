@@ -13,7 +13,7 @@ import mujoco
 # HOME = "/home/local/ASUAD/opatil3/"
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
 HOME = "/home/local/ASURITE/opatil3/"
-DATA_DIR = "/media/scratch2/omkar/datasets/compositional_robotics"
+DATA_DIR = "/home/local/ASURITE/opatil3/datasets/rlbench"
 
 CAMERA_NAMES = [
     "front_rgb",

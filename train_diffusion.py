@@ -62,7 +62,7 @@ class TrainDiffusion(BaseTrainer):
 
         # configure training state
         pytorch_total_params = sum(
-            p.numel() for p in self.ema_model.parameters() if p.requires_grad
+            p.numel() for p in self.model.parameters() if p.requires_grad
         )
         print(f"=== Total trainable parameters: {pytorch_total_params} ===")
         self.optimizer = hydra.utils.instantiate(
@@ -102,7 +102,9 @@ class TrainDiffusion(BaseTrainer):
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
         # define dataloaders
-        if isinstance(train_dataset, RoboMimicDataset) or isinstance(train_dataset, RLBenchDataset):
+        if isinstance(train_dataset, RoboMimicDataset) or isinstance(
+            train_dataset, RLBenchDataset
+        ):
             print(f"Training with {train_dataset.n_demos} demonstrations! ...")
             normalizer = train_dataset.get_normalizer()
         elif isinstance(train_dataset, ConcatDataset):

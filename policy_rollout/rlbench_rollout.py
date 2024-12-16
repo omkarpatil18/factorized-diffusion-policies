@@ -36,7 +36,7 @@ class RLBenchRollout(PolicyRollout):
         OUTPUT_DIR = self.OUTPUT_DIR
         env = Environment(
             action_mode=MoveArmThenGripper(
-                arm_action_mode=JointVelocity(), gripper_action_mode=Discrete()
+                arm_action_mode=JointPosition(), gripper_action_mode=Discrete()
             ),
             obs_config=ObservationConfig(),
             robot_setup="panda",
@@ -128,7 +128,6 @@ def get_cam_obs(obs, camera_names):
     cam_obs = {}
     for cam_name in camera_names:
         cam_im = getattr(obs, cam_name)
-        cam_im = cv2.cvtColor(cam_im, cv2.COLOR_RGB2BGR)
         cam_im = rearrange(cam_im, "h w c -> c h w")
         cam_obs["cam_obs_" + cam_name] = cam_im
     return cam_obs
