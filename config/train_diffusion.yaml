@@ -1,10 +1,10 @@
 defaults:
-  - models@_here_: unet
+  - models@_here_: dit
   - datasets: robo_mimic
   - _self_
 
 task_name: ${datasets.filepath}
-model_name:  ${eval:'"mm2_${task_name}" if ${mm} else "unet"'}
+model_name:  ${eval:'"mm2_${task_name}" if ${mm} else "${arch_name}"'}
 exp_name: compositional_robotics
 device: "cuda:0"
 max_demos: null # all = null
@@ -26,13 +26,6 @@ val_dataloader:
   pin_memory: True
   persistent_workers: False
 
-optimizer:
-  _target_: torch.optim.AdamW
-  lr: 1.0e-4
-  betas: [0.95, 0.999]
-  eps: 1.0e-8
-  weight_decay: 1.0e-6 # 1e-3 for DiT/1e-6 for UNet
-
 training:
   mm_bb: ${mm_bb}
   device: ${device}
@@ -42,7 +35,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 5000
+  num_epochs: 2500
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control

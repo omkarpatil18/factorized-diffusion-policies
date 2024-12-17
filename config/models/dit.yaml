@@ -2,6 +2,14 @@ n_obs_steps: ${datasets.n_obs_steps}
 n_action_steps: ${datasets.n_action_steps} 
 obs_dim: ${datasets.obs_dim}
 action_dim: ${datasets.action_dim}
+arch_name: dit
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 1.0e-4
+  betas: [0.90, 0.95]
+  eps: 1.0e-8
+  weight_decay: 1.0e-3
 
 policy:
   _target_: models.diffusion.diffusion_policy.DiffusionPolicy
@@ -14,12 +22,7 @@ policy:
   mm_bb: ${mm_bb}
 
   img_enc:
-    # backbone: resnet18
-    # dilation: false # we replace stride with dilation in the last convolutional block (DC5)
-    # position_embedding: sine
     output_dim: 512
-    # masks: false # return interrim layers
-    # lr_backbone: 1e-4
 
   model:
     _target_: models.diffusion.dit_model.DiT
