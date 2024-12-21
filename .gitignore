@@ -161,7 +161,7 @@ cython_debug/
 
 .vscode/*
 MUJOCO_LOG.*
-outputs/*
+outputs
 multirun/*
 data/*
 training/*

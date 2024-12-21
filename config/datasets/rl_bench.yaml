@@ -1,8 +1,8 @@
 _target_: datasets.rl_bench.get_datasets
 folder: rlbench
 filepath: open_grill
-obs_dim: ${eval:'${policy.img_enc.output_dim}*${get_num_cameras:} + 8'}
-action_dim: 8
+obs_dim: ${eval:'${policy.img_enc.output_dim}*${get_num_cameras:} + 9'}
+action_dim: 9
 n_obs_steps: 1
 n_action_steps: 9
 max_demos: ${max_demos}
@@ -33,8 +33,8 @@ pad_frame_stack : True
 
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
-action_keys : ["joint_positions", "gripper_open"] #, "rewards", "dones"]
+action_keys : ["joint_positions", "gripper_joint_positions"] #, "rewards", "dones"]
 env_obs_keys : [] 
-rob_obs_keys : ["joint_positions", "gripper_open"] 
+rob_obs_keys : ["joint_positions", "gripper_joint_positions"] 
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null

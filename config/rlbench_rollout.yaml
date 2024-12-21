@@ -23,7 +23,9 @@ max_demos: null # filler
 mm: false # true only for mm-only rollouts
 mm_bb: null # motion 
 comp_weights: null
-max_traj_len: 200 
+max_traj_len: 200
+replay_ds: 1 # 0 is none; 1 is replaying the scene; 
+# 2 is replaying the scene and the action
 
 logging:
   project: compositional_robotics

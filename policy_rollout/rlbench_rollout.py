@@ -1,19 +1,21 @@
 """RLBench rollout code only works for obs history=1"""
 
-import cv2
 import os
 import sys
 import copy
 import pathlib
 import torch
 import hydra
+import pickle
 import numpy as np
+from os import listdir
+from os.path import join, isfile
 from einops import rearrange
 from omegaconf import OmegaConf
 from hydra.core.hydra_config import HydraConfig
 from rlbench.action_modes.action_mode import MoveArmThenGripper
 from rlbench.action_modes.arm_action_modes import JointVelocity, JointPosition
-from rlbench.action_modes.gripper_action_modes import Discrete
+from rlbench.action_modes.gripper_action_modes import Discrete, GripperJointPosition
 from rlbench.environment import Environment
 from rlbench.observation_config import ObservationConfig
 from rlbench.backend.utils import task_file_to_task_class
@@ -36,9 +38,10 @@ class RLBenchRollout(PolicyRollout):
         OUTPUT_DIR = self.OUTPUT_DIR
         env = Environment(
             action_mode=MoveArmThenGripper(
-                arm_action_mode=JointPosition(), gripper_action_mode=Discrete()
+                arm_action_mode=JointPosition(),
+                gripper_action_mode=GripperJointPosition(),
             ),
-            obs_config=ObservationConfig(),
+            obs_config=ObservationConfig(gripper_joint_positions=True),
             robot_setup="panda",
             headless=not roll_cfg.gui,
         )
@@ -49,10 +52,19 @@ class RLBenchRollout(PolicyRollout):
         episode_returns = []
         highest_rewards = []
         num_rollouts = roll_cfg.num_rollouts
+        rollout_steps = roll_cfg.rollout_steps
+        if roll_cfg.replay_ds > 0:
+            demo_list, action_data = get_demos(roll_cfg)
 
         for rollout_id in range(num_rollouts):
             # reset env
-            _, obs = task.reset()
+            demo_obj = None
+            if roll_cfg.replay_ds > 0:
+                print(f"""Replaying scene {rollout_id} from collected demos >>>>>""")
+                demo_obj = demo_list[rollout_id]
+                _, obs = task.reset_to_demo(demo_obj)
+            else:
+                _, obs = task.reset(demo_obj)
 
             video_frames = []  # for visualization
             rewards = []
@@ -76,14 +88,29 @@ class RLBenchRollout(PolicyRollout):
                     for cam, im in cam_obs.items():
                         cam_obs[cam] = np.expand_dims(np.expand_dims(im, 0), 0)
 
-                    # get action from policy
-                    act_h = self.get_model_pred(
-                        rob_obs_history=low_dim_obs, **cam_obs
-                    ).squeeze(0)
-                    # action_horizon = act_h.shape[0]
-                    for h in range(roll_cfg.rollout_steps):
+                    # get action from policy or demos
+                    if roll_cfg.replay_ds > 1:
+                        act_h = []
+                        action_keys = action_data.keys()
+                        for r in range(rollout_steps):
+                            act_h.append([])
+                            for key in action_keys:
+                                act_h[-1].append(
+                                    action_data[key][rollout_id][steps + r]
+                                )
+                            act_h[-1] = np.concatenate(act_h[-1], axis=0)
+                    else:
+                        act_h = (
+                            self.get_model_pred(rob_obs_history=low_dim_obs, **cam_obs)
+                            .squeeze(0)
+                            .cpu()
+                            .numpy()
+                        )
+
+                    # rollout the action
+                    for h in range(rollout_steps):
                         steps += 1
-                        act = act_h[h].cpu().numpy()
+                        act = act_h[h]
                         # step the environment
                         obs, reward, terminate = task.step(act)
 
@@ -124,6 +151,37 @@ class RLBenchRollout(PolicyRollout):
         env.shutdown()
 
 
+def get_demos(cfg) -> list:
+    """Get the saved demos"""
+    demo_list = []
+    action_keys = list(cfg.action_keys)
+    action_data = {key: [] for key in action_keys}  # store all data here
+
+    task_folder = join(DATA_DIR, cfg.datasets.folder, cfg.datasets.filepath)
+    for dir in listdir(task_folder):  # variations
+        eps_path = join(task_folder, dir, "episodes")
+        for ep in listdir(eps_path):  # episodes
+            ep_path = join(eps_path, ep)
+
+            # read pkl file for low dim info
+            with open(join(ep_path, "low_dim_obs.pkl"), "rb") as f:
+                low_dim_obs = pickle.load(f)
+                demo_list.append(low_dim_obs)
+                for key in action_keys:
+                    action_data[key].append([])
+                for obs in low_dim_obs._observations:
+                    for key in action_keys:
+                        action_data[key][-1].append(obs.__dict__[key])
+                for key in action_keys:
+                    action_data[key][-1] = np.array(action_data[key][-1])
+                    if len(action_data[key][-1].shape) < 2:
+                        action_data[key][-1] = np.expand_dims(
+                            action_data[key][-1], axis=1
+                        )
+
+    return demo_list, action_data
+
+
 def get_cam_obs(obs, camera_names):
     cam_obs = {}
     for cam_name in camera_names:
@@ -140,7 +198,7 @@ def get_cam_obs(obs, camera_names):
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
-    set_seed(42)
+    set_seed(1)
     OmegaConf.resolve(cfg)
     rollout = RLBenchRollout(cfg)
     rollout.run()

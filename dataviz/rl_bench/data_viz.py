@@ -2,26 +2,67 @@ import os
 from os import listdir
 from os.path import join, isfile
 import sys
+import numpy as np
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
-from utils.misc import DATA_DIR, HOME, get_model_ckpt
-
+from utils.misc import DATA_DIR, HOME, CAMERA_NAMES
 
 import cv2
+import imageio
 
-TASK_NAME = "open_box"
+TASK_NAME = "close_box"
+data = {}
+for cam in CAMERA_NAMES:
+    data[cam] = []
 
-paths = get_model_ckpt(DATA_DIR, TASK_NAME, ["right_shoulder_rgb"], return_all=True)
-ep_folders = set([path[0] for path in paths])
-for ep in ep_folders:
-    print(f"Showing {ep.replace(DATA_DIR, '')} ...")
-    imgs = sorted(
-        [join(ep, f) for f in listdir(ep) if isfile(join(ep, f))],
-        key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
-    )
-    for im in imgs:
-        front_rgb = cv2.imread(im)
-        # front_rgb = cv2.cvtColor(front_rgb, cv2.COLOR_BGR2RGB)
-        cv2.imshow("right_shoulder_rgb", front_rgb)
-        cv2.waitKey(10)
-    cv2.waitKey(20)
+# store gifs/videos
+save_dir = f"{HOME}src/compositional_robotics/dataviz/rl_bench/outputs/{TASK_NAME}"
+if not os.path.exists(save_dir):
+    os.makedirs(save_dir)
+
+# read and store all cam imgs
+task_folder = join(DATA_DIR, "rlbench", TASK_NAME)
+for dir in listdir(task_folder):  # variations
+    eps_path = join(task_folder, dir, "episodes")
+    for ep in listdir(eps_path):  # episodes
+        ep_path = join(eps_path, ep)
+        for cam in CAMERA_NAMES:  # cameras
+            cam_folder = join(ep_path, cam)
+            cam_img_paths = sorted(
+                [
+                    join(cam_folder, f)
+                    for f in listdir(cam_folder)
+                    if isfile(join(cam_folder, f))
+                ],
+                key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
+            )
+            img_array = []
+            for img_path in cam_img_paths:
+                cv_img = cv2.imread(img_path)
+                cv_img = cv2.cvtColor(cv_img, cv2.COLOR_BGR2RGB)
+                img_array.append(np.asarray(cv_img))
+            img_array = np.array(img_array)
+            # for img in cam_imgs:
+            #     img_array.append(imageio.imread(img))
+            data[cam].append(img_array)
+
+# cat all cam imgs
+eps_imgs = []
+num_eps = len(eps_path)
+for eps_idx in range(num_eps):
+    eps_imgs.append(
+        np.concatenate([data[cam][eps_idx] for cam in CAMERA_NAMES], axis=2)
+    )  # cat along width
+
+for eps_idx in range(num_eps):
+    ep_img_stack = eps_imgs[eps_idx]
+    print("Generating demo viz")
+    with imageio.get_writer(
+        # f"{save_dir}/{eps_idx}.gif", mode="I", duration=0.1
+        f"{save_dir}/{eps_idx}.mp4",
+        fps=20,
+    ) as writer:
+        for im in list(ep_img_stack):
+            writer.append_data(im)
+    if eps_idx > 13:
+        break
