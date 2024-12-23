@@ -2,6 +2,7 @@ import os
 import cv2
 import random
 import torch
+import imageio
 import numpy as np
 from einops import rearrange
 from typing import Optional, Callable, Any
@@ -191,25 +192,27 @@ class JsonLogger:
         return copy.deepcopy(self.last_log)
 
 
-def save_videos(video, dt=0.2, video_path=None):
+def save_videos(video, dt=0.05, video_path=None):
     """
     Save videos of rollouts
-    video:
+    video:`
         List of dicts with key- cam name and value- img array chw in BGR
     """
     cam_names = list(video[0].keys())
-    _, h, w = video[0][cam_names[0]].shape
-    w = w * len(cam_names)
     fps = int(1 / dt)
-    out = cv2.VideoWriter(video_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
     img_arr = []
-    for ts, image_dict in enumerate(video):
+    for image_dict in video:
         images = []
         for cam_name in cam_names:
-            image = image_dict[cam_name]
-            images.append(image)
-        img_arr.append(rearrange(np.concatenate(images, axis=2), "c h w -> h w c"))
-    for img in img_arr:
-        out.write(img)
-    out.release()
+            bgr_img = rearrange(image_dict[cam_name], "c h w -> h w c")
+            rgb_img = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2RGB)
+            images.append(rgb_img)
+        img_arr.append(np.concatenate(images, axis=1))
+    with imageio.get_writer(
+        video_path,
+        fps=fps,
+    ) as writer:
+        for im in list(img_arr):
+            writer.append_data(im)
+
     print(f"Saved video to: {video_path}")

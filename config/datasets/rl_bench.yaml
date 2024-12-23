@@ -4,7 +4,7 @@ filepath: open_grill
 obs_dim: ${eval:'${policy.img_enc.output_dim}*${get_num_cameras:} + 9'}
 action_dim: 9
 n_obs_steps: 1
-n_action_steps: 9
+n_action_steps: 17
 max_demos: ${max_demos}
 
 # following are used from robomimic

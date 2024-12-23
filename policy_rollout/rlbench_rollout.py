@@ -7,6 +7,7 @@ import pathlib
 import torch
 import hydra
 import pickle
+import cv2
 import numpy as np
 from os import listdir
 from os.path import join, isfile
@@ -40,6 +41,7 @@ class RLBenchRollout(PolicyRollout):
             action_mode=MoveArmThenGripper(
                 arm_action_mode=JointPosition(),
                 gripper_action_mode=GripperJointPosition(),
+                # gripper_action_mode=Discrete(),
             ),
             obs_config=ObservationConfig(gripper_joint_positions=True),
             robot_setup="panda",
@@ -125,7 +127,7 @@ class RLBenchRollout(PolicyRollout):
             print(
                 f"Rollout for {roll_cfg.datasets.filepath}: {rollout_id}\n{episode_return=}, {episode_highest_reward=}, {env_max_reward=}, Success: {episode_highest_reward==env_max_reward}"
             )
-            if roll_cfg.rec_video:
+            if rollout_id % int(roll_cfg.rec_every) == 0:
                 save_videos(
                     video=video_frames,
                     video_path=os.path.join(OUTPUT_DIR, f"rollout_{rollout_id}.mp4"),
@@ -186,6 +188,7 @@ def get_cam_obs(obs, camera_names):
     cam_obs = {}
     for cam_name in camera_names:
         cam_im = getattr(obs, cam_name)
+        cam_im = cv2.cvtColor(cam_im, cv2.COLOR_RGB2BGR)
         cam_im = rearrange(cam_im, "h w c -> c h w")
         cam_obs["cam_obs_" + cam_name] = cam_im
     return cam_obs

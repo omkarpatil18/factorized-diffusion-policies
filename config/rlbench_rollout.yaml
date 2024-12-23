@@ -13,17 +13,17 @@ ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 gui: true
-rec_video: false
+rec_every: 5 # rec every x rollouts
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
 rob_obs_keys: ${datasets.rob_obs_keys} 
-rollout_steps: 9
+rollout_steps: 7
 max_demos: null # filler
 mm: false # true only for mm-only rollouts
 mm_bb: null # motion 
 comp_weights: null
-max_traj_len: 200
+max_traj_len: 250
 replay_ds: 1 # 0 is none; 1 is replaying the scene; 
 # 2 is replaying the scene and the action
 
