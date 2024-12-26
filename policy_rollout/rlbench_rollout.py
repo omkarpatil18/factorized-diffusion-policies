@@ -37,20 +37,21 @@ class RLBenchRollout(PolicyRollout):
     def run(self):
         roll_cfg = self.roll_cfg
         OUTPUT_DIR = self.OUTPUT_DIR
+
+        # setup the environment and rollout params
         env = Environment(
             action_mode=MoveArmThenGripper(
                 arm_action_mode=JointPosition(),
-                gripper_action_mode=GripperJointPosition(),
-                # gripper_action_mode=Discrete(),
+                # gripper_action_mode=GripperJointPosition(),
+                gripper_action_mode=Discrete(),
             ),
             obs_config=ObservationConfig(gripper_joint_positions=True),
             robot_setup="panda",
             headless=not roll_cfg.gui,
         )
         env.launch()
-
         task = env.get_task(task_file_to_task_class(roll_cfg.datasets.filepath))
-        env_max_reward = 1  # Hardcoded as we don't do reward shaping
+        env_max_reward = 1  # hardcoded as we don't do reward shaping
         episode_returns = []
         highest_rewards = []
         num_rollouts = roll_cfg.num_rollouts
@@ -72,24 +73,31 @@ class RLBenchRollout(PolicyRollout):
             rewards = []
             terminate = False
             with torch.inference_mode():
-                steps = 0  # count the num of action steps
+                steps = 0
+                # form input to the model: low_dim and cam
+                rob_obs = []
+                for key in roll_cfg.datasets.rob_obs_keys:
+                    robs = np.expand_dims(obs.__dict__[key], 0)
+                    if len(robs.shape) < 2:  # for gripper open
+                        robs = np.expand_dims(robs, axis=0)
+                    rob_obs.append(robs)
+
+                cam_obs = get_cam_obs(obs=obs, camera_names=CAMERA_NAMES)
+                video_frames.append(copy.deepcopy(cam_obs))
+
+                # repeat for obs horizon and add batch dim
+                low_dim_obs = np.expand_dims(np.concatenate(rob_obs, axis=1), 0)
+                low_dim_obs = np.repeat(
+                    low_dim_obs, roll_cfg.datasets.n_obs_steps, axis=1
+                )
+                for cam, im in cam_obs.items():
+                    cam_obs[cam] = np.expand_dims(np.expand_dims(im, 0), 0)
+                    cam_obs[cam] = np.repeat(
+                        cam_obs[cam], roll_cfg.datasets.n_obs_steps, axis=1
+                    )
+
+                # loop over the environment
                 while steps < roll_cfg.max_traj_len and not terminate:
-                    # form input to the model
-                    rob_obs = []
-                    for key in roll_cfg.datasets.rob_obs_keys:
-                        robs = np.expand_dims(obs.__dict__[key], 0)
-                        if len(robs.shape) < 2:  # for gripper open
-                            robs = np.expand_dims(robs, axis=0)
-                        rob_obs.append(robs)
-
-                    cam_obs = get_cam_obs(obs=obs, camera_names=CAMERA_NAMES)
-                    video_frames.append(copy.deepcopy(cam_obs))
-
-                    # add batch dim
-                    low_dim_obs = np.expand_dims(np.concatenate(rob_obs, axis=1), 0)
-                    for cam, im in cam_obs.items():
-                        cam_obs[cam] = np.expand_dims(np.expand_dims(im, 0), 0)
-
                     # get action from policy or demos
                     if roll_cfg.replay_ds > 1:
                         act_h = []
@@ -115,6 +123,23 @@ class RLBenchRollout(PolicyRollout):
                         act = act_h[h]
                         # step the environment
                         obs, reward, terminate = task.step(act)
+
+                        # update low dim obs input to the model
+                        new_rob_obs = []
+                        for key in roll_cfg.datasets.rob_obs_keys:
+                            robs = np.expand_dims(obs.__dict__[key], 0)
+                            if len(robs.shape) < 2:  # for gripper open
+                                robs = np.expand_dims(robs, axis=0)
+                            new_rob_obs.append(robs)
+                        low_dim_obs = np.roll(low_dim_obs, shift=-1, axis=1)
+                        low_dim_obs[:, -1, :] = np.concatenate(new_rob_obs, axis=1)
+
+                        # update cam obs input to the model
+                        new_cam_obs = get_cam_obs(obs=obs, camera_names=CAMERA_NAMES)
+                        video_frames.append(copy.deepcopy(new_cam_obs))
+                        for cam, im in new_cam_obs.items():
+                            cam_obs[cam] = np.roll(cam_obs[cam], shift=-1, axis=1)
+                            cam_obs[cam][0, -1, ...] = im
 
                         # for visualization
                         rewards.append(reward)

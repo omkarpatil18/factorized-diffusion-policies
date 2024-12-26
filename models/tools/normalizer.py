@@ -83,6 +83,8 @@ class LinearNormalizer(DictOfTensorMixin):
                     mode += "_joint"
                 if "gripper" in key:
                     mode += "_gripper"
+                if "cam_obs" in key:
+                    mode += "_cam_obs"
                 self.params_dict[key] = _fit(
                     value,
                     last_n_dims=last_n_dims,
@@ -266,6 +268,7 @@ def _fit(
         "limits_joint",
         "limits_gripper",
         "limits_joint_gripper",
+        "limits_cam_obs",
         "limits",
         "gaussian",
     ]
@@ -292,8 +295,8 @@ def _fit(
     input_mean = data.mean(axis=0)
     input_std = data.std(axis=0)
 
+    # min-max for franka joint position
     if "joint" in mode:
-        # change to Franka joint limits
         input_min[:7] = torch.tensor(
             FRANKA_JOINT_LIMITS[:, 0], dtype=dtype, device=device
         )

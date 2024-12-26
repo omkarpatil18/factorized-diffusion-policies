@@ -21,7 +21,6 @@ import robomimic.utils.log_utils as LogUtils
 import robomimic.utils.tensor_utils as TensorUtils
 
 
-# TODO: rob and env obs split is no longer needed (?)
 class RLBenchDataset(Dataset):
 
     def __init__(

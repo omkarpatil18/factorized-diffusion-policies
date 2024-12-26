@@ -10,7 +10,7 @@ device: "cuda:0"
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_${max_demos}_v3
+full_name: ${model_name}_${max_demos}_v4
 
 dataloader:
   batch_size: 64
@@ -35,15 +35,15 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 2500
+  num_epochs: 2000
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control
   # in epochs
   rollout_every: 50
   checkpoint_every: 250
-  val_every: 1
-  sample_every: 5
+  val_every: 5
+  sample_every: 10
   # steps per epoch
   max_train_steps: null
   max_val_steps: null

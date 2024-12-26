@@ -191,7 +191,7 @@ def run(i, lock, task_index, variation_count, results, file_lock, tasks, args):
         obs_config.front_camera.render_mode = RenderMode.OPENGL3
 
     rlbench_env = Environment(
-        action_mode=MoveArmThenGripper(JointPosition(), GripperJointPosition()),
+        action_mode=MoveArmThenGripper(JointVelocity(), Discrete()),
         obs_config=obs_config,
         arm_max_velocity=args.arm_max_velocity,
         arm_max_acceleration=args.arm_max_acceleration,

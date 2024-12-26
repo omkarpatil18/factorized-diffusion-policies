@@ -10,7 +10,7 @@ from utils.misc import DATA_DIR, HOME, CAMERA_NAMES
 import cv2
 import imageio
 
-TASK_NAME = "close_box"
+TASK_NAME = "open_fridge"
 data = {}
 for cam in CAMERA_NAMES:
     data[cam] = []
