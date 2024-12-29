@@ -25,6 +25,8 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import DATA_DIR, HOME, CAMERA_NAMES, set_seed, save_videos
 from policy_rollout.rollout import PolicyRollout
 
+img_size = [96, 96]
+
 
 class RLBenchRollout(PolicyRollout):
     def __init__(self, roll_cfg):
@@ -39,13 +41,20 @@ class RLBenchRollout(PolicyRollout):
         OUTPUT_DIR = self.OUTPUT_DIR
 
         # setup the environment and rollout params
+        obs_config = ObservationConfig()
+        obs_config.set_all(True)
+        obs_config.right_shoulder_camera.image_size = img_size
+        obs_config.left_shoulder_camera.image_size = img_size
+        obs_config.overhead_camera.image_size = img_size
+        obs_config.wrist_camera.image_size = img_size
+        obs_config.front_camera.image_size = img_size
         env = Environment(
             action_mode=MoveArmThenGripper(
                 arm_action_mode=JointPosition(),
                 # gripper_action_mode=GripperJointPosition(),
                 gripper_action_mode=Discrete(),
             ),
-            obs_config=ObservationConfig(gripper_joint_positions=True),
+            obs_config=obs_config,
             robot_setup="panda",
             headless=not roll_cfg.gui,
         )
@@ -91,7 +100,7 @@ class RLBenchRollout(PolicyRollout):
                     low_dim_obs, roll_cfg.datasets.n_obs_steps, axis=1
                 )
                 for cam, im in cam_obs.items():
-                    cam_obs[cam] = np.expand_dims(np.expand_dims(im, 0), 0)
+                    cam_obs[cam] = np.expand_dims(np.expand_dims(im / 255, 0), 0)
                     cam_obs[cam] = np.repeat(
                         cam_obs[cam], roll_cfg.datasets.n_obs_steps, axis=1
                     )
@@ -139,7 +148,7 @@ class RLBenchRollout(PolicyRollout):
                         video_frames.append(copy.deepcopy(new_cam_obs))
                         for cam, im in new_cam_obs.items():
                             cam_obs[cam] = np.roll(cam_obs[cam], shift=-1, axis=1)
-                            cam_obs[cam][0, -1, ...] = im
+                            cam_obs[cam][0, -1, ...] = im / 255
 
                         # for visualization
                         rewards.append(reward)
@@ -184,7 +193,7 @@ def get_demos(cfg) -> list:
     action_keys = list(cfg.action_keys)
     action_data = {key: [] for key in action_keys}  # store all data here
 
-    task_folder = join(DATA_DIR, cfg.datasets.folder, cfg.datasets.filepath)
+    task_folder = join(DATA_DIR, cfg.datasets.filepath)
     for dir in listdir(task_folder):  # variations
         eps_path = join(task_folder, dir, "episodes")
         for ep in listdir(eps_path):  # episodes

@@ -191,10 +191,10 @@ def run(i, lock, task_index, variation_count, results, file_lock, tasks, args):
         obs_config.front_camera.render_mode = RenderMode.OPENGL3
 
     rlbench_env = Environment(
-        action_mode=MoveArmThenGripper(JointVelocity(), Discrete()),
+        action_mode=MoveArmThenGripper(JointPosition(), Discrete()),
         obs_config=obs_config,
-        arm_max_velocity=args.arm_max_velocity,
-        arm_max_acceleration=args.arm_max_acceleration,
+        # arm_max_velocity=args.arm_max_velocity,
+        # arm_max_acceleration=args.arm_max_acceleration,
         headless=True,
     )
     rlbench_env.launch()
@@ -291,7 +291,7 @@ def parse_args():
     parser.add_argument(
         "--save_path",
         type=str,
-        default=os.path.join(DATA_DIR, "rlbench"),
+        default=os.path.join(DATA_DIR),
         help="Where to save the demos.",
     )
     parser.add_argument(
@@ -304,7 +304,7 @@ def parse_args():
         "--image_size",
         nargs=2,
         type=int,
-        default=[128, 128],
+        default=[96, 96],
         help="The size of the images to save.",
     )
     parser.add_argument(
@@ -323,7 +323,7 @@ def parse_args():
     parser.add_argument(
         "--episodes_per_task",
         type=int,
-        default=100,
+        default=250,
         help="The number of episodes to collect per task.",
     )
     parser.add_argument(

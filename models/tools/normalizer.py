@@ -342,6 +342,10 @@ def _fit(
     if "gripper" in mode:
         scale[-1] = 1
         offset[-1] = 0
+    # important! don't normalize images with the data mean/var
+    if "cam_obs" in mode:
+        scale[:] = 1
+        offset[:] = 0
 
     # save
     this_params = nn.ParameterDict(

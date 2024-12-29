@@ -176,7 +176,6 @@ class TrainDiffusion(BaseTrainer):
                         batch = dict_apply(
                             batch, lambda x: x.to(device, non_blocking=True)
                         )
-
                         # compute loss
                         raw_loss = self.loss_func(batch, mm_policy=self.mm_policy)
                         loss = raw_loss / cfg.training.gradient_accumulate_every
@@ -310,6 +309,7 @@ class TrainDiffusion(BaseTrainer):
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True)
 OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
+
 
 # datasets=robo_mimic ++datasets.filepath=lift_low_dim ++logging.mode="disabled" ++max_demos=5
 # datasets=rl_bench ++datasets.filepath=open_box ++logging.mode="disabled" ++max_demos=50
