@@ -256,7 +256,7 @@ class TrainDiffusion(BaseTrainer):
                             step_log["val_loss"] = val_loss
 
                 # run diffusion sampling on a test batch
-                if (self.epoch % cfg.training.sample_every) == 0:
+                if (self.epoch % cfg.training.sample_every) == 0 and self.mm_policy is None:
                     with torch.no_grad():
                         # sample trajectory from testing set, and evaluate difference
                         batch = test_sampling_batch  # already on gpu

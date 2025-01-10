@@ -3,6 +3,7 @@ import torch
 import numpy as np
 from typing import Dict
 from omegaconf import OmegaConf
+from utils.misc import CAMERA_NAMES
 
 
 def predict_action(
@@ -19,26 +20,34 @@ def predict_action(
     fs_policy = base_policies[0]
     mm_policy = base_policies[1]
     noise_scheduler = hydra.utils.instantiate(roll_cfg.policy.noise_scheduler)
-    action_key = fs_policy.action_key
-    normalizer = fs_policy.normalizer
-
     env_obs_key = fs_policy.env_obs_key
     rob_obs_key = fs_policy.rob_obs_key
-    env_obs = obs_dict[env_obs_key]
-    rob_obs = obs_dict[rob_obs_key]
+    action_key = fs_policy.action_key
+    normalizer = fs_policy.normalizer
+    nobs_dict = normalizer.normalize(obs_dict)
 
-    env_obs = (
-        normalizer[env_obs_key].normalize(obs_dict[env_obs_key]).to(roll_cfg.device)
-    )  # converts np to torch
-    rob_obs = (
-        normalizer[rob_obs_key].normalize(obs_dict[rob_obs_key]).to(roll_cfg.device)
-    )  # converts np to torch
+    # low dim cond
+    rob_obs = nobs_dict[rob_obs_key]  # B, O_H, O_RobDim
+    env_obs = torch.tensor([], device=rob_obs.device)
+    if env_obs_key in nobs_dict:
+        env_obs = nobs_dict[env_obs_key]  # B, O_H, O_EnvDim
+    low_dim_cond = torch.concatenate([rob_obs, env_obs], axis=-1)  # B, O_H, O_Dim
 
-    env_obs = env_obs.reshape(env_obs.shape[0], -1)
-    rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
+    # img cond
+    img_cond = []
+    for cam in CAMERA_NAMES:
+        cam_img = nobs_dict["cam_obs_" + cam]
+        B, O_H, C, H, W = cam_img.shape
+        cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+        features = fs_policy.backbones[cam](cam_img)
+        img_cond.append(features)  # B*O_H, Hid_dim
+    img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
+    img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
 
+    # build agg conds
+    cond_fs = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+    cond_fs = cond_fs.flatten(start_dim=1)
     cond_mm = None
-    cond_fs = torch.concatenate([rob_obs, env_obs], axis=-1)
 
     # build input
     B, _ = cond_fs.shape

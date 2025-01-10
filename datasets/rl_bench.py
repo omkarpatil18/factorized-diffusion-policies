@@ -413,7 +413,8 @@ def get_datasets(**kwargs):
     # train test split
     mask = np.full(dataset_len, False)
     mask[: int(dataset_len * 0.8)] = True
-    np.random.shuffle(mask)
+    # shuffling turned off so that cm training (= mm training
+    # np.random.shuffle(mask)
     train_data = {key: list(itertools.compress(data[key], mask)) for key in data.keys()}
     val_data = {key: list(itertools.compress(data[key], ~mask)) for key in data.keys()}
 
@@ -421,7 +422,8 @@ def get_datasets(**kwargs):
     train_dataset_len = len(train_data[low_dim_keys[0]])
     fs_mask = np.full(train_dataset_len, False)
     fs_mask[: int(cfg.max_demos)] = True
-    np.random.shuffle(fs_mask)
+    # shuffling turned off so that cm training (= mm training
+    # np.random.shuffle(fs_mask)
     train_data = {
         key: list(itertools.compress(train_data[key], fs_mask))
         for key in train_data.keys()

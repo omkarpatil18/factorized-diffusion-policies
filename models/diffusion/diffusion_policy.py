@@ -11,6 +11,10 @@ from models.img_encoder.resnet_backbone import build_resnet_backbone
 from models.img_encoder.resnet import get_resnet, replace_bn_with_gn
 from utils.misc import CAMERA_NAMES
 
+"""
+TODO
+- Remove img encoders for motion model
+"""
 
 class DiffusionPolicy(ModuleAttrMixin):
     def __init__(
@@ -108,11 +112,9 @@ class DiffusionPolicy(ModuleAttrMixin):
         if not self.mm:
             # low dim cond
             rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
-            # rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
             env_obs = torch.tensor([], device=rob_obs.device)
             if self.env_obs_key in nobs_dict:
                 env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
-                # env_obs = env_obs.reshape(env_obs.shape[0], -1)
             low_dim_cond = torch.concatenate(
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
@@ -123,12 +125,6 @@ class DiffusionPolicy(ModuleAttrMixin):
                 cam_img = nobs_dict["cam_obs_" + cam]
                 B, O_H, C, H, W = cam_img.shape
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                # features, pos = self.backbones[cam](cam_img)
-                # features = features[0]  # take the last layer feature
-                # img_cond.append(
-                #     torch.flatten(self.bb_input_proj(features), start_dim=1)
-                # )
-
                 features = self.backbones[cam](cam_img)
                 img_cond.append(features)  # B*O_H, Hid_dim
             img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
@@ -137,7 +133,7 @@ class DiffusionPolicy(ModuleAttrMixin):
             agg_cond = agg_cond.flatten(start_dim=1)
 
         # build input
-        B, O_H, _ = rob_obs.shape
+        B, _, _ = nobs_dict[self.rob_obs_key].shape
         Da = self.action_dim
         Ta = self.n_action_steps
         self.roll_cfg = kwargs.get("roll_cfg", None)
@@ -174,11 +170,9 @@ class DiffusionPolicy(ModuleAttrMixin):
         if not self.mm:
             # low dim cond
             rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
-            # rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
             env_obs = torch.tensor([], device=rob_obs.device)
             if self.env_obs_key in nbatch:
                 env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
-                # env_obs = env_obs.reshape(env_obs.shape[0], -1)
             low_dim_cond = torch.concatenate(
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
@@ -186,15 +180,9 @@ class DiffusionPolicy(ModuleAttrMixin):
             # img cond
             img_cond = []
             for cam in CAMERA_NAMES:
-                cam_img = batch["cam_obs_" + cam]
+                cam_img = nbatch["cam_obs_" + cam]
                 B, O_H, C, H, W = cam_img.shape
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                # features, pos = self.backbones[cam](cam_img)
-                # features = features[0]  # take the last layer feature
-                # img_cond.append(
-                #     torch.flatten(self.bb_input_proj(features), start_dim=1)
-                # )
-
                 features = self.backbones[cam](cam_img)
                 img_cond.append(features)  # B*O_H, Hid_dim
             img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
@@ -236,12 +224,29 @@ class DiffusionPolicy(ModuleAttrMixin):
         # normalize input
         nbatch = self.normalizer.normalize(batch)
         trajectory = nbatch[self.action_key]
-        env_obs = nbatch[self.env_obs_key]
-        rob_obs = nbatch[self.rob_obs_key]
+        agg_cond = None
+        if not self.mm:
+            # low dim cond
+            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+            env_obs = torch.tensor([], device=rob_obs.device)
+            if self.env_obs_key in nbatch:
+                env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
+            low_dim_cond = torch.concatenate(
+                [rob_obs, env_obs], axis=-1
+            )  # B, O_H, O_Dim
 
-        env_obs = env_obs.reshape(env_obs.shape[0], -1)
-        rob_obs = rob_obs.reshape(rob_obs.shape[0], -1)
-        cond = torch.concatenate([rob_obs, env_obs], axis=-1)
+            # img cond
+            img_cond = []
+            for cam in CAMERA_NAMES:
+                cam_img = nbatch["cam_obs_" + cam]
+                B, O_H, C, H, W = cam_img.shape
+                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                features = self.backbones[cam](cam_img)
+                img_cond.append(features)  # B*O_H, Hid_dim
+            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
+            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            agg_cond = agg_cond.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -264,34 +269,34 @@ class DiffusionPolicy(ModuleAttrMixin):
             with torch.no_grad():
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
 
-                # ############## fancy noising scheme ##############
-                # mm_noise = torch.randn(trajectory.shape, device=trajectory.device)
-                # mm_timesteps = torch.randint(
-                #     0,
-                #     self.noise_scheduler.config.num_train_timesteps,
-                #     (bsz,),
-                #     device=trajectory.device,
-                # ).long()
-                # mm_timesteps = torch.minimum(mm_timesteps, timesteps)
+                ############## fancy noising scheme ##############
+                mm_noise = torch.randn(trajectory.shape, device=trajectory.device)
+                mm_timesteps = torch.randint(
+                    0,
+                    self.noise_scheduler.config.num_train_timesteps,
+                    (bsz,),
+                    device=trajectory.device,
+                ).long()
+                mm_timesteps = torch.minimum(mm_timesteps, timesteps)
 
-                # alphas_cumprod = self.noise_scheduler.alphas_cumprod.to(
-                #     device=trajectory.device
-                # )
-                # alphas_cumprod = alphas_cumprod.to(dtype=trajectory.dtype)
-                # mm_timesteps = mm_timesteps.to(trajectory.device)
-                # sqrt_one_minus_alpha_prod = (1 - alphas_cumprod[mm_timesteps]) ** 0.5
-                # sqrt_one_minus_alpha_prod = sqrt_one_minus_alpha_prod.flatten()
-                # while len(sqrt_one_minus_alpha_prod.shape) < len(trajectory.shape):
-                #     sqrt_one_minus_alpha_prod = sqrt_one_minus_alpha_prod.unsqueeze(-1)
-                # pred += sqrt_one_minus_alpha_prod * mm_noise
-                # ##################################################
+                alphas_cumprod = self.noise_scheduler.alphas_cumprod.to(
+                    device=trajectory.device
+                )
+                alphas_cumprod = alphas_cumprod.to(dtype=trajectory.dtype)
+                mm_timesteps = mm_timesteps.to(trajectory.device)
+                sqrt_one_minus_alpha_prod = (1 - alphas_cumprod[mm_timesteps]) ** 0.5
+                sqrt_one_minus_alpha_prod = sqrt_one_minus_alpha_prod.flatten()
+                while len(sqrt_one_minus_alpha_prod.shape) < len(trajectory.shape):
+                    sqrt_one_minus_alpha_prod = sqrt_one_minus_alpha_prod.unsqueeze(-1)
+                pred += sqrt_one_minus_alpha_prod * mm_noise
+                ##################################################
 
                 pred[..., -1] = 0  # let cond policy control the gipper
                 _, AS_mm, _ = pred.shape
         fs_inp = torch.concatenate(
             (noisy_trajectory, pred), dim=1
         )  # cat along the time axis
-        pred += self.model(fs_inp, timesteps, cond=cond)[:, :AS_mm, :]
+        pred += self.model(fs_inp, timesteps, cond=agg_cond)[:, :AS_mm, :]
         # pred += self.model(trajectory, timesteps, cond=cond)
 
         # calculate loss

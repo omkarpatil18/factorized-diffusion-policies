@@ -4,13 +4,13 @@ defaults:
   - _self_
 
 task_name: ${datasets.filepath}
-model_name:  ${eval:'"mm2_${task_name}" if ${mm} else "${arch_name}"'}
+model_name:  ${eval:'"mm_${task_name}" if ${mm} else "${arch_name}"'}
 exp_name: compositional_robotics
-device: "cuda:0"
+device: "cuda:0"  
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_${max_demos}_v1
+full_name: ${model_name}_${max_demos}_v4
 
 dataloader:
   batch_size: 64
