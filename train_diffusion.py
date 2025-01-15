@@ -97,7 +97,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss
+            self.loss_func = self.model.compute_cond_loss4
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
@@ -256,7 +256,9 @@ class TrainDiffusion(BaseTrainer):
                             step_log["val_loss"] = val_loss
 
                 # run diffusion sampling on a test batch
-                if (self.epoch % cfg.training.sample_every) == 0 and self.mm_policy is None:
+                if (
+                    self.epoch % cfg.training.sample_every
+                ) == 0 and self.mm_policy is None:
                     with torch.no_grad():
                         # sample trajectory from testing set, and evaluate difference
                         batch = test_sampling_batch  # already on gpu
