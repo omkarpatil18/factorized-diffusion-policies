@@ -6,6 +6,12 @@ Assumptions made by the code
 - Joint state action has the word 'js' or 'joint' in it's key for the normalizer to deal with it
 - Gripper has the work 'gripper' in the key for the normalizer to ignore it
 - Action when joint position starts with it followed by the gripper open (last)
+
+Version history
+- v3: cond model takes mm score as input
+- v4: cond model indep of mm score
+- v5/v6/v8: cond model takes noised cond as input (1e-4,1e-3,1e-2)
+- v7: mm's gripper action also considered
 """
 
 import os
@@ -97,7 +103,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss4
+            self.loss_func = self.model.compute_cond_loss5
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)

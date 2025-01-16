@@ -435,7 +435,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
                 # pred[..., -1] = 0  # let cond policy control the gipper
         # add some noise to agg_cond
-        agg_cond += (0.0001**0.5) * torch.randn(
+        agg_cond += (0.001**0.5) * torch.randn(
             (agg_cond.shape), dtype=agg_cond.dtype
         ).to(agg_cond.device)
         pred += self.model(noisy_trajectory, timesteps, cond=agg_cond)
