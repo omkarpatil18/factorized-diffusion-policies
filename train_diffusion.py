@@ -8,10 +8,25 @@ Assumptions made by the code
 - Action when joint position starts with it followed by the gripper open (last)
 
 Version history
-- v3: cond model takes mm score as input
+- ~v1: baseline 02h7
+- vx1: baseline 03h15
+
+- ~v3: cond model takes mm score as input
 - v4: cond model indep of mm score
-- v5/v6/v8: cond model takes noised cond as input (1e-4,1e-3,1e-2)
+- ~v5/v6/v8: cond model takes noised cond as input (1e-4,1e-3,1e-2)
 - v7: mm's gripper action also considered
+- ~v9: o5_h7, noisy cond input to model
+- ~va1/va2: ~distinct motion and cond model datasets
+- ~va3: gripper joint position
+- va4: 03h15 discrete gripper
+- ~va5: o2h3 discrete gripper
+- ~va6: o3h15, noisy cond input to model 1e-3
+
+- mm:  h7 discrete gripper
+- ~mm2: h7 gripper joint pos
+- mm3: h15 discrete gripper
+- ~mm4: h3 discrete gripper
+- mm5: no gripper action
 """
 
 import os
@@ -103,7 +118,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss5
+            self.loss_func = self.model.compute_cond_loss4
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)

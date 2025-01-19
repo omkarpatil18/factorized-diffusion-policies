@@ -35,6 +35,7 @@ class RLBenchDataset(Dataset):
         pad_seq_length=True,
         get_pad_mask=False,
         cache_mode=None,
+        mm=False,  # motion model
     ):
         """
         Dataset class for fetching sequences of experience.
@@ -67,6 +68,7 @@ class RLBenchDataset(Dataset):
                 in memory - this is by far the fastest for data loading. Set to None to use no caching - in this case, every batch sample is
                 retrieved via file i/o. You should almost never set this to None, even for large
                 image datasets.
+            mm (bool): True/False. True => does not fetch image data
         """
 
         super(RLBenchDataset, self).__init__()
@@ -89,6 +91,7 @@ class RLBenchDataset(Dataset):
         self.pad_seq_length = pad_seq_length
         self.pad_frame_stack = pad_frame_stack
         self.get_pad_mask = get_pad_mask
+        self.mm = mm
 
         # create maps between sequences and demos
         self.load_demo_info()
@@ -226,15 +229,16 @@ class RLBenchDataset(Dataset):
         )
 
         # handle camera obs
-        for cam in CAMERA_NAMES:
-            cam_obs_seq = self.get_key_sequence_from_demo(
-                demo_id,
-                index_in_demo=index_in_demo,
-                keys=[cam],
-                num_frames_to_stack=self.n_frame_stack - 1,
-                seq_length=1,
-            )
-            meta["cam_obs_" + cam] = np.array(cam_obs_seq[cam])
+        if not self.mm:
+            for cam in CAMERA_NAMES:
+                cam_obs_seq = self.get_key_sequence_from_demo(
+                    demo_id,
+                    index_in_demo=index_in_demo,
+                    keys=[cam],
+                    num_frames_to_stack=self.n_frame_stack - 1,
+                    seq_length=1,
+                )
+                meta["cam_obs_" + cam] = np.array(cam_obs_seq[cam])
 
         return meta
 
@@ -346,8 +350,9 @@ class RLBenchDataset(Dataset):
         low_dim_data = {key: np.array(data[key]) for key in low_dim_keys}
         normalizer.fit(data=low_dim_data, last_n_dims=1, mode=mode, **kwargs)
 
-        img_data = {key: np.array(data[key]) for key in img_keys}
-        normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
+        if not self.mm:
+            img_data = {key: np.array(data[key]) for key in img_keys}
+            normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
 
         return normalizer
 
@@ -358,8 +363,9 @@ def get_datasets(**kwargs):
     # init the storage
     low_dim_keys = list(set([*cfg.env_obs_keys, *cfg.rob_obs_keys, *cfg.action_keys]))
     data = {key: [] for key in low_dim_keys}  # store all data here
-    for cam in CAMERA_NAMES:
-        data[cam] = []
+    if not cfg.mm:
+        for cam in CAMERA_NAMES:
+            data[cam] = []
     data["path"] = []
 
     task_folder = join(DATA_DIR, cfg.filepath)
@@ -368,23 +374,24 @@ def get_datasets(**kwargs):
         for ep in listdir(eps_path):  # episodes
             ep_path = join(eps_path, ep)
             data["path"].append(ep_path)
-            for cam in CAMERA_NAMES:  # cameras
-                cam_folder = join(ep_path, cam)
-                cam_imgs = sorted(
-                    [
-                        join(cam_folder, f)
-                        for f in listdir(cam_folder)
-                        if isfile(join(cam_folder, f))
-                    ],
-                    key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
-                )
-                video_array = []
-                for img in cam_imgs:
-                    im = np.asarray(cv2.imread(img), dtype=np.float32)
-                    im = np.einsum("h w c -> c h w", im)  # channel last
-                    video_array.append(im)
-                video_array = np.array(video_array)
-                data[cam].append(video_array)
+            if not cfg.mm:
+                for cam in CAMERA_NAMES:  # cameras
+                    cam_folder = join(ep_path, cam)
+                    cam_imgs = sorted(
+                        [
+                            join(cam_folder, f)
+                            for f in listdir(cam_folder)
+                            if isfile(join(cam_folder, f))
+                        ],
+                        key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
+                    )
+                    video_array = []
+                    for img in cam_imgs:
+                        im = np.asarray(cv2.imread(img), dtype=np.float32)
+                        im = np.einsum("h w c -> c h w", im)  # channel last
+                        video_array.append(im)
+                    video_array = np.array(video_array)
+                    data[cam].append(video_array)
 
             # read pkl file for low dim info
             with open(join(ep_path, "low_dim_obs.pkl"), "rb") as f:
@@ -437,19 +444,12 @@ def get_datasets(**kwargs):
         pad_seq_length=cfg.pad_seq_length,
         get_pad_mask=False,
         cache_mode=cfg.cache_mode,
-    )
-    train_dataset = RLBenchDataset(
-        train_data,
-        **ds_kwargs,
         env_obs_keys=cfg.env_obs_keys,
         rob_obs_keys=cfg.rob_obs_keys,
+        mm=cfg.mm,
     )
-    val_dataset = RLBenchDataset(
-        val_data,
-        **ds_kwargs,
-        env_obs_keys=cfg.env_obs_keys,
-        rob_obs_keys=cfg.rob_obs_keys,
-    )
+    train_dataset = RLBenchDataset(train_data, **ds_kwargs)
+    val_dataset = RLBenchDataset(val_data, **ds_kwargs)
     return train_dataset, val_dataset
 
 
