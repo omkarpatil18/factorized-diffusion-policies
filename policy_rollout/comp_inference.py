@@ -87,11 +87,14 @@ def composed_eps(base_policies, trajectory, t, conds=None, weights=None, **kwarg
     mm_cond = conds[1]
 
     # Predict the noise residual
-    mm_pred = mm_policy.model(trajectory, t, cond=mm_cond)
+    mm_pred = mm_policy.model(trajectory[..., : mm_policy.action_dim], t, cond=mm_cond)
     fs_pred = fs_policy.model(trajectory, t, cond=fs_cond)[
         :, : mm_policy.n_action_steps, :
     ]
-    return weights[0] * fs_pred + weights[1] * mm_pred
+    fs_pred[..., : mm_policy.action_dim] = (
+        weights[0] * fs_pred[..., : mm_policy.action_dim] + weights[1] * mm_pred
+    )
+    return fs_pred
 
 
 def grad_func(trajectory, scheduler, **kwargs):

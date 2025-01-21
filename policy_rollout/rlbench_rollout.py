@@ -35,7 +35,7 @@ class RLBenchRollout(PolicyRollout):
 
         # space for storing results
         self.OUTPUT_DIR = HydraConfig.get().runtime.output_dir
-        set_seed(10042)
+        set_seed(100142)
 
     def run(self):
         roll_cfg = self.roll_cfg

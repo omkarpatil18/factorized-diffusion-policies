@@ -362,12 +362,14 @@ class DiffusionPolicy(ModuleAttrMixin):
         noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
 
         # Predict the noise residual
-        pred = 0
         if mm_policy is not None:  # motion model
             with torch.no_grad():
-                pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
+                mm_pred = mm_policy.model(
+                    noisy_trajectory[..., : mm_policy.action_dim], timesteps, cond=None
+                )
                 # pred[..., -1] = 0  # let cond policy control the gipper
-        pred += self.model(noisy_trajectory, timesteps, cond=agg_cond)
+        g_pred = self.model(noisy_trajectory, timesteps, cond=agg_cond)
+        g_pred[..., : mm_policy.action_dim] += mm_pred
 
         # calculate loss
         pred_type = self.noise_scheduler.config.prediction_type
@@ -378,7 +380,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         else:
             raise ValueError(f"Unsupported prediction type {pred_type}")
 
-        loss = F.mse_loss(pred, target, reduction="none")
+        loss = F.mse_loss(g_pred, target, reduction="none")
         loss = reduce(loss, "b ... -> b (...)", "mean")
         loss = loss.mean()
         return loss
@@ -435,7 +437,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
                 # pred[..., -1] = 0  # let cond policy control the gipper
         # add some noise to agg_cond
-        agg_cond += (0.001**0.5) * torch.randn(
+        agg_cond += (0.00001**0.5) * torch.randn(
             (agg_cond.shape), dtype=agg_cond.dtype
         ).to(agg_cond.device)
         pred += self.model(noisy_trajectory, timesteps, cond=agg_cond)
@@ -451,5 +453,74 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         loss = F.mse_loss(pred, target, reduction="none")
         loss = reduce(loss, "b ... -> b (...)", "mean")
+        loss = loss.mean()
+        return loss
+
+    def compute_cond_loss6(self, batch, mm_policy):
+        """Weighted loss; The gripper is controlled by the MM"""
+        # normalize input
+        nbatch = self.normalizer.normalize(batch)
+        trajectory = nbatch[self.action_key]
+        agg_cond = None
+        if not self.mm:
+            # low dim cond
+            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+            env_obs = torch.tensor([], device=rob_obs.device)
+            if self.env_obs_key in nbatch:
+                env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
+            low_dim_cond = torch.concatenate(
+                [rob_obs, env_obs], axis=-1
+            )  # B, O_H, O_Dim
+
+            # img cond
+            img_cond = []
+            for cam in CAMERA_NAMES:
+                cam_img = nbatch["cam_obs_" + cam]
+                B, O_H, C, H, W = cam_img.shape
+                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                features = self.backbones[cam](cam_img)
+                img_cond.append(features)  # B*O_H, Hid_dim
+            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
+            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            agg_cond = agg_cond.flatten(start_dim=1)
+
+        # Sample noise that we'll add to the images
+        noise = torch.randn(trajectory.shape, device=trajectory.device)
+        bsz = trajectory.shape[0]
+        # Sample a random timestep for each image
+        timesteps = torch.randint(
+            0,
+            self.noise_scheduler.config.num_train_timesteps,
+            (bsz,),
+            device=trajectory.device,
+        ).long()
+
+        # Add noise to the clean images according to the noise magnitude at each timestep
+        # (this is the forward diffusion process)
+        noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
+
+        # Predict the noise residual
+        pred = 0
+        if mm_policy is not None:  # motion model
+            with torch.no_grad():
+                pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
+                # pred[..., -1] = 0  # let cond policy control the gipper
+        pred += self.model(noisy_trajectory, timesteps, cond=agg_cond)
+
+        # calculate loss
+        pred_type = self.noise_scheduler.config.prediction_type
+        if pred_type == "epsilon":
+            target = noise
+        elif pred_type == "sample":
+            target = trajectory
+        else:
+            raise ValueError(f"Unsupported prediction type {pred_type}")
+
+        loss_factor = torch.pow(
+            self.noise_scheduler.config.num_train_timesteps + 1 - timesteps, 0.1
+        )
+        loss = F.mse_loss(pred, target, reduction="none")
+        loss = reduce(loss, "b ... -> b (...)", "mean") * loss_factor[:, None]
         loss = loss.mean()
         return loss

@@ -4,8 +4,30 @@ from rlbench.action_modes.arm_action_modes import JointVelocity, JointPosition
 from rlbench.action_modes.gripper_action_modes import Discrete
 from rlbench.environment import Environment
 from rlbench.observation_config import ObservationConfig
-from rlbench.tasks import CloseMicrowave
+from rlbench.tasks import (
+    CloseMicrowave,
+    StackCups,
+    PlaceCups,
+    LightBulbIn,
+    ScrewNail,
+    WipeDesk,
+    SweepToDustpan,
+    StraightenRope,
+    StackBlocks,
+    BasketballInHoop,
+    PickAndLift,
+    StackWine,
+    StackChairs,
+    PlaceCups,
+    ReachAndDrag,
+    ReachTarget,
+    TurnTap,
+    OpenJar,
+    PourFromCupToCup,
+)
 import time
+
+TASK = StraightenRope
 
 obs_config = ObservationConfig()
 obs_config.set_all(True)
@@ -23,7 +45,7 @@ env.launch()
 steps_per_task = 100
 num_episodes = 5
 
-task = env.get_task(CloseMicrowave)
+task = env.get_task(TASK)
 task.sample_variation()  # random variation
 demo = task.get_demos(1, live_demos=True)
 

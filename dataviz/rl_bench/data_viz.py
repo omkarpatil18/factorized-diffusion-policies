@@ -10,7 +10,7 @@ from utils.misc import DATA_DIR, HOME, CAMERA_NAMES
 import cv2
 import imageio
 
-TASK_NAME = "open_fridge"
+TASK_NAME = "light_bulb_in"
 data = {}
 for cam in CAMERA_NAMES:
     data[cam] = []
@@ -21,7 +21,7 @@ if not os.path.exists(save_dir):
     os.makedirs(save_dir)
 
 # read and store all cam imgs
-task_folder = join(DATA_DIR, "rlbench", TASK_NAME)
+task_folder = join(DATA_DIR, TASK_NAME)
 for dir in listdir(task_folder):  # variations
     eps_path = join(task_folder, dir, "episodes")
     for ep in listdir(eps_path):  # episodes
