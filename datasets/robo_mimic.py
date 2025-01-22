@@ -136,9 +136,10 @@ class RoboMimicDataset(SequenceDataset):
         )
 
         # merge obs
-        meta["env_obs_" + "_".join(self.env_obs_keys)] = np.concatenate(
-            (list(env_obs_seq.values())), axis=1
-        )
+        if len(self.env_obs_keys) > 0:
+            meta["env_obs_" + "_".join(self.env_obs_keys)] = np.concatenate(
+                (list(env_obs_seq.values())), axis=1
+            )
         meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
             (list(rob_obs_seq.values())), axis=1
         )
@@ -147,7 +148,8 @@ class RoboMimicDataset(SequenceDataset):
     def get_normalizer(self, mode="limits", **kwargs):
         normalizer = LinearNormalizer()
         data = {"action_" + key: [] for key in self.dataset_keys}
-        data["env_obs_" + "_".join(self.env_obs_keys)] = []
+        if len(self.env_obs_keys) > 0:
+            data["env_obs_" + "_".join(self.env_obs_keys)] = []
         data["rob_obs_" + "_".join(self.rob_obs_keys)] = []
         for seq in self:
             for key, val in seq.items():

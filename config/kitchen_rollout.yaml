@@ -12,14 +12,18 @@ compose: false
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
-gui: false
+gui: true
 save_video: true
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
 rob_obs_keys: ${datasets.rob_obs_keys}
 max_traj_len: 475
-rollout_steps: 8
+rollout_steps: 8  
+mm: false # true only for mm-only rollouts
+mm_bb: null # motion
+max_demos: null # filler
+
 
 # robomimic specific
 video_skip: 5

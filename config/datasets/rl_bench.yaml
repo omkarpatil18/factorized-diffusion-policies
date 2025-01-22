@@ -7,6 +7,7 @@ n_obs_steps: 3
 n_action_steps: 15
 max_demos: ${max_demos}
 mm: ${mm}
+visual: true
 
 # following are used from robomimic
 num_data_workers : 4  

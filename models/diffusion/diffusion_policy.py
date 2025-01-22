@@ -11,11 +11,6 @@ from models.img_encoder.resnet_backbone import build_resnet_backbone
 from models.img_encoder.resnet import get_resnet, replace_bn_with_gn
 from utils.misc import CAMERA_NAMES
 
-"""
-TODO
-- Remove img encoders for motion model
-"""
-
 
 class DiffusionPolicy(ModuleAttrMixin):
     def __init__(
@@ -32,7 +27,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         num_inference_steps=None,
         mm=False,
         mm_bb=None,
-        # img_enc=None,  # config
+        visual=False,
         # parameters passed to step
         **kwargs,
     ):
@@ -49,24 +44,20 @@ class DiffusionPolicy(ModuleAttrMixin):
         )  # inputs can be merged in the dataset
         self.env_obs_key = "env_obs_" + "_".join(env_obs_keys)
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
+        self.mm = mm  # motion model
+        self.visual = visual
+        self.kwargs = kwargs
 
         # resnet backbone
         self.backbones = {}
-        for cam in CAMERA_NAMES:
-            # self.backbones[cam] = build_resnet_backbone(img_enc)
+        if not self.mm and self.visual:
+            for cam in CAMERA_NAMES:
+                # IMPORTANT!
+                # replace all BatchNorm with GroupNorm to work with EMA
+                # performance will tank if you forget to do this!
+                self.backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
 
-            # IMPORTANT!
-            # replace all BatchNorm with GroupNorm to work with EMA
-            # performance will tank if you forget to do this!
-            self.backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
-
-        self.backbones = nn.ModuleDict(self.backbones)
-        # self.bb_input_proj = nn.Conv2d(
-        #     self.backbones[cam].num_channels, img_enc.output_dim, kernel_size=1
-        # )
-
-        self.mm = mm  # motion model
-        self.kwargs = kwargs
+            self.backbones = nn.ModuleDict(self.backbones)
 
         if num_inference_steps is None:
             num_inference_steps = noise_scheduler.config.num_train_timesteps
@@ -120,17 +111,22 @@ class DiffusionPolicy(ModuleAttrMixin):
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
 
-            # img cond
-            img_cond = []
-            for cam in CAMERA_NAMES:
-                cam_img = nobs_dict["cam_obs_" + cam]
-                B, O_H, C, H, W = cam_img.shape
-                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                features = self.backbones[cam](cam_img)
-                img_cond.append(features)  # B*O_H, Hid_dim
-            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
-            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            if self.visual:
+                # img cond
+                img_cond = []
+                for cam in CAMERA_NAMES:
+                    cam_img = nobs_dict["cam_obs_" + cam]
+                    B, O_H, C, H, W = cam_img.shape
+                    cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                    features = self.backbones[cam](cam_img)
+                    img_cond.append(features)  # B*O_H, Hid_dim
+                img_cond = torch.concatenate(
+                    img_cond, axis=-1
+                )  # B*O_H, Hid_dim*NUM_CAM
+                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            else:
+                agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
 
         # build input
@@ -178,17 +174,22 @@ class DiffusionPolicy(ModuleAttrMixin):
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
 
-            # img cond
-            img_cond = []
-            for cam in CAMERA_NAMES:
-                cam_img = nbatch["cam_obs_" + cam]
-                B, O_H, C, H, W = cam_img.shape
-                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                features = self.backbones[cam](cam_img)
-                img_cond.append(features)  # B*O_H, Hid_dim
-            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
-            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            if self.visual:
+                # img cond
+                img_cond = []
+                for cam in CAMERA_NAMES:
+                    cam_img = nbatch["cam_obs_" + cam]
+                    B, O_H, C, H, W = cam_img.shape
+                    cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                    features = self.backbones[cam](cam_img)
+                    img_cond.append(features)  # B*O_H, Hid_dim
+                img_cond = torch.concatenate(
+                    img_cond, axis=-1
+                )  # B*O_H, Hid_dim*NUM_CAM
+                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            else:
+                agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
@@ -238,17 +239,22 @@ class DiffusionPolicy(ModuleAttrMixin):
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
 
-            # img cond
-            img_cond = []
-            for cam in CAMERA_NAMES:
-                cam_img = nbatch["cam_obs_" + cam]
-                B, O_H, C, H, W = cam_img.shape
-                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                features = self.backbones[cam](cam_img)
-                img_cond.append(features)  # B*O_H, Hid_dim
-            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
-            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            if self.visual:
+                # img cond
+                img_cond = []
+                for cam in CAMERA_NAMES:
+                    cam_img = nbatch["cam_obs_" + cam]
+                    B, O_H, C, H, W = cam_img.shape
+                    cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                    features = self.backbones[cam](cam_img)
+                    img_cond.append(features)  # B*O_H, Hid_dim
+                img_cond = torch.concatenate(
+                    img_cond, axis=-1
+                )  # B*O_H, Hid_dim*NUM_CAM
+                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            else:
+                agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
@@ -333,18 +339,22 @@ class DiffusionPolicy(ModuleAttrMixin):
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
 
-            # img cond
-            img_cond = []
-            for cam in CAMERA_NAMES:
-                cam_img = nbatch["cam_obs_" + cam]
-                B, O_H, C, H, W = cam_img.shape
-                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                features = self.backbones[cam](cam_img)
-                img_cond.append(features)  # B*O_H, Hid_dim
-            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
-            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
-            agg_cond = agg_cond.flatten(start_dim=1)
+            if self.visual:
+                # img cond
+                img_cond = []
+                for cam in CAMERA_NAMES:
+                    cam_img = nbatch["cam_obs_" + cam]
+                    B, O_H, C, H, W = cam_img.shape
+                    cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                    features = self.backbones[cam](cam_img)
+                    img_cond.append(features)  # B*O_H, Hid_dim
+                img_cond = torch.concatenate(
+                    img_cond, axis=-1
+                )  # B*O_H, Hid_dim*NUM_CAM
+                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            else:
+                agg_cond = low_dim_cond
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -400,18 +410,22 @@ class DiffusionPolicy(ModuleAttrMixin):
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
 
-            # img cond
-            img_cond = []
-            for cam in CAMERA_NAMES:
-                cam_img = nbatch["cam_obs_" + cam]
-                B, O_H, C, H, W = cam_img.shape
-                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                features = self.backbones[cam](cam_img)
-                img_cond.append(features)  # B*O_H, Hid_dim
-            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
-            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
-            agg_cond = agg_cond.flatten(start_dim=1)
+            if self.visual:
+                # img cond
+                img_cond = []
+                for cam in CAMERA_NAMES:
+                    cam_img = nbatch["cam_obs_" + cam]
+                    B, O_H, C, H, W = cam_img.shape
+                    cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                    features = self.backbones[cam](cam_img)
+                    img_cond.append(features)  # B*O_H, Hid_dim
+                img_cond = torch.concatenate(
+                    img_cond, axis=-1
+                )  # B*O_H, Hid_dim*NUM_CAM
+                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            else:
+                agg_cond = low_dim_cond
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
