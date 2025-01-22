@@ -21,12 +21,18 @@ Version history
 - va4: 03h15 discrete gripper
 - ~va5: o2h3 discrete gripper
 - ~va6: o3h15, noisy cond input to model 1e-3
+- ~va7: mm trained without gripper
+- va8: o3h15, noisy cond input to model 1e-4
+- va9: o3h15, weighted loss 0.1
+- vb1: o3h15, weighted loss 0.2
+- vb2: o3h15, noisy cond input to model 1e-5
+
 
 - mm:  h7 discrete gripper
 - ~mm2: h7 gripper joint pos
 - mm3: h15 discrete gripper
 - ~mm4: h3 discrete gripper
-- mm5: no gripper action
+- ~mm5: no gripper action
 """
 
 import os
@@ -118,7 +124,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss4
+            self.loss_func = self.model.compute_cond_loss6
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
@@ -164,10 +170,10 @@ class TrainDiffusion(BaseTrainer):
         )
         wandb.config.update({"output_dir": self.output_dir}, allow_val_change=True)
 
-        # configure checkpoint
-        topk_manager = TopKCheckpointManager(
-            save_dir=os.path.join(self.output_dir, "checkpoints"), **cfg.checkpoint.topk
-        )
+        # # configure checkpoint
+        # topk_manager = TopKCheckpointManager(
+        #     save_dir=os.path.join(self.output_dir, "checkpoints"), **cfg.checkpoint.topk
+        # )
 
         # device transfer
         device = torch.device(cfg.training.device)
@@ -314,10 +320,10 @@ class TrainDiffusion(BaseTrainer):
                     # We can't copy the last checkpoint here
                     # since save_checkpoint uses threads.
                     # therefore at this point the file might have been empty!
-                    topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
+                    # topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
 
-                    if topk_ckpt_path is not None:
-                        self.save_checkpoint(path=topk_ckpt_path)
+                    # if topk_ckpt_path is not None:
+                    #     self.save_checkpoint(path=topk_ckpt_path)
                 # ========= eval end for this epoch ==========
                 policy.train()
 
