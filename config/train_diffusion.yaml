@@ -4,23 +4,23 @@ defaults:
   - _self_
 
 task_name: ${datasets.filepath}
-model_name:  ${eval:'"mm3_${task_name}" if ${mm} else "${arch_name}"'}
+model_name:  ${eval:'"mm_${task_name}" if ${mm} else "${arch_name}"'}
 exp_name: compositional_robotics
 device: "cuda:0"  
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_${max_demos}_vb5
+full_name: ${model_name}_${max_demos}
 
 dataloader:
-  batch_size: 64
+  batch_size: 256
   num_workers: 4
   shuffle: True
   pin_memory: True
   persistent_workers: False
 
 val_dataloader:
-  batch_size: 64
+  batch_size: 256
   num_workers: 4
   shuffle: True
   pin_memory: True
@@ -35,7 +35,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 2000
+  num_epochs: 3000
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control

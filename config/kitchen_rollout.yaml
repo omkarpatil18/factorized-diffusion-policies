@@ -23,7 +23,9 @@ rollout_steps: 8
 mm: false # true only for mm-only rollouts
 mm_bb: null # motion
 max_demos: null # filler
-
+comp_weights: null
+visual: ${datasets.visual}
+ula: false
 
 # robomimic specific
 video_skip: 5

@@ -355,6 +355,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
             else:
                 agg_cond = low_dim_cond
+            agg_cond = agg_cond.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -428,6 +429,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
             else:
                 agg_cond = low_dim_cond
+            agg_cond = agg_cond.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -486,17 +488,22 @@ class DiffusionPolicy(ModuleAttrMixin):
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
 
-            # img cond
-            img_cond = []
-            for cam in CAMERA_NAMES:
-                cam_img = nbatch["cam_obs_" + cam]
-                B, O_H, C, H, W = cam_img.shape
-                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                features = self.backbones[cam](cam_img)
-                img_cond.append(features)  # B*O_H, Hid_dim
-            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
-            img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-            agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            if self.visual:
+                # img cond
+                img_cond = []
+                for cam in CAMERA_NAMES:
+                    cam_img = nbatch["cam_obs_" + cam]
+                    B, O_H, C, H, W = cam_img.shape
+                    cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                    features = self.backbones[cam](cam_img)
+                    img_cond.append(features)  # B*O_H, Hid_dim
+                img_cond = torch.concatenate(
+                    img_cond, axis=-1
+                )  # B*O_H, Hid_dim*NUM_CAM
+                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            else:
+                agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
@@ -519,10 +526,16 @@ class DiffusionPolicy(ModuleAttrMixin):
         if mm_policy is not None:  # motion model
             with torch.no_grad():
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
+                _, AS_mm, _ = pred.shape
                 # pred[..., -1] = 0  # let cond policy control the gipper
         agg_cond += (0.000001**0.5) * torch.randn(
             (agg_cond.shape), dtype=agg_cond.dtype
         ).to(agg_cond.device)
+
+        # fs_inp = torch.concatenate(
+        #     (noisy_trajectory, pred), dim=1
+        # )  # cat along the time axis
+        # pred += self.model(fs_inp, timesteps, cond=agg_cond)[:, :AS_mm, :]
         pred += self.model(noisy_trajectory, timesteps, cond=agg_cond)
 
         # calculate loss
@@ -534,13 +547,13 @@ class DiffusionPolicy(ModuleAttrMixin):
         else:
             raise ValueError(f"Unsupported prediction type {pred_type}")
 
-        # loss_factor = torch.pow(
-        #     self.noise_scheduler.config.num_train_timesteps + 1 - timesteps, 0.05
-        # )
-        # Used for reweighting the loss function
-        alphas_cumprod = self.noise_scheduler.alphas_cumprod.to(device=pred.device)
-        alphas_cumprod = alphas_cumprod.to(dtype=pred.dtype)
-        loss_factor = 1 - alphas_cumprod[timesteps]
+        loss_factor = torch.pow(
+            self.noise_scheduler.config.num_train_timesteps + 1 - timesteps, 0.1
+        )
+        # # Used for reweighting the loss function
+        # alphas_cumprod = self.noise_scheduler.alphas_cumprod.to(device=pred.device)
+        # alphas_cumprod = alphas_cumprod.to(dtype=pred.dtype)
+        # loss_factor = 1 - alphas_cumprod[timesteps]
         loss = F.mse_loss(pred, target, reduction="none")
         loss = reduce(loss, "b ... -> b (...)", "mean") * loss_factor[:, None]
         loss = loss.mean()

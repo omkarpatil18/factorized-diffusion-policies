@@ -33,19 +33,20 @@ def predict_action(
         env_obs = nobs_dict[env_obs_key]  # B, O_H, O_EnvDim
     low_dim_cond = torch.concatenate([rob_obs, env_obs], axis=-1)  # B, O_H, O_Dim
 
-    # img cond
-    img_cond = []
-    for cam in CAMERA_NAMES:
-        cam_img = nobs_dict["cam_obs_" + cam]
-        B, O_H, C, H, W = cam_img.shape
-        cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-        features = fs_policy.backbones[cam](cam_img)
-        img_cond.append(features)  # B*O_H, Hid_dim
-    img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
-    img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-
-    # build agg conds
-    cond_fs = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+    if roll_cfg.visual:
+        # img cond
+        img_cond = []
+        for cam in CAMERA_NAMES:
+            cam_img = nobs_dict["cam_obs_" + cam]
+            B, O_H, C, H, W = cam_img.shape
+            cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+            features = fs_policy.backbones[cam](cam_img)
+            img_cond.append(features)  # B*O_H, Hid_dim
+        img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
+        img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
+        cond_fs = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+    else:
+        cond_fs = low_dim_cond
     cond_fs = cond_fs.flatten(start_dim=1)
     cond_mm = None
 
@@ -88,6 +89,9 @@ def composed_eps(base_policies, trajectory, t, conds=None, weights=None, **kwarg
 
     # Predict the noise residual
     mm_pred = mm_policy.model(trajectory[..., : mm_policy.action_dim], t, cond=mm_cond)
+
+    # fs_inp = torch.concatenate((trajectory, mm_pred), dim=1)  # cat along the time axis
+    # fs_pred = fs_policy.model(fs_inp, t, cond=fs_cond)[:, : mm_policy.n_action_steps, :]
     fs_pred = fs_policy.model(trajectory, t, cond=fs_cond)[
         :, : mm_policy.n_action_steps, :
     ]
