@@ -124,7 +124,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss5
+            self.loss_func = self.model.compute_cond_loss6
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
@@ -170,10 +170,10 @@ class TrainDiffusion(BaseTrainer):
         )
         wandb.config.update({"output_dir": self.output_dir}, allow_val_change=True)
 
-        # configure checkpoint
-        topk_manager = TopKCheckpointManager(
-            save_dir=os.path.join(self.output_dir, "checkpoints"), **cfg.checkpoint.topk
-        )
+        # # configure checkpoint
+        # topk_manager = TopKCheckpointManager(
+        #     save_dir=os.path.join(self.output_dir, "checkpoints"), **cfg.checkpoint.topk
+        # )
 
         # device transfer
         device = torch.device(cfg.training.device)

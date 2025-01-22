@@ -10,7 +10,7 @@ device: "cuda:0"
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_${max_demos}_vb2
+full_name: ${model_name}_${max_demos}_vb5
 
 dataloader:
   batch_size: 64

@@ -437,7 +437,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
                 # pred[..., -1] = 0  # let cond policy control the gipper
         # add some noise to agg_cond
-        agg_cond += (0.00001**0.5) * torch.randn(
+        agg_cond += (0.0001**0.5) * torch.randn(
             (agg_cond.shape), dtype=agg_cond.dtype
         ).to(agg_cond.device)
         pred += self.model(noisy_trajectory, timesteps, cond=agg_cond)
@@ -506,6 +506,9 @@ class DiffusionPolicy(ModuleAttrMixin):
             with torch.no_grad():
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
                 # pred[..., -1] = 0  # let cond policy control the gipper
+        agg_cond += (0.000001**0.5) * torch.randn(
+            (agg_cond.shape), dtype=agg_cond.dtype
+        ).to(agg_cond.device)
         pred += self.model(noisy_trajectory, timesteps, cond=agg_cond)
 
         # calculate loss
@@ -517,9 +520,13 @@ class DiffusionPolicy(ModuleAttrMixin):
         else:
             raise ValueError(f"Unsupported prediction type {pred_type}")
 
-        loss_factor = torch.pow(
-            self.noise_scheduler.config.num_train_timesteps + 1 - timesteps, 0.1
-        )
+        # loss_factor = torch.pow(
+        #     self.noise_scheduler.config.num_train_timesteps + 1 - timesteps, 0.05
+        # )
+        # Used for reweighting the loss function
+        alphas_cumprod = self.noise_scheduler.alphas_cumprod.to(device=pred.device)
+        alphas_cumprod = alphas_cumprod.to(dtype=pred.dtype)
+        loss_factor = 1 - alphas_cumprod[timesteps]
         loss = F.mse_loss(pred, target, reduction="none")
         loss = reduce(loss, "b ... -> b (...)", "mean") * loss_factor[:, None]
         loss = loss.mean()
