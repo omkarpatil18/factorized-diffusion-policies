@@ -113,7 +113,7 @@ class TrainDiffusion(BaseTrainer):
         if "mm_bb" in cfg and cfg.mm_bb is not None:
             assert not self.mm, "Cannot have a motion model backbone for an mm"
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest"]
+                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest.ckpt"]
             )
             print(f"=>=>=> Loading motion model from {ckpt_path}")
             mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
@@ -124,7 +124,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss6
+            self.loss_func = self.model.compute_cond_loss3
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)

@@ -292,8 +292,8 @@ class DiT(nn.Module):
         mm_bb=None,
     ):
         super().__init__()
-        # if mm_bb:  # cond training where action_steps x2
-        #     n_action_steps *= 2
+        if mm_bb:  # cond training where action_steps x2
+            n_action_steps *= 2
         self.num_heads = num_heads
         self.x_embedder = nn.Linear(in_features=action_dim, out_features=hidden_size)
         self.t_embedder = TimestepEmbedder(hidden_size)

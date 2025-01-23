@@ -300,7 +300,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 pred += sqrt_one_minus_alpha_prod * mm_noise
                 ##################################################
 
-                pred[..., -1] = 0  # let cond policy control the gipper
+                # pred[..., -1] = 0  # let cond policy control the gipper
                 _, AS_mm, _ = pred.shape
         fs_inp = torch.concatenate(
             (noisy_trajectory, pred), dim=1
@@ -528,9 +528,9 @@ class DiffusionPolicy(ModuleAttrMixin):
                 pred += mm_policy.model(noisy_trajectory, timesteps, cond=None)
                 _, AS_mm, _ = pred.shape
                 # pred[..., -1] = 0  # let cond policy control the gipper
-        agg_cond += (0.000001**0.5) * torch.randn(
-            (agg_cond.shape), dtype=agg_cond.dtype
-        ).to(agg_cond.device)
+        # agg_cond += (0.000001**0.5) * torch.randn(
+        #     (agg_cond.shape), dtype=agg_cond.dtype
+        # ).to(agg_cond.device)
 
         # fs_inp = torch.concatenate(
         #     (noisy_trajectory, pred), dim=1

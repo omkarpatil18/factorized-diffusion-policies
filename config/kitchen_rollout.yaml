@@ -12,14 +12,14 @@ compose: false
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
-gui: true
+gui: false
 save_video: true
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
 rob_obs_keys: ${datasets.rob_obs_keys}
 max_traj_len: 475
-rollout_steps: 8  
+rollout_steps: 16
 mm: false # true only for mm-only rollouts
 mm_bb: null # motion
 max_demos: null # filler
@@ -35,20 +35,20 @@ logging:
   project: compositional_robotics
   resume: True
   mode: online
-  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
-  tags: ["${name}", "${task_name}", "${exp_name}"]
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}", "${ckpt_tag}"]
   id: null
   group: null
 
 multi_run:
-  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
   wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
 
 hydra:
   job:
     override_dirname: ${name}
   run:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
   sweep:
-    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
     subdir: ${hydra.job.num}

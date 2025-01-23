@@ -22,7 +22,7 @@ class PolicyRollout:
         self.compose = roll_cfg.compose
         self.train_class = TrainDiffusion
         ckpt_root, ckpt_path = get_model_ckpt(
-            CKPT_DIR, roll_cfg.datasets.filepath, [roll_cfg.ckpt_tag, "latest"]
+            CKPT_DIR, roll_cfg.datasets.filepath, [roll_cfg.ckpt_tag, "latest.ckpt"]
         )
         if ckpt_path and not self.compose:
             # Override the rollout config with that of the training one
@@ -61,14 +61,14 @@ class PolicyRollout:
             _, ckpt_path = get_model_ckpt(
                 directory=CKPT_DIR,
                 ckpt_name=roll_cfg.ckpt_tag,
-                ckpt_tag=[roll_cfg.task_name, "latest"],
+                ckpt_tag=[roll_cfg.task_name, "latest.ckpt"],
             )
             print(f" =>> Loading few-shot policy from {ckpt_path}")
             tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
 
             # Motion model policy
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=roll_cfg.mm_bb, ckpt_tag=["latest"]
+                directory=CKPT_DIR, ckpt_name=roll_cfg.mm_bb, ckpt_tag=["latest.ckpt"]
             )
             print(f" =>> Loading motion model from {ckpt_path}")
             tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
