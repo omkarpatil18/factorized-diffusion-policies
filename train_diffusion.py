@@ -124,7 +124,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss3
+            self.loss_func = self.model.compute_cond_loss4
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)

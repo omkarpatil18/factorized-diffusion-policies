@@ -90,11 +90,11 @@ def composed_eps(base_policies, trajectory, t, conds=None, weights=None, **kwarg
     # Predict the noise residual
     mm_pred = mm_policy.model(trajectory[..., : mm_policy.action_dim], t, cond=mm_cond)
 
-    fs_inp = torch.concatenate((trajectory, mm_pred), dim=1)  # cat along the time axis
-    fs_pred = fs_policy.model(fs_inp, t, cond=fs_cond)[:, : mm_policy.n_action_steps, :]
-    # fs_pred = fs_policy.model(trajectory, t, cond=fs_cond)[
-    #     :, : mm_policy.n_action_steps, :
-    # ]
+    # fs_inp = torch.concatenate((trajectory, mm_pred), dim=1)  # cat along the time axis
+    # fs_pred = fs_policy.model(fs_inp, t, cond=fs_cond)[:, : mm_policy.n_action_steps, :]
+    fs_pred = fs_policy.model(trajectory, t, cond=fs_cond)[
+        :, : mm_policy.n_action_steps, :
+    ]
     fs_pred[..., : mm_policy.action_dim] = (
         weights[0] * fs_pred[..., : mm_policy.action_dim] + weights[1] * mm_pred
     )
