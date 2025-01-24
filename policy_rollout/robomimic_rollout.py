@@ -29,6 +29,7 @@ class RobomimicRollout(PolicyRollout):
     def __init__(self, roll_cfg):
         super().__init__(roll_cfg)
         self.roll_cfg = roll_cfg
+        set_seed(100142)
 
         # space for storing results
         self.OUTPUT_DIR = HydraConfig.get().runtime.output_dir
@@ -265,7 +266,6 @@ OmegaConf.register_new_resolver("get_max_traj_len", get_max_traj_len, replace=Tr
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
-    set_seed(100042)
     OmegaConf.resolve(cfg)
     rollout = RobomimicRollout(cfg)
     rollout.run()
