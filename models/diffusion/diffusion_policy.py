@@ -27,7 +27,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         num_inference_steps=None,
         mm=False,
         mm_bb=None,
-        visual=False,
+        visual=True,
         # parameters passed to step
         **kwargs,
     ):
@@ -50,14 +50,14 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         # resnet backbone
         self.backbones = {}
-        if not self.mm and self.visual:
-            for cam in CAMERA_NAMES:
-                # IMPORTANT!
-                # replace all BatchNorm with GroupNorm to work with EMA
-                # performance will tank if you forget to do this!
-                self.backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
+        # if not self.mm and self.visual:
+        for cam in CAMERA_NAMES:
+            # IMPORTANT!
+            # replace all BatchNorm with GroupNorm to work with EMA
+            # performance will tank if you forget to do this!
+            self.backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
 
-            self.backbones = nn.ModuleDict(self.backbones)
+        self.backbones = nn.ModuleDict(self.backbones)
 
         if num_inference_steps is None:
             num_inference_steps = noise_scheduler.config.num_train_timesteps
