@@ -16,7 +16,7 @@ for cam in CAMERA_NAMES:
     data[cam] = []
 
 # store gifs/videos
-save_dir = f"{HOME}src/compositional_robotics/dataviz/rl_bench/outputs/{TASK_NAME}"
+save_dir = f"{HOME}src/compositional_robotics/envs/rl_bench/outputs/{TASK_NAME}"
 if not os.path.exists(save_dir):
     os.makedirs(save_dir)
 

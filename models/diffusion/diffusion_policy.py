@@ -558,3 +558,20 @@ class DiffusionPolicy(ModuleAttrMixin):
         loss = reduce(loss, "b ... -> b (...)", "mean") * loss_factor[:, None]
         loss = loss.mean()
         return loss
+
+"""
+Experiments:
+------------
+With complete mm:
+~vk1: w=0.1 var=1e-6
+~vk2: w=0.1
+~vk3: W=0.1 mm score inp to cond model
+~vk4: var=1e-4
+vk5: noisy mm score inp to cond model
+
+With partial mm:
+vkp1: w=0.1 var=1e-6
+vkp2: w=0.1
+vkp3: mm score inp to cond model
+vkp4: var=1e-4
+"""

@@ -93,6 +93,10 @@ class PolicyRollout:
                 fs_policy.rob_obs_key: rob_obs_history,
                 **kwargs,  # env_obs_history and visual inputs
             }
+            if "env_obs_history" in kwargs:
+                obs_dict[fs_policy.env_obs_key] = kwargs["env_obs_history"]
+                del obs_dict["env_obs_history"]
+
             if self.compose:
                 result = comp_inference.predict_action(
                     roll_cfg=self.roll_cfg,
