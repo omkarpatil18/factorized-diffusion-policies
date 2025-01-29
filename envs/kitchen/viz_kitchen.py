@@ -3,7 +3,7 @@ import os
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
-import dataviz.kitchen.kitchen_env  # import required to register environments
+import envs.kitchen.kitchen_env  # import required to register environments
 import gym
 import numpy as np
 import time as timer

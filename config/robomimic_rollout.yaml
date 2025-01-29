@@ -24,6 +24,8 @@ max_demos: null # filler
 mm: false # true only for mm-only rollouts
 mm_bb: mm_50 # motion model tag
 comp_weights: null
+ula: false
+visual: ${datasets.visual}
 
 # robomimic specific
 video_skip: 5
