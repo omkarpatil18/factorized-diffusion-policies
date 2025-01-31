@@ -17,13 +17,13 @@ def predict_action(
     result: must include action key
     base_policies: Policies to compose for prediction
     """
-    fs_policy = base_policies[0]
+    g_policy = base_policies[0]
     mm_policy = base_policies[1]
     noise_scheduler = hydra.utils.instantiate(roll_cfg.policy.noise_scheduler)
-    env_obs_key = fs_policy.env_obs_key
-    rob_obs_key = fs_policy.rob_obs_key
-    action_key = fs_policy.action_key
-    normalizer = fs_policy.normalizer
+    env_obs_key = g_policy.env_obs_key
+    rob_obs_key = g_policy.rob_obs_key
+    action_key = g_policy.action_key
+    normalizer = g_policy.normalizer
     nobs_dict = normalizer.normalize(obs_dict)
 
     # low dim cond
@@ -40,30 +40,33 @@ def predict_action(
             cam_img = nobs_dict["cam_obs_" + cam]
             B, O_H, C, H, W = cam_img.shape
             cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-            features = fs_policy.backbones[cam](cam_img)
+            features = g_policy.backbones[cam](cam_img)
             img_cond.append(features)  # B*O_H, Hid_dim
         img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
         img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-        cond_fs = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+        cond_g = torch.concatenate([low_dim_cond, img_cond], axis=-1)
     else:
-        cond_fs = low_dim_cond
-    cond_fs = cond_fs.flatten(start_dim=1)
+        cond_g = low_dim_cond
+    cond_g = cond_g.flatten(start_dim=1)
+
+    # cond for mm
+    # cond_mm = rob_obs.flatten(start_dim=1)
     cond_mm = None
 
     # build input
-    B, _ = cond_fs.shape
+    B, _ = cond_g.shape
     Da = roll_cfg.action_dim
     Ta = roll_cfg.n_action_steps
     shape = (B, Ta, Da)
-    device = fs_policy.device
-    dtype = fs_policy.dtype
+    device = g_policy.device
+    dtype = g_policy.dtype
     cond_data = torch.zeros(size=shape, device=device, dtype=dtype)
 
     # run sampling
     nsample = conditional_sample(
         roll_cfg,
         cond_data,
-        conds=[cond_fs, cond_mm],
+        conds=[cond_g, cond_mm],
         base_policies=base_policies,
         scheduler=noise_scheduler,
         comp_weights=comp_weights,
@@ -78,27 +81,24 @@ def predict_action(
 
 def composed_eps(base_policies, trajectory, t, conds=None, weights=None, **kwargs):
     """Adds eps predicted by each model"""
-    # 2. predict model outputs
+    # predict model outputs
     if weights is None:
         weights = [1, 1]
 
-    fs_policy = base_policies[0]
+    g_policy = base_policies[0]
     mm_policy = base_policies[1]
-    fs_cond = conds[0]
+    g_cond = conds[0]
     mm_cond = conds[1]
 
     # Predict the noise residual
     mm_pred = mm_policy.model(trajectory[..., : mm_policy.action_dim], t, cond=mm_cond)
+    _, mm_a_h, _ = mm_pred.shape
 
-    # fs_inp = torch.concatenate((trajectory, mm_pred), dim=1)  # cat along the time axis
-    # fs_pred = fs_policy.model(fs_inp, t, cond=fs_cond)[:, : mm_policy.n_action_steps, :]
-    fs_pred = fs_policy.model(trajectory, t, cond=fs_cond)[
-        :, : mm_policy.n_action_steps, :
-    ]
-    fs_pred[..., : mm_policy.action_dim] = (
-        weights[0] * fs_pred[..., : mm_policy.action_dim] + weights[1] * mm_pred
-    )
-    return fs_pred
+    # g_inp = torch.concatenate((trajectory, mm_pred), dim=1)  # cat along the time axis
+    # g_pred = g_policy.model(g_inp, t, cond=g_cond)[:, :-mm_a_h, :]
+    g_pred = g_policy.model(trajectory, t, cond=g_cond)
+    g_pred[..., :mm_a_h] = weights[0] * g_pred[..., :mm_a_h] + weights[1] * mm_pred
+    return g_pred
 
 
 def grad_func(trajectory, scheduler, **kwargs):
@@ -112,9 +112,9 @@ def grad_func(trajectory, scheduler, **kwargs):
 def conditional_sample(
     roll_cfg: OmegaConf,
     condition_data,
-    conds=None,  # cond_fs, cond_mm
+    conds=None,  # cond_g, cond_mm
     generator=None,
-    base_policies=None,  # fs_policy, mm_policy
+    base_policies=None,  # g_policy, mm_policy
     scheduler=None,
     comp_weights=None,
     # keyword arguments to scheduler.step

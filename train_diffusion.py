@@ -2,7 +2,7 @@
 Code modified from Diffusion policy: https://github.com/real-stanford/diffusion_policy
 --------------------------------------------------------------------------------------
 Assumptions made by the code
-- The FS policy is spec first followed by the motion model
+- The guidance policy is spec first followed by the motion model
 - Joint state action has the word 'js' or 'joint' in it's key for the normalizer to deal with it
 - Gripper has the work 'gripper' in the key for the normalizer to ignore it
 - Action when joint position starts with it followed by the gripper open (last)
@@ -24,7 +24,7 @@ Version history
 - ~va7: mm trained without gripper
 - va8: o3h15, noisy cond input to model 1e-4
 - va9: o3h15, weighted loss 0.1
-- vb1: o3h15, weighted loss 0.2
+- vb1: o3h15, weighted loss 0.2 -> mm cond on js
 - vb2: o3h15, noisy cond input to model 1e-5
 - vd1: mm score as input to cond
 - vd2: noisy mm score as input to cond
@@ -126,7 +126,7 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.eval()
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
-            self.loss_func = self.model.compute_cond_loss5
+            self.loss_func = self.model.compute_cond_loss
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)

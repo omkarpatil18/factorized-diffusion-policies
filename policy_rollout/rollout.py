@@ -87,14 +87,14 @@ class PolicyRollout:
 
     def get_model_pred(self, rob_obs_history, **kwargs):
         """Get the model prediction for the current state."""
-        fs_policy = self.base_policies[0]  # for normalizer
+        g_policy = self.base_policies[0]  # for normalizer
         with torch.no_grad():
             obs_dict = {
-                fs_policy.rob_obs_key: rob_obs_history,
+                g_policy.rob_obs_key: rob_obs_history,
                 **kwargs,  # env_obs_history and visual inputs
             }
             if "env_obs_history" in kwargs:
-                obs_dict[fs_policy.env_obs_key] = kwargs["env_obs_history"]
+                obs_dict[g_policy.env_obs_key] = kwargs["env_obs_history"]
                 del obs_dict["env_obs_history"]
 
             if self.compose:
@@ -105,7 +105,7 @@ class PolicyRollout:
                     comp_weights=self.roll_cfg.comp_weights,
                 )
             else:
-                result = fs_policy.predict_action(
+                result = g_policy.predict_action(
                     obs_dict=obs_dict,
                     roll_cfg=self.roll_cfg,
                 )
