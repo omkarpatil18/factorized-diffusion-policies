@@ -50,8 +50,8 @@ def predict_action(
     cond_g = cond_g.flatten(start_dim=1)
 
     # cond for mm
-    # cond_mm = rob_obs.flatten(start_dim=1)
-    cond_mm = None
+    cond_mm = rob_obs.flatten(start_dim=1)
+    # cond_mm = None
 
     # build input
     B, _ = cond_g.shape

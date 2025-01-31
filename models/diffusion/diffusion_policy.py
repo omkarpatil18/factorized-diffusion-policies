@@ -128,9 +128,9 @@ class DiffusionPolicy(ModuleAttrMixin):
             else:
                 agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
-        # else:
-        #     rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
-        #     agg_cond = rob_obs.flatten(start_dim=1)
+        else:
+            rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
+            agg_cond = rob_obs.flatten(start_dim=1)
 
         # build input
         B, _, _ = nobs_dict[self.rob_obs_key].shape
@@ -194,10 +194,9 @@ class DiffusionPolicy(ModuleAttrMixin):
             else:
                 agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
-        # else:
-        #     # low dim cond
-        #     rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
-        #     agg_cond = rob_obs.flatten(start_dim=1)
+        else:
+            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+            agg_cond = rob_obs.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -259,8 +258,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         agg_cond = agg_cond.flatten(start_dim=1)
 
         # cond for motion model
-        # mm_cond = rob_obs.flatten(start_dim=1)
-        mm_cond = None
+        mm_cond = rob_obs.flatten(start_dim=1)
+        # mm_cond = None
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
