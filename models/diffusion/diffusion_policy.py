@@ -63,6 +63,10 @@ class DiffusionPolicy(ModuleAttrMixin):
             num_inference_steps = noise_scheduler.config.num_train_timesteps
         self.num_inference_steps = num_inference_steps
 
+    def get_model_pred(self, trajectory, t, cond):
+        """Return model's prediction"""
+        return self.model(trajectory, t, cond=cond)
+
     # ========= inference  ============
     def conditional_sample(self, condition_data, cond=None, generator=None, **kwargs):
         model = self.model
@@ -80,7 +84,7 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         for t in scheduler.timesteps:
             # 1. predict model output
-            model_output = model(trajectory, t, cond=cond)
+            model_output = self.get_model_pred(trajectory, t, cond=cond)
 
             # 2. compute previous image: x_t -> x_t-1
             trajectory = scheduler.step(
@@ -213,7 +217,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
 
         # Predict the noise residual
-        pred = self.model(noisy_trajectory, timesteps, cond=agg_cond)
+        pred = self.get_model_pred(noisy_trajectory, timesteps, cond=agg_cond)
 
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":

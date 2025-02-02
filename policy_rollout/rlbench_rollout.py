@@ -35,7 +35,7 @@ class RLBenchRollout(PolicyRollout):
 
         # space for storing results
         self.OUTPUT_DIR = HydraConfig.get().runtime.output_dir
-        set_seed(100142)
+        # set_seed(1001542)
 
     def run(self):
         roll_cfg = self.roll_cfg
@@ -236,6 +236,7 @@ def get_cam_obs(obs, camera_names):
     config_name=pathlib.Path(__file__).stem,
 )
 def main(cfg: OmegaConf):
+    set_seed(10042)
     OmegaConf.resolve(cfg)
     rollout = RLBenchRollout(cfg)
     rollout.run()

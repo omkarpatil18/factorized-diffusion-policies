@@ -10,6 +10,7 @@ Assumptions made by the code
 Version history
 - ~v1: baseline 02h7
 - vx1: baseline 03h15
+- vx2: baseline with x2 layers o3h15
 
 - ~v3: cond model takes mm score as input
 - v4: cond model indep of mm score
@@ -24,17 +25,20 @@ Version history
 - ~va7: mm trained without gripper
 - va8: o3h15, noisy cond input to model 1e-4
 - va9: o3h15, weighted loss 0.1
-- vb1: o3h15, weighted loss 0.2 -> mm cond on js
+- vb1: o3h15, weighted loss 0.2
 - vb2: o3h15, noisy cond input to model 1e-5
 - vd1: mm score as input to cond
 - vd2: noisy mm score as input to cond
-
+- vf1: mm cond on js; batch size 64
+- vf2: mm cond on js; batch size 64; half size
 
 - mm:  h7 discrete gripper
 - ~mm2: h7 gripper joint pos
 - mm3: h15 discrete gripper
 - ~mm4: h3 discrete gripper
 - ~mm5: no gripper action
+- mm6: js cond mm; batch size 256
+- mm7: js cond mm; half size
 """
 
 import os

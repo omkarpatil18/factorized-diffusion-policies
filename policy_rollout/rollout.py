@@ -89,10 +89,15 @@ class PolicyRollout:
         """Get the model prediction for the current state."""
         g_policy = self.base_policies[0]  # for normalizer
         with torch.no_grad():
-            obs_dict = {
-                g_policy.rob_obs_key: rob_obs_history,
-                **kwargs,  # env_obs_history and visual inputs
-            }
+            if self.roll_cfg.mm:
+                obs_dict = {
+                    g_policy.rob_obs_key: rob_obs_history,
+                }
+            else:
+                obs_dict = {
+                    g_policy.rob_obs_key: rob_obs_history,
+                    **kwargs,  # env_obs_history and visual inputs
+                }
             if "env_obs_history" in kwargs:
                 obs_dict[g_policy.env_obs_key] = kwargs["env_obs_history"]
                 del obs_dict["env_obs_history"]
