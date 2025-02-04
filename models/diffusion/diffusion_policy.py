@@ -244,6 +244,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         if self.env_obs_key in nbatch:
             env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
         low_dim_cond = torch.concatenate([rob_obs, env_obs], axis=-1)  # B, O_H, O_Dim
+        # low_dim_cond = torch.concatenate([env_obs], axis=-1)  # B, O_H, O_Dim
 
         if self.visual:
             # img cond

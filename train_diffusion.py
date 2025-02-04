@@ -104,7 +104,7 @@ class TrainDiffusion(BaseTrainer):
         )
 
         # check for pre-training
-        if self.cfg.pretrain is not None:
+        if "pretrain" in cfg and cfg.pretrain is not None:
             # load the motion model policy
             _, ckpt_path = get_model_ckpt(
                 directory=CKPT_DIR,

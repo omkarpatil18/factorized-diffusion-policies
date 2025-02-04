@@ -89,21 +89,22 @@ class BaseTrainer:
             if key not in exclude_keys and self.__dict__[key]:
                 new_value = value
                 # for loading specific pre-trained model weights
-                if (not strict) and (key == "model" or key == "ema_model"):
-                    new_value = {
-                        k: self.filter_value(k, key, value, exclude_keys)
-                        for k in self.__dict__[key].state_dict().keys()
-                    }
-                    self.__dict__[key].load_state_dict(
-                        new_value, strict=strict, **kwargs
-                    )
+                if not strict:
+                    if key == "model" or key == "ema_model":
+                        new_value = {
+                            k: self.filter_value(k, key, value, exclude_keys)
+                            for k in self.__dict__[key].state_dict().keys()
+                        }
+                        self.__dict__[key].load_state_dict(
+                            new_value, strict=strict, **kwargs
+                        )
                 else:
                     self.__dict__[key].load_state_dict(new_value, **kwargs)
 
         for key in include_keys:
             if key in payload["pickles"]:
                 self.__dict__[key] = dill.loads(payload["pickles"][key])
-
+git commit -am ''
     def filter_value(self, k, key, value, exclude_keys):
         """
         Checks size parity otherwise returns the original value
