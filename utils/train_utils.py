@@ -77,7 +77,9 @@ class BaseTrainer:
     def get_checkpoint_path(self, tag="latest"):
         return pathlib.Path(self.output_dir).joinpath("checkpoints", f"{tag}.ckpt")
 
-    def load_payload(self, payload, exclude_keys=None, include_keys=None, **kwargs):
+    def load_payload(
+        self, payload, exclude_keys=None, include_keys=None, strict=True, **kwargs
+    ):
         if exclude_keys is None:
             exclude_keys = tuple()
         if include_keys is None:
@@ -85,20 +87,60 @@ class BaseTrainer:
 
         for key, value in payload["state_dicts"].items():
             if key not in exclude_keys and self.__dict__[key]:
-                self.__dict__[key].load_state_dict(value, **kwargs)
+                new_value = value
+                # for loading specific pre-trained model weights
+                if (not strict) and (key == "model" or key == "ema_model"):
+                    new_value = {
+                        k: self.filter_value(k, key, value, exclude_keys)
+                        for k in self.__dict__[key].state_dict().keys()
+                    }
+                    self.__dict__[key].load_state_dict(
+                        new_value, strict=strict, **kwargs
+                    )
+                else:
+                    self.__dict__[key].load_state_dict(new_value, **kwargs)
+
         for key in include_keys:
             if key in payload["pickles"]:
                 self.__dict__[key] = dill.loads(payload["pickles"][key])
 
+    def filter_value(self, k, key, value, exclude_keys):
+        """
+        Checks size parity otherwise returns the original value
+        Prints the defaulters, which is why this fn was created
+        """
+
+        def reject(k, key, prt=True):
+            if prt:
+                print(f" @@!! {key}.{k} not transferred from mm", end=" !!@@")
+            return self.__dict__[key].state_dict()[k]
+
+        for exk in exclude_keys:
+            if exk in k:
+                return reject(k, key, prt=False)
+
+        if value[k].size() == self.__dict__[key].state_dict()[k].size():
+            return value[k]  # accept
+        else:
+            return reject(k, key)
+
     def load_checkpoint(
-        self, path=None, tag="latest", exclude_keys=None, include_keys=None, **kwargs
+        self,
+        path=None,
+        tag="latest",
+        exclude_keys=None,
+        include_keys=None,
+        strict=True,
+        **kwargs,
     ):
         if path is None:
             path = self.get_checkpoint_path(tag=tag)
         else:
             path = pathlib.Path(path)
         payload = torch.load(path.open("rb"), pickle_module=dill, **kwargs)
-        self.load_payload(payload, exclude_keys=exclude_keys, include_keys=include_keys)
+        self.load_payload(
+            payload, exclude_keys=exclude_keys, include_keys=include_keys, strict=strict
+        )
         return payload
 
     @classmethod

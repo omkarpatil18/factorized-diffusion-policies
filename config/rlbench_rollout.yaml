@@ -27,6 +27,8 @@ max_traj_len: 300
 replay_ds: 0 # 0 is none; 1 is replaying the scene; 
 # 2 is replaying the scene and the action
 ula: false
+seed: 10042
+codig: ${eval:'${mm} or ${mm_bb}'}
 
 logging:
   project: compositional_robotics

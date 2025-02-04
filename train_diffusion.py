@@ -10,7 +10,8 @@ Assumptions made by the code
 Version history
 - ~v1: baseline 02h7
 - vx1: baseline 03h15
-- vx2: baseline with x2 layers o3h15
+- vx2: baseline with x2 depth; o3h15
+- vx3: baseline with x2 heads; longer hidden dim; o3h15
 
 - ~v3: cond model takes mm score as input
 - v4: cond model indep of mm score
@@ -101,6 +102,19 @@ class TrainDiffusion(BaseTrainer):
         self.optimizer = hydra.utils.instantiate(
             cfg.optimizer, params=self.model.parameters()
         )
+
+        # check for pre-training
+        if self.cfg.pretrain is not None:
+            # load the motion model policy
+            _, ckpt_path = get_model_ckpt(
+                directory=CKPT_DIR,
+                ckpt_name=self.cfg.pretrain,
+                ckpt_tag=["latest.ckpt"],
+            )
+            print(f">>>>> Loading the mm for pre-training from {ckpt_path}")
+            self.load_checkpoint(
+                path=ckpt_path, strict=False, exclude_keys=["backbone"]
+            )
 
         self.global_step = 0
         self.epoch = 0
