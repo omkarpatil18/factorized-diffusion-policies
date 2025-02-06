@@ -104,7 +104,7 @@ class BaseTrainer:
         for key in include_keys:
             if key in payload["pickles"]:
                 self.__dict__[key] = dill.loads(payload["pickles"][key])
-git commit -am ''
+
     def filter_value(self, k, key, value, exclude_keys):
         """
         Checks size parity otherwise returns the original value

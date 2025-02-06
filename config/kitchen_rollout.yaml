@@ -25,6 +25,7 @@ mm_bb: null # motion
 max_demos: null # filler
 comp_weights: null
 visual: ${datasets.visual}
+codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 ula: false
 
 # robomimic specific

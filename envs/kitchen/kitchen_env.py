@@ -13,6 +13,14 @@ from d4rl.kitchen.adept_envs.franka.kitchen_multitask_v0 import KitchenTaskRelax
 import gym
 from gym.envs.registration import register
 
+
+"""
+Franka kitchen obs/action structure
+-----------------------------------
+actions: 9 qvel [1-, 1]
+obs: 9 qpos + 21 obj pos + 30 goal state
+"""
+
 # Smaller dataset with only positive demonstrations.
 register(
     id="kitchen-complete-v1",

@@ -81,11 +81,14 @@ class LinearNormalizer(DictOfTensorMixin):
             for key, value in data.items():
                 if "js" in key or "joint_position" in key:  # custom limits
                     mode += "_joint"
-                if "gripper" in key:
-                    mode += "_gripper"
-                # if "cam_obs" in key:
-                #     mode += "_cam_obs"
-                if key == "action_actions" or "cam_obs" in key:
+                if "gripper_open" in key:  # rlbench
+                    mode += "_rlb_gripper"
+                if (
+                    key == "action_actions"
+                    or key == "rob_obs_flat"  # kitchen
+                    or "cam_obs" in key
+                    or "rob_obs_robot0" in key  # robomimic
+                ):
                     mode += "_ignore"
 
                 self.params_dict[key] = _fit(
@@ -269,8 +272,8 @@ def _fit(
 ):
     assert mode in [
         "limits_joint",
-        "limits_gripper",
-        "limits_joint_gripper",
+        "limits_rlb_gripper",
+        "limits_joint_rlb_gripper",
         "limits_ignore",
         "limits",
         "gaussian",
@@ -341,11 +344,11 @@ def _fit(
         else:
             offset = torch.zeros_like(input_mean)
 
-    # don't normalize the gripper dimension
-    if "gripper" in mode:
+    # don't normalize the gripper dimension in rlbench
+    if "rlb_gripper" in mode:
         scale[-1] = 1
         offset[-1] = 0
-    # don't normalize images with the data mean/var and franka kitchen actions
+    # don't normalize images with the data mean/var and franka kitchen/robomimic actions
     if "ignore" in mode:
         scale[:] = 1
         offset[:] = 0
