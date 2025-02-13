@@ -1,12 +1,13 @@
-_target_: datasets.robo_mimic.get_datasets
+_target_: datasets.kitchen.get_datasets
 folder: kitchen
-filepath: kitchen_mixed_v0 # option: kitchen_mixed_v0/kitchen_partial_v0/kitchen_complete_v0
-obs_dim: 60
+filepath: kitchen_complete_v0 # option: kitchen_mixed_v0/kitchen_partial_v0/kitchen_complete_v0
+obs_dim: ${eval:'9 if ${mm} else 60'}
 action_dim: 9
 n_obs_steps: 2
 n_action_steps: 16
 max_demos: ${max_demos}
 visual: false
+mm: ${mm}
 
 # following are used from robomimic
 num_data_workers : 0  
@@ -46,7 +47,7 @@ pad_frame_stack : True
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
 action_keys : ["actions"] #, "rewards", "dones"]
-env_obs_keys : [] 
+env_obs_keys : ["flat"] 
 rob_obs_keys : ["flat"] 
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null
