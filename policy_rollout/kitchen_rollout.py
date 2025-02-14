@@ -122,6 +122,12 @@ class KitchenRollout(PolicyRollout):
                 next_obs, r, done, env_info = self.env.step(act)
                 total_reward += r
 
+                # update for next iter
+                obs = deepcopy(next_obs)
+                state_vect = self.env.sim.get_state()
+                self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
+                self.obs_history[:, -1, :] = np.expand_dims(np.expand_dims(obs, 0), 0)
+
                 # visualization
                 if roll_cfg.gui:
                     self.env.render(mode="human")
@@ -143,12 +149,6 @@ class KitchenRollout(PolicyRollout):
                 if done:
                     self.roll_success = True
                     break
-
-            # update for next iter
-            obs = deepcopy(next_obs)
-            state_vect = self.env.sim.get_state()
-            self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
-            self.obs_history[:, -1, :] = np.expand_dims(np.expand_dims(obs, 0), 0)
 
         # list to numpy array
         for k in traj:

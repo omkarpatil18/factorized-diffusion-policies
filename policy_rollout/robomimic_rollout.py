@@ -16,7 +16,6 @@ from utils.misc import DATA_DIR, HOME, get_env_obs_dim, set_seed
 from policy_rollout.rollout import PolicyRollout
 
 # Handle external imports
-sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
 import robomimic
 import robomimic.utils.env_utils as EnvUtils
 import robomimic.utils.file_utils as FileUtils
@@ -139,7 +138,7 @@ class RobomimicRollout(PolicyRollout):
         self.roll_success = False  # to control the rollout flow
 
         # set the observation
-        self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, roll_cfg.obs_dim))
+        self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, 9+get_env_obs_dim(roll_cfg.task_name)))
         input_obs = np.concatenate(
             [
                 np.expand_dims(obs[key], 0)
@@ -154,14 +153,15 @@ class RobomimicRollout(PolicyRollout):
             steps = 0  # count the num of action steps
             while steps < roll_cfg.max_traj_len and not self.roll_success:
                 # get action from policy
-                act_h = self.get_model_pred(
-                    env_obs_history=self.obs_history[
-                        ..., -get_env_obs_dim(roll_cfg.task_name) :
-                    ],
-                    rob_obs_history=self.obs_history[
-                        ..., : -get_env_obs_dim(roll_cfg.task_name)
-                    ],
-                ).squeeze(0)
+                if roll_cfg.mm:
+                    obs = {"rob_obs_history": self.obs_history[:, :, :9]}
+                else:
+                    obs = {
+                        "rob_obs_history": self.obs_history[:, :, :9],
+                        "env_obs_history": self.obs_history[:, :, 9:],
+                    }
+                act_h = self.get_model_pred(**obs).squeeze(0)
+
                 # action_horizon = act_h.shape[0]
                 for h in range(rollout_steps):
                     act = act_h[h].cpu().numpy()
@@ -172,12 +172,26 @@ class RobomimicRollout(PolicyRollout):
                     total_reward += r
                     success = self.env.is_success()["task"]
 
+                    # update for next iter
+                    obs = deepcopy(next_obs)
+                    state_dict = self.env.get_state()
+                    self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
+                    input_obs = np.concatenate(
+                        [
+                            np.expand_dims(obs[key], 0)
+                            for key in roll_cfg.datasets.rob_obs_keys
+                            + roll_cfg.datasets.env_obs_keys
+                        ],
+                        axis=1,
+                    )
+                    self.obs_history[:, -1, :] = np.expand_dims(input_obs, 0)
+
                     # visualization
                     if roll_cfg.gui:
                         self.env.render(
                             mode="human", camera_name=self.render_image_names[0]
                         )
-                    if self.video_writer is not None and roll_idx % 10 == 0:
+                    if self.video_writer is not None and roll_idx % 5 == 0:
                         if video_count % roll_cfg.video_skip == 0:
                             video_img = []
                             for cam_name in self.render_image_names:
@@ -206,20 +220,6 @@ class RobomimicRollout(PolicyRollout):
                     if done or success:
                         self.roll_success = True
                         break
-
-                # update for next iter
-                obs = deepcopy(next_obs)
-                state_dict = self.env.get_state()
-                self.obs_history = np.roll(self.obs_history, shift=-1, axis=1)
-                input_obs = np.concatenate(
-                    [
-                        np.expand_dims(obs[key], 0)
-                        for key in roll_cfg.datasets.rob_obs_keys
-                        + roll_cfg.datasets.env_obs_keys
-                    ],
-                    axis=1,
-                )
-                self.obs_history[:, -1, :] = np.expand_dims(input_obs, 0)
 
         except self.env.rollout_exceptions as e:
             print("WARNING: got rollout exception {}".format(e))
@@ -271,6 +271,6 @@ def main(cfg: OmegaConf):
     rollout.run()
 
 
-# ++ckpt_tag=dit_cond2.5_5 ++datasets.filepath=lift_low_dim ++compose=true ++comp_weights="[1, 1]" ++mm_bb=mm2_lift_low_dim_100
+# conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0; python policy_rollout/robomimic_rollout.py ++ckpt_tag=dit_5_vf1 ++compose=true ++datasets.filepath='lift_low_dim' ++mm_bb
 if __name__ == "__main__":
     main()

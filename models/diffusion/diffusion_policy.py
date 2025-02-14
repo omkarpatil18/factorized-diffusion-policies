@@ -264,7 +264,6 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         # cond for motion model
         mm_cond = rob_obs.flatten(start_dim=1)
-        # mm_cond = None
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)

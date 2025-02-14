@@ -26,6 +26,8 @@ mm_bb: mm_50 # motion model tag
 comp_weights: null
 ula: false
 visual: ${datasets.visual}
+seed: 10042
+codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 
 # robomimic specific
 video_skip: 5
