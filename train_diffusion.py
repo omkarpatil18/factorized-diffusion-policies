@@ -8,22 +8,23 @@ Assumptions made by the code
 - Action when joint position starts with it followed by the gripper open (last)
 
 Version history
-- ~v1: baseline 02h7
+- v1: baseline 02h7
 - vx1: baseline 03h15
 - vx2: baseline with x2 depth; o3h15
 - vx3: baseline with x2 heads; longer hidden dim; o3h15
+- vxft3: ft with 50mm; baseline with x2 heads; longer hidden dim; o3h15
 
-- ~v3: cond model takes mm score as input
+- v3: cond model takes mm score as input
 - v4: cond model indep of mm score
-- ~v5/v6/v8: cond model takes noised cond as input (1e-4,1e-3,1e-2)
+- v5/v6/v8: cond model takes noised cond as input (1e-4,1e-3,1e-2)
 - v7: mm's gripper action also considered
-- ~v9: o5_h7, noisy cond input to model
-- ~va1/va2: ~distinct motion and cond model datasets
-- ~va3: gripper joint position
+- v9: o5_h7, noisy cond input to model
+- va1/va2: ~distinct motion and cond model datasets
+- va3: gripper joint position
 - va4: 03h15 discrete gripper
-- ~va5: o2h3 discrete gripper
-- ~va6: o3h15, noisy cond input to model 1e-3
-- ~va7: mm trained without gripper
+- va5: o2h3 discrete gripper
+- va6: o3h15, noisy cond input to model 1e-3
+- va7: mm trained without gripper
 - va8: o3h15, noisy cond input to model 1e-4
 - va9: o3h15, weighted loss 0.1
 - vb1: o3h15, weighted loss 0.2
@@ -31,13 +32,18 @@ Version history
 - vd1: mm score as input to cond
 - vd2: noisy mm score as input to cond
 - vf1: mm cond on js; batch size 64
-- vf2: mm cond on js; batch size 64; half size
+- vf2: half depth model; mm cond on js; batch size 64
+- vf3: g cond on img only; mm cond on js; batch size 64
+- vf5: noisy cond for g; mm cond on js; batch size 64
+- vf6: noisy cond for g on img only; mm cond on js; batch size 64
+- vfa1: 10 viz with 10 mm
+- vfz1: 10 viz with 100 mm
 
 - mm:  h7 discrete gripper
-- ~mm2: h7 gripper joint pos
+- mm2: h7 gripper joint pos
 - mm3: h15 discrete gripper
-- ~mm4: h3 discrete gripper
-- ~mm5: no gripper action
+- mm4: h3 discrete gripper
+- mm5: no gripper action
 - mm6: js cond mm; batch size 256
 - mm7: js cond mm; half size
 """
@@ -95,41 +101,35 @@ class TrainDiffusion(BaseTrainer):
         self.loss_func = self.model.compute_loss
 
         # configure training state
+        self.configure_optimizer()
+
+        # # check for pre-training
+        # if "pretrain" in cfg and cfg.pretrain is not None:
+        #     # load the motion model policy
+        #     _, ckpt_path = get_model_ckpt(
+        #         directory=CKPT_DIR,
+        #         ckpt_name=self.cfg.pretrain,
+        #         ckpt_tag=["latest.ckpt"],
+        #     )
+        #     print(f">>>>> Loading the mm for pre-training from {ckpt_path}")
+        #     self.load_checkpoint(
+        #         path=ckpt_path, strict=False, exclude_keys=["backbone"]
+        #     )
+
+        self.global_step = 0
+        self.epoch = 0
+
+    def configure_optimizer(self):
         pytorch_total_params = sum(
             p.numel() for p in self.model.parameters() if p.requires_grad
         )
         print(f"=== Total trainable parameters: {pytorch_total_params} ===")
         self.optimizer = hydra.utils.instantiate(
-            cfg.optimizer, params=self.model.parameters()
+            self.cfg.optimizer, params=self.model.parameters()
         )
 
-        # check for pre-training
-        if "pretrain" in cfg and cfg.pretrain is not None:
-            # load the motion model policy
-            _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR,
-                ckpt_name=self.cfg.pretrain,
-                ckpt_tag=["latest.ckpt"],
-            )
-            print(f">>>>> Loading the mm for pre-training from {ckpt_path}")
-            self.load_checkpoint(
-                path=ckpt_path, strict=False, exclude_keys=["backbone"]
-            )
-
-        self.global_step = 0
-        self.epoch = 0
-
-    def run(self):
+    def configure_training_type(self):
         cfg = copy.deepcopy(self.cfg)
-
-        # resume training
-        if cfg.training.resume:
-            lastest_ckpt_path = self.get_checkpoint_path()
-            if lastest_ckpt_path.is_file():
-                print(f"Resuming from checkpoint {lastest_ckpt_path}")
-                self.load_checkpoint(path=lastest_ckpt_path)
-
-        # configure motion model
         if "mm_bb" in cfg and cfg.mm_bb is not None:
             assert not self.mm, "Cannot have a motion model backbone for an mm"
             _, ckpt_path = get_model_ckpt(
@@ -145,6 +145,19 @@ class TrainDiffusion(BaseTrainer):
             self.mm_policy.to(torch.device(cfg.training.device))
             # change loss function to use mm
             self.loss_func = self.model.compute_cond_loss
+
+    def run(self):
+        cfg = copy.deepcopy(self.cfg)
+
+        # resume training
+        if cfg.training.resume:
+            lastest_ckpt_path = self.get_checkpoint_path()
+            if lastest_ckpt_path.is_file():
+                print(f"Resuming from checkpoint {lastest_ckpt_path}")
+                self.load_checkpoint(path=lastest_ckpt_path)
+
+        # configure motion model
+        self.configure_training_type()
 
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)

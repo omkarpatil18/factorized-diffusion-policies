@@ -1,0 +1,103 @@
+"""Training file for Guided Diffusion"""
+
+import os
+import copy
+import hydra
+from omegaconf import OmegaConf
+import torch
+import pathlib
+import wandb
+from models.diffusion.diffusion_policy import DiffusionPolicy
+from train_diffusion import TrainDiffusion
+from utils.misc import (
+    get_env_obs_dim,
+    get_num_cameras,
+    get_model_ckpt,
+    HOME,
+)
+
+CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
+
+
+class TrainGuidedDiffusion(TrainDiffusion):
+    """Train a Guided Diffusion Model"""
+
+    def __init__(self, cfg, output_dir=None):
+        super().__init__(cfg, output_dir)
+        assert cfg.mm_bb is not None, "Guided diffusion needs a MM backbone"
+
+    def configure_optimizer(self):
+        """Overriden from TrainDiffusion"""
+        pytorch_train_params = sum(
+            p.numel() for p in self.model.parameters() if p.requires_grad
+        )
+        print(f"=== Total trainable parameters: {pytorch_train_params} ===")
+
+        pytorch_frozen_params = sum(
+            p.numel() for p in self.model.parameters() if not p.requires_grad
+        )
+        print(f"*** Total frozen parameters: {pytorch_frozen_params} ***")
+
+        self.optimizer = hydra.utils.instantiate(
+            self.cfg.optimizer,
+            params=filter(lambda p: p.requires_grad, self.model.parameters()),
+        )
+
+    def configure_training_type(self):
+        """Overriden from TrainDiffusion"""
+        cfg = copy.deepcopy(self.cfg)
+        if "mm_bb" in cfg and cfg.mm_bb is not None:
+            assert not self.mm, "Cannot have a motion model backbone for an mm"
+            _, ckpt_path = get_model_ckpt(
+                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest.ckpt"]
+            )
+
+            print(f"->->-> Initializing motion model weights from {ckpt_path}")
+            self.load_checkpoint(
+                path=ckpt_path,
+                exclude_keys=["optimizer", "backbone"],
+                include_keys=[],
+                strict=False,
+            )
+            self.loss_func = self.model.compute_loss
+
+    def filter_value(self, k, key, value, exclude_keys):
+        """Overriden from BaseTrainer"""
+
+        def reject(k, key, prt=True):
+            if prt:
+                print(f" @@!! {key}.{k} not transferred from mm", end=" !!@@")
+            return self.__dict__[key].state_dict()[k]
+
+        for exk in exclude_keys:
+            if exk in k:
+                return reject(k, key, prt=False)
+
+        if "m_model" in k:
+            return value[k.replace("m_model", "model")]  # accept
+        else:
+            return reject(k, key, prt=False)
+
+
+OmegaConf.register_new_resolver("eval", eval, replace=True)
+OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True)
+OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
+
+
+# datasets=rl_bench ++logging.mode="disabled" ++max_demos=5 models@_global_=guided_dit ++datasets.filepath=open_box ++mm_bb=mm6_open_box_50
+@hydra.main(
+    version_base=None,
+    config_path=str(pathlib.Path(__file__).parent.joinpath("config")),
+    config_name="train_diffusion",
+)
+def main(cfg: OmegaConf):
+    # resolve immediately so all the ${now:} resolvers
+    # will use the same time.
+    OmegaConf.resolve(cfg)
+    train_guided_diff = TrainGuidedDiffusion(cfg)
+    train_guided_diff.run()
+    wandb.finish()
+
+
+if __name__ == "__main__":
+    main()

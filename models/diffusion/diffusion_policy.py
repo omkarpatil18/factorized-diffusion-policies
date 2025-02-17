@@ -38,7 +38,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.obs_dim = obs_dim
         self.action_dim = action_dim
         self.n_obs_steps = n_obs_steps
-        self.n_action_steps = n_action_steps * 2 if mm_bb else n_action_steps
+        self.n_action_steps = n_action_steps
         self.action_key = "action_" + "_".join(
             action_keys
         )  # inputs can be merged in the dataset
@@ -63,12 +63,14 @@ class DiffusionPolicy(ModuleAttrMixin):
             num_inference_steps = noise_scheduler.config.num_train_timesteps
         self.num_inference_steps = num_inference_steps
 
-    def get_model_pred(self, trajectory, t, cond):
+    def get_model_pred(self, trajectory, t, g_cond, mm_cond=None):
         """Return model's prediction"""
-        return self.model(trajectory, t, cond=cond)
+        return self.model(trajectory, t, cond=g_cond)
 
     # ========= inference  ============
-    def conditional_sample(self, condition_data, cond=None, generator=None, **kwargs):
+    def conditional_sample(
+        self, condition_data, g_cond=None, mm_cond=None, generator=None, **kwargs
+    ):
         model = self.model
         scheduler = self.noise_scheduler
 
@@ -84,7 +86,9 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         for t in scheduler.timesteps:
             # 1. predict model output
-            model_output = self.get_model_pred(trajectory, t, cond=cond)
+            model_output = self.get_model_pred(
+                trajectory, t, g_cond=g_cond, mm_cond=mm_cond
+            )
 
             # 2. compute previous image: x_t -> x_t-1
             trajectory = scheduler.step(
@@ -135,6 +139,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         else:
             rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
             agg_cond = rob_obs.flatten(start_dim=1)
+        mm_cond = rob_obs.flatten(start_dim=1)
 
         # build input
         B, _, _ = nobs_dict[self.rob_obs_key].shape
@@ -149,7 +154,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         # run sampling
         nsample = self.conditional_sample(
             cond_data,
-            cond=agg_cond,
+            g_cond=agg_cond,
+            mm_cond=mm_cond,
             roll_cfg=self.roll_cfg,
             **self.kwargs,
         )
@@ -201,6 +207,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         else:
             rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
             agg_cond = rob_obs.flatten(start_dim=1)
+        mm_cond = rob_obs.flatten(start_dim=1)
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
@@ -217,7 +224,9 @@ class DiffusionPolicy(ModuleAttrMixin):
         noisy_trajectory = self.noise_scheduler.add_noise(trajectory, noise, timesteps)
 
         # Predict the noise residual
-        pred = self.get_model_pred(noisy_trajectory, timesteps, cond=agg_cond)
+        pred = self.get_model_pred(
+            noisy_trajectory, timesteps, g_cond=agg_cond, mm_cond=mm_cond
+        )
 
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":
@@ -294,7 +303,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         # agg_cond += (0.0001**0.5) * torch.randn(
         #     (agg_cond.shape), dtype=agg_cond.dtype
         # ).to(agg_cond.device)
-        g_pred = self.model(noisy_trajectory, timesteps, cond=agg_cond)
+        g_pred = self.get_model_pred(noisy_trajectory, timesteps, g_cond=agg_cond)
         # g_inp = torch.concatenate(
         #     (noisy_trajectory, mm_pred), dim=1
         # )  # cat along the time axis
