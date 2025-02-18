@@ -7,6 +7,7 @@ from omegaconf import OmegaConf
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from train_diffusion import TrainDiffusion
+from train_guided_diffusion import TrainGuidedDiffusion
 from utils.misc import HOME, get_model_ckpt
 import policy_rollout.comp_inference as comp_inference
 
@@ -20,7 +21,10 @@ class PolicyRollout:
     def __init__(self, roll_cfg: OmegaConf):
         OmegaConf.resolve(roll_cfg)
         self.compose = roll_cfg.compose
-        self.train_class = TrainDiffusion
+        if "guided" in roll_cfg.train_class:
+            self.train_class = TrainGuidedDiffusion
+        else:
+            self.train_class = TrainDiffusion
         ckpt_root, ckpt_path = get_model_ckpt(
             CKPT_DIR, roll_cfg.datasets.filepath, [roll_cfg.ckpt_tag, "latest.ckpt"]
         )
@@ -32,7 +36,6 @@ class PolicyRollout:
             )
             ori_cfg = OmegaConf.load(cfg_path)
             override_keys = [
-                # "obs_dim",
                 "action_dim",
                 "n_obs_steps",
                 "n_action_steps",

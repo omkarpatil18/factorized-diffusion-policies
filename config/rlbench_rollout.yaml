@@ -30,6 +30,7 @@ replay_ds: 0 # 0 is none; 1 is replaying the scene;
 ula: false
 seed: 10042
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
+train_class: ${policy._target_}
 
 logging:
   project: compositional_robotics
