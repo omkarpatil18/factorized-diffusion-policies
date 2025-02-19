@@ -246,10 +246,12 @@ class DiffusionTransformerEncoderBlock(TransformerEncoderBlock):
         shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = (
             self.adaLN_modulation(c).chunk(6, dim=1)
         )
-        x = modulate(self.norm1(x), shift_msa, scale_msa)
-        x = x + gate_msa.unsqueeze(1) * self.self_attn(q=x, k=x, v=x, mask=x_mask)
-        x = x + gate_mlp.unsqueeze(1) * self.mlp(
-            modulate(self.norm2(x), shift_mlp, scale_mlp)
+        x = modulate(self.norm1(x), shift_msa, scale_msa)  # adaLN: beta1, gamma1
+        x = x + gate_msa.unsqueeze(1) * self.self_attn(
+            q=x, k=x, v=x, mask=x_mask
+        )  # zero init residual block: alpha1
+        x = x + gate_mlp.unsqueeze(1) * self.mlp(  # zero init residual block: alpha2
+            modulate(self.norm2(x), shift_mlp, scale_mlp)  # adaLn: beta2, gamma2
         )
         return x
 
@@ -355,6 +357,22 @@ class DiT(nn.Module):
         nn.init.normal_(self.final_layer.adaLN_modulation[-1].bias, std=0.02)
         nn.init.normal_(self.final_layer.linear.weight, std=0.02)
         nn.init.normal_(self.final_layer.linear.bias, std=0.02)
+
+        # # Initialize patch_embed like nn.Linear (instead of nn.Conv2d):
+        # w = self.x_embedder.proj.weight.data
+        # nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
+        # nn.init.constant_(self.x_embedder.proj.bias, 0)
+
+        # # Zero-out adaLN modulation layers in DiT blocks:
+        # for block in self.blocks:
+        #     nn.init.constant_(block.adaLN_modulation[-1].weight, 0)
+        #     nn.init.constant_(block.adaLN_modulation[-1].bias, 0)
+
+        # # Zero-out output layers:
+        # nn.init.constant_(self.final_layer.adaLN_modulation[-1].weight, 0)
+        # nn.init.constant_(self.final_layer.adaLN_modulation[-1].bias, 0)
+        # nn.init.constant_(self.final_layer.linear.weight, 0)
+        # nn.init.constant_(self.final_layer.linear.bias, 0)
 
     def forward(self, x, t, cond):
         """

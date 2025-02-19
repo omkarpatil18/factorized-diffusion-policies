@@ -85,6 +85,7 @@ OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True
 
 
 # datasets=rl_bench ++logging.mode="disabled" ++max_demos=5 models@_global_=guided_dit ++datasets.filepath=open_box ++mm_bb=mm6_open_box_50
+# CUDA_VISIBLE_DEVICES=0 python train_guided_diffusion.py datasets=rl_bench ++max_demos=50 models@_global_=guided_dit ++datasets.filepath=close_box ++mm_bb=mm6_close_box_50
 @hydra.main(
     version_base=None,
     config_path=str(pathlib.Path(__file__).parent.joinpath("config")),
