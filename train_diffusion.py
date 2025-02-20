@@ -46,6 +46,16 @@ Version history
 - mm5: no gripper action
 - mm6: js cond mm; batch size 256
 - mm7: js cond mm; half size
+
+Robomimic
+- vf1: cond model trained wrt mm6 on latest ckpt
+- vf1: jp cond model trained wrt mm8
+- vf4: trained wrt mma1 on min-val-loss ckpt
+
+- mm6: 01h10, eef
+- mm7: o3h10, eef
+- mm8: o1h10, jp as robot state
+- mma1: o1h10, eef; min-val-loss
 """
 
 import os
@@ -133,7 +143,8 @@ class TrainDiffusion(BaseTrainer):
         if "mm_bb" in cfg and cfg.mm_bb is not None:
             assert not self.mm, "Cannot have a motion model backbone for an mm"
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest.ckpt"]
+                # directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest.ckpt"]
+                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["min-val-loss", ".ckpt"]
             )
             print(f"=>=>=> Loading motion model from {ckpt_path}")
             mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
@@ -203,10 +214,10 @@ class TrainDiffusion(BaseTrainer):
         )
         wandb.config.update({"output_dir": self.output_dir}, allow_val_change=True)
 
-        # # configure checkpoint
-        # topk_manager = TopKCheckpointManager(
-        #     save_dir=os.path.join(self.output_dir, "checkpoints"), **cfg.checkpoint.topk
-        # )
+        # configure checkpoint
+        topk_manager = TopKCheckpointManager(
+            save_dir=os.path.join(self.output_dir, "checkpoints"), **cfg.checkpoint.topk
+        )
 
         # device transfer
         device = torch.device(cfg.training.device)
@@ -353,10 +364,9 @@ class TrainDiffusion(BaseTrainer):
                     # We can't copy the last checkpoint here
                     # since save_checkpoint uses threads.
                     # therefore at this point the file might have been empty!
-                    # topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
-
-                    # if topk_ckpt_path is not None:
-                    #     self.save_checkpoint(path=topk_ckpt_path)
+                    topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
+                    if topk_ckpt_path is not None:
+                        self.save_checkpoint(path=topk_ckpt_path)
                 # ========= eval end for this epoch ==========
                 policy.train()
 
@@ -391,3 +401,7 @@ def main(cfg: OmegaConf):
 
 if __name__ == "__main__":
     main()
+
+
+# conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0 python train_diffusion.py datasets=robo_mimic ++datasets.filepath=lift_low_dim ++max_demos=50
+# conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0 python train_diffusion.py datasets=robo_mimic ++datasets.filepath=can_low_dim ++max_demos=50 ++mm=true
