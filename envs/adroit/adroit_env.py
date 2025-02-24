@@ -1,6 +1,5 @@
 import sys
 import os
-from dm_control.mujoco import engine
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 

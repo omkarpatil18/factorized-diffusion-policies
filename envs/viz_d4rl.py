@@ -78,6 +78,8 @@ class VizD4RL:
         env = self.env
         if render == "onscreen":
             env.mj_render()
+        elif render == "gym_onscreen":
+            env.render()
 
         elif render == "offscreen":
 
