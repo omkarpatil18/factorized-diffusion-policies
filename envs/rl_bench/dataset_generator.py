@@ -323,7 +323,7 @@ def parse_args():
     parser.add_argument(
         "--episodes_per_task",
         type=int,
-        default=100,
+        default=150,
         help="The number of episodes to collect per task.",
     )
     parser.add_argument(

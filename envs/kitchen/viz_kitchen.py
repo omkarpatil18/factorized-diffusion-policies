@@ -4,72 +4,30 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 import envs.kitchen.kitchen_env  # import required to register environments
-import gym
+from envs.viz_d4rl import VizD4RL
 import numpy as np
 import time as timer
-import skvideo.io
 
 
-# modified from adept_envs
-def viewer(
-    env,
-    mode="initialize",
-    filename="video",
-    frame_size=(640, 480),
-    camera_id=0,
-    render=None,
-):
-    if render == "onscreen":
-        env.mj_render()
+class VizKitchen(VizD4RL):
 
-    elif render == "offscreen":
-
-        global render_buffer
-        if mode == "initialize":
-            render_buffer = []
-            mode = "render"
-
-        if mode == "render":
-            curr_frame = env.render(mode="rgb_array")
-            render_buffer.append(curr_frame)
-
-        if mode == "save":
-            skvideo.io.vwrite(filename, np.asarray(render_buffer))
-            print("\noffscreen buffer saved", filename)
-
-    elif render == "None":
-        pass
-
-    else:
-        print("unknown render: ", render)
-
-
-def viz_kitchen(render="onscreen"):
-    # get the data
-    env = gym.make("kitchen-mixed-v1")
-    dataset = env.get_dataset()
-    observations = dataset["observations"]
-
-    # rendering env
-    FPS = 30
-    render_skip = max(
-        1, round(1.0 / (FPS * env.sim.model.opt.timestep * env.frame_skip))
-    )
-    t0 = timer.time()
-
-    viewer(env, mode="initialize", render=render)
-    for i_frame in range(observations.shape[0]):
-        obs = observations[i_frame]
+    def get_qpos(self, i_frame):
+        obs = self.observations[i_frame]
         qpos = obs[:30]
-        env.sim.data.qpos[:] = qpos.copy()
-        env.sim.forward()
+        return qpos
 
-        if i_frame % render_skip == 0:
-            viewer(env, mode="render", render=render)
+    def get_qvel(self, i_frame):
+        return {}
 
-    # viewer(env, mode="save", filename=filename, render=render)
-    print("time taken = %f" % (timer.time() - t0))
+    def get_env_state(self, i_frame):
+        return {}
+
+    def set_sim_state(self, **kwargs):
+        # reset happens automatically once the goals are achieved
+        # not a lot of variation in the environment
+        pass
 
 
 if __name__ == "__main__":
-    viz_kitchen()
+    viz_kitchen = VizKitchen(env_name="kitchen-mixed-v1")
+    viz_kitchen.viz_qpos()

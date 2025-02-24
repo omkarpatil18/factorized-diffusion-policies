@@ -15,8 +15,14 @@ from gym.envs.registration import register
 
 
 """
-Franka kitchen obs/action structure
------------------------------------
+Franka kitchen 
+--------------
+The viz is using d4rl ds and relay policy code. 
+The dataset for training is converted using robomimic.
+https://github.com/ARISE-Initiative/robomimic/blob/v0.1/robomimic/scripts/conversion/convert_d4rl.py
+
+obs/action structure
+--------------------
 actions: 9 qvel [1-, 1]
 obs: 9 qpos + 21 obj pos + 30 goal state
 """
