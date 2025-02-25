@@ -1,16 +1,16 @@
 defaults:
   - models@_here_: dit
-  - datasets: robo_mimic
+  - datasets: rl_bench
   - _self_
 
 task_name: ${datasets.filepath}
-model_name:  ${eval:'"mmx6_${task_name}" if ${mm} else "${arch_name}"'}
+model_name:  ${eval:'"mm6_${task_name}" if ${mm} else "${arch_name}"'}
 exp_name: compositional_robotics
 device: "cuda:0"  
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_${max_demos}_vf3
+full_name: ${model_name}_${max_demos}_vgna3
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 pretrain: null # null implies no pre-training
 
@@ -37,7 +37,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: 2000
+  num_epochs: 3000
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control
@@ -66,7 +66,7 @@ checkpoint:
     monitor_key: val_loss
     mode: min
     k: 1
-    format_str: 'epoch={epoch:04d}-val-loss={val_loss:.3f}.ckpt'
+    format_str: 'epoch={epoch:04d}-min-val-loss={val_loss:.3f}.ckpt'
   save_last_ckpt: True
   save_last_snapshot: False
 

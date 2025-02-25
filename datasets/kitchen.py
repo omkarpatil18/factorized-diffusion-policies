@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from copy import deepcopy
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME
+from utils.misc import DATA_DIR, HOME, get_rob_obs_dim
 from models.tools.normalizer import LinearNormalizer
 from torch.utils.data import ConcatDataset
 
@@ -21,6 +21,10 @@ import robomimic.utils.file_utils as FileUtils
 
 class KitchenDataset(RoboMimicDataset):
     """Custom handling of observations from Kitchen"""
+
+    def __init__(self, max_demos, env_obs_keys, rob_obs_keys, filepath, **kwargs):
+        self.filepath = filepath
+        super().__init__(max_demos, env_obs_keys, rob_obs_keys, **kwargs)
 
     def get_item(self, index):
         """Overriding implementation of getitem from RoboMimicDataset."""
@@ -70,12 +74,12 @@ class KitchenDataset(RoboMimicDataset):
             meta["env_obs_" + "_".join(self.env_obs_keys)] = np.concatenate(
                 (list(env_obs_seq.values())), axis=1
             )[
-                :, 9:
+                :, get_rob_obs_dim(self.filepath) :
             ]  # object pos + goal
         meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
             (list(rob_obs_seq.values())), axis=1
         )[
-            :, :9
+            :, : get_rob_obs_dim(self.filepath)
         ]  # qpos
         return meta
 
@@ -98,6 +102,7 @@ def get_datasets(**kwargs):
         "training demonstrations overlap with " "validation demonstrations!"
     )
     ds_kwargs = dict(
+        filepath=config.filepath,
         hdf5_path=dataset_path,
         obs_keys=set(config.env_obs_keys + config.rob_obs_keys),
         dataset_keys=config.action_keys,

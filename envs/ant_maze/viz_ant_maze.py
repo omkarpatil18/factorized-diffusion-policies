@@ -6,7 +6,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 import d4rl  # Import required to register environments, you may need to also import the submodule
 from d4rl import locomotion
-from envs.viz_d4rl import VizD4RL
+from envs.d4rl.viz_d4rl import VizD4RL
 
 
 class VizAntMaze(VizD4RL):

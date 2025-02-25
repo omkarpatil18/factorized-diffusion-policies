@@ -14,7 +14,7 @@ import mujoco
 # HOME = "/home/local/ASUAD/opatil3/"
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
 HOME = "/home/local/ASURITE/opatil3/"
-DATA_DIR = "/media/scratch2/omkar/datasets/rlbench"
+DATA_DIR = "/mount/scratch3/omkar/datasets/"
 
 CAMERA_NAMES = [
     "front_rgb",
@@ -74,6 +74,43 @@ def get_env_obs_dim(filepath):
         return 10
     if filepath == "toolhang_low_dim":
         return 44
+    if "door_" in filepath:
+        return 12
+    if "hammer_" in filepath:
+        return 13
+    if "pen_" in filepath:
+        return 21
+    if "relocate_" in filepath:
+        return 9
+
+    return 0
+
+
+# rob obs dim
+def get_rob_obs_dim(filepath):
+    if "door_" in filepath:
+        return 27
+    if "hammer_" in filepath:
+        return 33
+    if "pen_" in filepath:
+        return 24
+    if "relocate_" in filepath:
+        return 30
+    if filepath == "kitchen":
+        return 9
+    return 0
+
+
+# action dim
+def get_action_dim(filepath):
+    if "door_" in filepath:
+        return 28
+    if "hammer_" in filepath:
+        return 26
+    if "pen_" in filepath:
+        return 24
+    if "relocate_" in filepath:
+        return 30
     return 0
 
 

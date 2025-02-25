@@ -3,7 +3,7 @@ import os
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 import adroit_env  # import d4rl adroit envs
-from envs.viz_d4rl import VizD4RL
+from envs.d4rl.viz_d4rl import VizD4RL
 
 import gym
 import time as timer
@@ -30,24 +30,60 @@ class VizAdroit(VizD4RL):
 
 
 class VizAdroitDoor(VizAdroit):
+    """
+    Adroit Door
+    -----------
+    qpos: 30
+    action_dim: 28
+    obs_dim: 39
+    rob_obs_dim: 27
+    env_obs_dim: 12
+    """
 
     def get_env_state(self, i_frame):
         return {"door_body_pos": self.dataset["infos/door_body_pos"][i_frame]}
 
 
 class VizAdroitHammer(VizAdroit):
+    """
+    Adroit Hammer
+    -----------
+    qpos: 33
+    action_dim: 26
+    obs_dim: 46
+    rob_obs_dim: 33
+    env_obs_dim: 13
+    """
 
     def get_env_state(self, i_frame):
         return {"board_pos": self.dataset["infos/board_pos"][i_frame]}
 
 
 class VizAdroitPen(VizAdroit):
+    """
+    Adroit Pen
+    -----------
+    qpos: 30
+    action_dim: 24
+    obs_dim: 45
+    rob_obs_dim: 24
+    env_obs_dim: 21
+    """
 
     def get_env_state(self, i_frame):
         return {"desired_orien": self.dataset["infos/desired_orien"][i_frame]}
 
 
 class VizAdroitRelocate(VizAdroit):
+    """
+    Adroit Relocate
+    -----------
+    qpos: 36
+    action_dim: 30
+    obs_dim: 39
+    rob_obs_dim: 30
+    env_obs_dim: 9
+    """
 
     def get_env_state(self, i_frame):
         return {
@@ -65,10 +101,10 @@ if __name__ == "__main__":
     # viz_hammer = VizAdroitHammer(env_name="hammer-human-v1")
     # viz_hammer.viz()
 
-    # # human
+    # # pen
     # viz_pen = VizAdroitPen(env_name="pen-human-v1")
     # viz_pen.viz()
 
-    # # relocate
-    # viz_relocate = VizAdroitRelocate(env_name="relocate-human-v1")
-    # viz_relocate.viz()
+    # relocate
+    viz_relocate = VizAdroitRelocate(env_name="relocate-human-v1")
+    viz_relocate.viz()

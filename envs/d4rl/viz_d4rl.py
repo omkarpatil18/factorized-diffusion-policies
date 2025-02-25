@@ -16,7 +16,7 @@ class VizD4RL:
         # sum([1 if d == True else 0 for d in dataset["terminals"]])
         self.observations = dataset["observations"]
         self.terminals = dataset["terminals"]
-        # rendering env
+        # rendering env0
         FPS = 30
         self.render_skip = max(
             1, round(1.0 / (FPS * env.sim.model.opt.timestep * env.frame_skip))
@@ -37,7 +37,7 @@ class VizD4RL:
         # set the env according to the collected demos
         raise NotImplementedError
 
-    def viz_qpos(self, slow_down=False):
+    def viz_qpos(self):
         """Simulates only the qpos of the robot- used for Kitchen"""
         # get the data- original from d4rl
         env = self.env

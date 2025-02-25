@@ -72,6 +72,8 @@ from models.diffusion.diffusion_policy import DiffusionPolicy
 from utils.train_utils import BaseTrainer
 from utils.misc import (
     get_env_obs_dim,
+    get_rob_obs_dim,
+    get_action_dim,
     get_num_cameras,
     JsonLogger,
     set_seed,
@@ -143,8 +145,10 @@ class TrainDiffusion(BaseTrainer):
         if "mm_bb" in cfg and cfg.mm_bb is not None:
             assert not self.mm, "Cannot have a motion model backbone for an mm"
             _, ckpt_path = get_model_ckpt(
-                # directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest.ckpt"]
-                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["min-val-loss", ".ckpt"]
+                directory=CKPT_DIR,
+                ckpt_name=cfg.mm_bb,
+                ckpt_tag=["latest.ckpt"],
+                # directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["min-val-loss", ".ckpt"]
             )
             print(f"=>=>=> Loading motion model from {ckpt_path}")
             mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
@@ -380,9 +384,12 @@ class TrainDiffusion(BaseTrainer):
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True)
+OmegaConf.register_new_resolver("get_rob_obs_dim", get_rob_obs_dim, replace=True)
+OmegaConf.register_new_resolver("get_action_dim", get_action_dim, replace=True)
 OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
 
 
+# datasets=adroit ++datasets.filepath="door_human" ++max_demos=5
 # datasets=robo_mimic ++datasets.filepath=lift_low_dim ++logging.mode="disabled" ++max_demos=5
 # datasets=rl_bench ++datasets.filepath=open_box ++logging.mode="disabled" ++max_demos=50
 @hydra.main(
@@ -401,7 +408,6 @@ def main(cfg: OmegaConf):
 
 if __name__ == "__main__":
     main()
-
 
 # conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0 python train_diffusion.py datasets=robo_mimic ++datasets.filepath=lift_low_dim ++max_demos=50
 # conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0 python train_diffusion.py datasets=robo_mimic ++datasets.filepath=can_low_dim ++max_demos=50 ++mm=true

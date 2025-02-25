@@ -7,7 +7,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 import d4rl  # Import required to register environments, you may need to also import the submodule
 from d4rl.gym_mujoco.gym_envs import OfflineAntEnv
 from d4rl import infos
-from envs.viz_d4rl import VizD4RL
+from envs.d4rl.viz_d4rl import VizD4RL
 
 # V1 envs
 for agent in [

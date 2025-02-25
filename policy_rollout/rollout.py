@@ -26,7 +26,10 @@ class PolicyRollout:
         else:
             self.train_class = TrainDiffusion
         ckpt_root, ckpt_path = get_model_ckpt(
-            CKPT_DIR, roll_cfg.datasets.filepath, [roll_cfg.ckpt_tag, "latest.ckpt"]
+            CKPT_DIR,
+            roll_cfg.datasets.filepath,
+            [roll_cfg.ckpt_tag, "latest.ckpt"],
+            # ckpt_tag=["min-val-loss", ".ckpt"],
         )
         if ckpt_path and not self.compose:
             # Override the rollout config with that of the training one

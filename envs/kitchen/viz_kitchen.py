@@ -4,7 +4,7 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 import envs.kitchen.kitchen_env  # import required to register environments
-from envs.viz_d4rl import VizD4RL
+from envs.d4rl.viz_d4rl import VizD4RL
 import numpy as np
 import time as timer
 
