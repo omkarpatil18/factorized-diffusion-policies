@@ -122,7 +122,7 @@ def get_action_dim(filepath):
         return 26
     if re.fullmatch(r"pen_(human|cloned|expert)", filepath):
         return 24
-    if re.fullmatch(r"relocate_(human|cloned|expert)"):
+    if re.fullmatch(r"relocate_(human|cloned|expert)", filepath):
         return 30
     # kitchen
     if re.match(r"kitchen_(complete|partial|mixed)_", filepath):

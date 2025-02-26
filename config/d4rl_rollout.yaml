@@ -12,7 +12,7 @@ compose: false
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
-gui: true
+gui: false
 save_video: false
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}

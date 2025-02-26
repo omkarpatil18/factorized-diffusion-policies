@@ -78,9 +78,8 @@ class D4RLRollout(PolicyRollout):
                 # store transitions
                 ep_data_grp = data_grp.create_group("demo_{}".format(i))
                 ep_data_grp.create_dataset("actions", data=np.array(traj_i["actions"]))
-                ep_data_grp.create_dataset("states", data=np.array(traj_i["states"]))
                 ep_data_grp.create_dataset("rewards", data=np.array(traj_i["rewards"]))
-                ep_data_grp.create_dataset("dones", data=np.array(traj_i["dones"]))
+                ep_data_grp.create_dataset("done", data=np.array(traj_i["done"]))
                 ep_data_grp.attrs["num_samples"] = traj_i["actions"].shape[
                     0
                 ]  # number of transitions in this episode
@@ -92,7 +91,7 @@ class D4RLRollout(PolicyRollout):
             self.video_writer.close()
 
         if write_dataset:
-            data_writer.create_dataset("success", data=success)
+            data_writer.create_dataset("success", data=str(success))
             data_writer.close()
             print("Wrote dataset trajectories to {}".format(OUTPUT_DIR))
 
@@ -115,7 +114,6 @@ class D4RLRollout(PolicyRollout):
         observations = []
         actions = []
         rewards = []
-        agent_infos = []
         env_infos = []
 
         self.roll_success = False  # to control the rollout flow
@@ -207,5 +205,5 @@ def main(cfg: OmegaConf):
 if __name__ == "__main__":
     main()
 
-# ++ckpt_tag=vgna1 ++datasets.filepath='door_human' models@_global_=guided_dit
+# ++ckpt_tag=vgna1 ++datasets.filepath='door_human' ++models@_global_=guided_dit
 # ++ckpt_tag=vx1 ++datasets.filepath='door_human'
