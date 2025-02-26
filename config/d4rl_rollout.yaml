@@ -1,0 +1,56 @@
+defaults:
+  - models@_here_: dit
+  - datasets: d4rl
+  - _self_
+  - override hydra/hydra_logging: disabled  
+  - override hydra/job_logging: disabled 
+
+name: d4rl_rollout
+exp_name: compositional_robotics
+num_rollouts: 50
+compose: false
+ckpt_tag: "dit"
+device: "cuda:0"
+num_inference_steps: 8
+gui: true
+save_video: false
+task_name: ${datasets.filepath} # filler
+action_keys: ${datasets.action_keys}
+env_obs_keys: ${datasets.env_obs_keys}
+rob_obs_keys: ${datasets.rob_obs_keys}
+max_traj_len: ${get_max_traj_len:'${datasets.filepath}'}
+rollout_steps: 16
+mm: false # true only for mm-only rollouts
+mm_bb: null # motion
+max_demos: null # filler
+comp_weights: null
+visual: ${datasets.visual}
+codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
+ula: false
+train_class: ${policy._target_}
+
+# robomimic specific
+video_skip: 5
+  
+
+logging:
+  project: compositional_robotics
+  resume: True
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}", "${ckpt_tag}"]
+  id: null
+  group: null
+
+multi_run:
+  run_dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
+  sweep:
+    dir: rollout/results/${datasets.folder}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${name}_${task_name}
+    subdir: ${hydra.job.num}
