@@ -10,6 +10,7 @@ import copy
 import json
 import numbers
 import mujoco
+import re
 
 # HOME = "/home/local/ASUAD/opatil3/"
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
@@ -66,87 +67,93 @@ def get_model_ckpt(directory=None, ckpt_name=None, ckpt_tag=None, return_all=Fal
 
 # env obs dim
 def get_env_obs_dim(filepath):
-    if filepath == "can_low_dim":
+    # robomimic
+    if re.fullmatch(r"can_low_dim", filepath):
         return 14
-    if filepath == "square_low_dim":
+    if re.fullmatch(r"square_low_dim", filepath):
         return 14
-    if filepath == "lift_low_dim":
+    if re.fullmatch(r"lift_low_dim", filepath):
         return 10
-    if filepath == "toolhang_low_dim":
+    if re.fullmatch(r"toolhang_low_dim", filepath):
         return 44
-    if "door_" in filepath:
+    # adroit
+    if re.fullmatch(r"door_(human|cloned|expert)", filepath):
         return 12
-    if "hammer_" in filepath:
+    if re.fullmatch(r"hammer_(human|cloned|expert)", filepath):
         return 13
-    if "pen_" in filepath:
+    if re.fullmatch(r"pen_(human|cloned|expert)", filepath):
         return 21
-    if "relocate_" in filepath:
+    if re.fullmatch(r"relocate_(human|cloned|expert)", filepath):
         return 9
-
-    return 0
+    # kitchen
+    if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
+        return 51
+    # rlbench is handled in config file
+    raise NotImplementedError
 
 
 # rob obs dim
 def get_rob_obs_dim(filepath):
-    if "door_" in filepath:
+    # adroit
+    if re.fullmatch(r"door_(human|cloned|expert)", filepath):
         return 27
-    if "hammer_" in filepath:
+    if re.fullmatch(r"hammer_(human|cloned|expert)", filepath):
         return 33
-    if "pen_" in filepath:
+    if re.fullmatch(r"pen_(human|cloned|expert)", filepath):
         return 24
-    if "relocate_" in filepath:
+    if re.fullmatch(r"relocate_(human|cloned|expert)", filepath):
         return 30
-    if filepath == "kitchen":
+    # kitchen
+    if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
         return 9
-    return 0
+    # robomimic
+    if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
+        return 9
+    # rlbench
+    return 8
 
 
 # action dim
 def get_action_dim(filepath):
-    if "door_" in filepath:
+    # adroit
+    if re.fullmatch(r"door_(human|cloned|expert)", filepath):
         return 28
-    if "hammer_" in filepath:
+    if re.fullmatch(r"hammer_(human|cloned|expert)", filepath):
         return 26
-    if "pen_" in filepath:
+    if re.fullmatch(r"pen_(human|cloned|expert)", filepath):
         return 24
-    if "relocate_" in filepath:
+    if re.fullmatch(r"relocate_(human|cloned|expert)"):
         return 30
-    return 0
+    # kitchen
+    if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
+        return 9
+    # robomimic
+    if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
+        return 7
+    # rlbench
+    return 8
+
+
+# for rollout- following diffusion policy
+def get_max_traj_len(filepath):
+    # robomimic
+    if re.fullmatch(r"(can|square|lift)_low_dim", filepath):
+        return 400
+    if re.fullmatch(r"(toolhang)_low_dim", filepath):
+        return 700
+    # kitchen
+    if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
+        return 475
+    # adroit
+    if re.fullmatch(r"(door|pen|hammer|relocate)_(human|cloned|expert)", filepath):
+        return 200
+    # rlbench
+    return 300
 
 
 # number of cameras
 def get_num_cameras():
     return len(CAMERA_NAMES)
-
-
-def add_visual_capsule(scene, point1, point2, radius, rgba):
-    """Adds one capsule to an mjvScene."""
-
-    # max geom set to 20k
-    if scene.ngeom >= scene.maxgeom:
-        return
-
-    scene.ngeom += 1  # increment ngeom
-    # initialise a new capsule, add it to the model using mjv_makeConnector
-    mujoco.mjv_initGeom(
-        scene.geoms[scene.ngeom - 1],
-        mujoco.mjtGeom.mjGEOM_CAPSULE,
-        np.zeros(3),
-        np.zeros(3),
-        np.zeros(9),
-        rgba.astype(np.float32),
-    )
-    mujoco.mjv_makeConnector(
-        scene.geoms[scene.ngeom - 1],
-        mujoco.mjtGeom.mjGEOM_CAPSULE,
-        radius,
-        point1[0],
-        point1[1],
-        point1[2],
-        point2[0],
-        point2[1],
-        point2[2],
-    )
 
 
 class JsonLogger:
@@ -253,3 +260,31 @@ def save_videos(video, dt=0.05, video_path=None):
             writer.append_data(im)
 
     print(f"Saved video to: {video_path}")
+
+
+def stack_tensor_list(tensor_list):
+    """Taken from MJRL"""
+    return np.array(tensor_list)
+    # tensor_shape = np.array(tensor_list[0]).shape
+    # if tensor_shape is tuple():
+    #     return np.array(tensor_list)
+    # return np.vstack(tensor_list)
+
+
+def stack_tensor_dict_list(tensor_dict_list):
+    """
+    Taken from MJRL
+    Stack a list of dictionaries of {tensors or dictionary of tensors}.
+    :param tensor_dict_list: a list of dictionaries of {tensors or dictionary of tensors}.
+    :return: a dictionary of {stacked tensors or dictionary of stacked tensors}
+    """
+    keys = list(tensor_dict_list[0].keys())
+    ret = dict()
+    for k in keys:
+        example = tensor_dict_list[0][k]
+        if isinstance(example, dict):
+            v = stack_tensor_dict_list([x[k] for x in tensor_dict_list])
+        else:
+            v = stack_tensor_list([x[k] for x in tensor_dict_list])
+        ret[k] = v
+    return ret

@@ -1,8 +1,8 @@
-_target_: datasets.kitchen.get_datasets
-folder: kitchen
-filepath: kitchen_complete_v0 # option: kitchen_mixed_v0/kitchen_partial_v0/kitchen_complete_v0
-obs_dim: ${eval:'9 if ${mm} else 60'}
-action_dim: 9
+_target_: datasets.d4rl.get_datasets
+folder: ant_maze
+filepath: antmaze_umaze
+obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'} if ${mm} else ${get_rob_obs_dim:'${datasets.filepath}'} + ${get_env_obs_dim:'${datasets.filepath}'}'}
+action_dim: ${eval:'${get_action_dim:'${datasets.filepath}'}'}
 n_obs_steps: 2
 n_action_steps: 16
 max_demos: ${max_demos}

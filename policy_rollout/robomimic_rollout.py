@@ -12,7 +12,14 @@ from omegaconf import OmegaConf
 from hydra.core.hydra_config import HydraConfig
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, get_env_obs_dim, set_seed
+from utils.misc import (
+    DATA_DIR,
+    HOME,
+    get_env_obs_dim,
+    set_seed,
+    get_rob_obs_dim,
+    get_max_traj_len,
+)
 from policy_rollout.rollout import PolicyRollout
 
 # Handle external imports
@@ -138,7 +145,14 @@ class RobomimicRollout(PolicyRollout):
         self.roll_success = False  # to control the rollout flow
 
         # set the observation
-        self.obs_history = np.zeros((1, roll_cfg.n_obs_steps, 9+get_env_obs_dim(roll_cfg.task_name)))
+        self.obs_history = np.zeros(
+            (
+                1,
+                roll_cfg.n_obs_steps,
+                get_rob_obs_dim(roll_cfg.task_name)
+                + get_env_obs_dim(roll_cfg.task_name),
+            )
+        )
         input_obs = np.concatenate(
             [
                 np.expand_dims(obs[key], 0)
@@ -154,11 +168,15 @@ class RobomimicRollout(PolicyRollout):
             while steps < roll_cfg.max_traj_len and not self.roll_success:
                 # get action from policy
                 if roll_cfg.mm:
-                    obs = {"rob_obs_history": self.obs_history[:, :, :9]}
+                    obs = {"rob_obs_history": self.obs_history[:, :, :]}
                 else:
                     obs = {
-                        "rob_obs_history": self.obs_history[:, :, :9],
-                        "env_obs_history": self.obs_history[:, :, 9:],
+                        "rob_obs_history": self.obs_history[
+                            :, :, : get_rob_obs_dim(roll_cfg.task_name)
+                        ],
+                        "env_obs_history": self.obs_history[
+                            :, :, get_rob_obs_dim(roll_cfg.task_name) :
+                        ],
                     }
                 act_h = self.get_model_pred(**obs).squeeze(0)
 
@@ -238,23 +256,6 @@ class RobomimicRollout(PolicyRollout):
                 traj[k] = np.array(traj[k])
 
         return stats, traj
-
-
-# following diffusion policy
-def get_max_traj_len(filepath):
-    if filepath == "can_low_dim":
-        # return 151
-        return 400
-    if filepath == "square_low_dim":
-        # return 236
-        return 400
-    if filepath == "lift_low_dim":
-        # return 64
-        return 400
-    if filepath == "toolhang_low_dim":
-        # return 744
-        return 700
-    print("Filepath not recognized!")
 
 
 OmegaConf.register_new_resolver("get_max_traj_len", get_max_traj_len, replace=True)

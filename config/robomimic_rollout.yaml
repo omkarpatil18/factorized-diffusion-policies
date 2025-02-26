@@ -28,6 +28,7 @@ ula: false
 visual: ${datasets.visual}
 seed: 10042
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
+train_class: ${policy._target_}
 
 # robomimic specific
 video_skip: 5

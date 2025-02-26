@@ -85,7 +85,7 @@ class LinearNormalizer(DictOfTensorMixin):
                     mode += "_rlb_gripper"
                 if (
                     key == "action_actions"
-                    or key == "rob_obs_flat"  # kitchen
+                    or key == "rob_obs_flat"  # d4rl
                     or "cam_obs" in key
                     or "rob_obs_robot0" in key  # robomimic
                 ):

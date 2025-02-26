@@ -37,7 +37,7 @@ policy:
   m_model: # motion model
     _target_: models.guided_diffusion.guidance_model.GuidedDiT
     action_dim: ${action_dim}
-    obs_dim: ${eval:'8*${n_obs_steps}'}
+    obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'}*${n_obs_steps}'}
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
     mm_bb: ${mm_bb}
