@@ -358,11 +358,6 @@ class DiT(nn.Module):
         nn.init.normal_(self.final_layer.linear.weight, std=0.02)
         nn.init.normal_(self.final_layer.linear.bias, std=0.02)
 
-        # # Initialize patch_embed like nn.Linear (instead of nn.Conv2d):
-        # w = self.x_embedder.proj.weight.data
-        # nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
-        # nn.init.constant_(self.x_embedder.proj.bias, 0)
-
         # # Zero-out adaLN modulation layers in DiT blocks:
         # for block in self.blocks:
         #     nn.init.constant_(block.adaLN_modulation[-1].weight, 0)

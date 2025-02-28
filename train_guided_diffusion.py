@@ -49,7 +49,10 @@ class TrainGuidedDiffusion(TrainDiffusion):
         if "mm_bb" in cfg and cfg.mm_bb is not None:
             assert not self.mm, "Cannot have a motion model backbone for an mm"
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["latest.ckpt"]
+                directory=CKPT_DIR,
+                ckpt_name=cfg.mm_bb,
+                # ckpt_tag=["latest.ckpt"]
+                ckpt_tag=["min-val-loss", ".ckpt"],
             )
 
             print(f"->->-> Initializing motion model weights from {ckpt_path}")
@@ -102,3 +105,24 @@ def main(cfg: OmegaConf):
 
 if __name__ == "__main__":
     main()
+
+"""
+Adroit runs
+-----------
+>> o4h64r48 is worse
+vgna1: o2h16r16
+~vgna4: o2h16r16 lr 1e-3 weigth decay 0
+~vgna5: o2h16r16 lr 1e-5 weigth decay 0
+vgna6: o2h16r16 min val ckpt
+vgna7: o2h16r16 min val ckpt lr 1e-4 weight decay 1e-8
+~vgna8: disconnected transformer blocks o2h16r16 min val ckpt lr 1e-4 weight decay 0
+vgna9: no wrapper, zero init adaln o2h16r16 min val ckpt lr 1e-4 weight decay 1e-3
+~vgnb1: no wrapper, zero init adaln o2h16r16 min val ckpt lr 1e-4 weight decay 0
+vgnb2: zero x-emb layer, zero init adaln o2h16r16 min val ckpt lr 1e-4 weight decay 1e-3
+vgnb3: final layer out o2h16r16 min val ckpt lr 1e-4 weight decay 1e-3
+vgnb4: repeating vgna7 with wd=0
+
+vx1: lr 1e-4 wd 1e-3
+vxa1: lr 1e-4 wd 1e-8
+vxb1: weights zero init lr 1e-4 wd 1e-3
+"""

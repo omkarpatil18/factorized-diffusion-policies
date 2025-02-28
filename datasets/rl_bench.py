@@ -368,7 +368,7 @@ def get_datasets(**kwargs):
             data[cam] = []
     data["path"] = []
 
-    task_folder = join(DATA_DIR, cfg.filepath)
+    task_folder = join(DATA_DIR, cfg.folder.replace("_", ""), cfg.filepath)
     for dir in listdir(task_folder):  # variations
         eps_path = join(task_folder, dir, "episodes")
         for ep in listdir(eps_path):  # episodes

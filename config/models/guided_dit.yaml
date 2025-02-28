@@ -10,7 +10,7 @@ optimizer:
   lr: 1.0e-4
   betas: [0.90, 0.95]
   eps: 1.0e-8
-  weight_decay: 1.0e-3
+  weight_decay: ${eval:'0 if ${codig} else 1.0e-3'}
 
 policy:
   _target_: models.guided_diffusion.guided_diffusion_policy.GuidedDiffusionPolicy

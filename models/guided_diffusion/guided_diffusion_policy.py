@@ -23,7 +23,14 @@ class GuidedDiffusionPolicy(DiffusionPolicy):
         """Return model's prediction"""
 
         guidance = self.g_model(trajectory, t, cond=g_cond)
-        return self.m_model(trajectory, t, cond=mm_cond, guidance=guidance)
+        # guidance, final_layer_out = self.g_model(trajectory, t, cond=g_cond)
+        return self.m_model(
+            trajectory,
+            t,
+            cond=mm_cond,
+            guidance=guidance,
+            # final_layer_out=final_layer_out,
+        )
 
     def compute_cond_loss(self, batch, mm_policy):
         self.compute_loss(batch)
