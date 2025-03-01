@@ -48,6 +48,9 @@ class D4RLRollout(PolicyRollout):
             r"(door|pen|hammer|relocate)_(human|cloned|expert)", env_name
         ):
             env_name = env_name.replace("_", "-") + "-v1"
+        elif re.match(r"antmaze", env_name):
+            env_name = env_name.replace("_", "-")
+        self.env_name = env_name
         self.env = gym.make(env_name)
 
         # maybe create video writer
@@ -84,7 +87,10 @@ class D4RLRollout(PolicyRollout):
                     0
                 ]  # number of transitions in this episode
 
-        success = self.env.evaluate_success(paths)
+        if re.match(r"antmaze", self.env_name):
+            success = eval_ant_success(paths)
+        else:
+            success = self.env.evaluate_success(paths)
         print(f"Success %: {success}")
 
         if self.video_writer:
@@ -158,9 +164,11 @@ class D4RLRollout(PolicyRollout):
 
                 # visualization
                 if roll_cfg.gui:
-                    # self.env.render(mode="human")
-                    time.sleep(0.005)
-                    self.env.mj_render()
+                    if re.match(r"(antmaze|kitchen_)", self.env_name):
+                        self.env.render()
+                    else:
+                        time.sleep(0.005)
+                        self.env.mj_render()
                 if self.video_writer is not None and roll_idx % 10 == 0:
                     if video_count % roll_cfg.video_skip == 0:
                         video_img = self.env.render(mode="rgb_array")
@@ -186,6 +194,24 @@ class D4RLRollout(PolicyRollout):
             env_infos=stack_tensor_dict_list(env_infos),
             done=done,
         )
+
+
+def eval_ant_success(paths, levels: list = [1, 10, 25]):
+    num_levels = len(levels)
+    num_success_at_levels = [0] * num_levels
+    num_paths = len(paths)
+    for path in paths:
+        for i in range(*num_levels):
+            if np.sum(path["rewards"]) > levels[i]:
+                num_success_at_levels[i] += 1
+
+    success_percentage_levels = [
+        num_success * 100.0 / num_paths for num_success in num_success_at_levels
+    ]
+    return {
+        f"success_percentage_{levels[i]}": success_percentage_levels[i]
+        for i in range(*num_levels)
+    }
 
 
 OmegaConf.register_new_resolver("get_max_traj_len", get_max_traj_len, replace=True)

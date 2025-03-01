@@ -101,5 +101,4 @@ class GuidanceModel(DiT):
         for block, block_wrapper in zip(self.blocks, self.block_wrappers):
             x = block(x, c)
             guidance.append(block_wrapper(x))
-            # guidance.append(block_wrapper(block(x, c)))
         return guidance

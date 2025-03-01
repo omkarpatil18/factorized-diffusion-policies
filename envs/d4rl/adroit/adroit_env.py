@@ -38,11 +38,12 @@ for agent in ["hammer", "pen", "relocate", "door"]:
         )
 
 
-def eval_success_at_three_levels(paths, levels=[1, 10, 25]):
-    num_success_at_levels = [0, 0, 0]
+def eval_success_at_levels(paths, levels: list = [1, 10, 25]):
+    num_levels = len(levels)
+    num_success_at_levels = [0] * num_levels
     num_paths = len(paths)
     for path in paths:
-        for i in range(3):
+        for i in range(*num_levels):
             if np.sum(path["env_infos"]["goal_achieved"]) > levels[i]:
                 num_success_at_levels[i] += 1
 
@@ -51,7 +52,7 @@ def eval_success_at_three_levels(paths, levels=[1, 10, 25]):
     ]
     return {
         f"success_percentage_{levels[i]}": success_percentage_levels[i]
-        for i in range(3)
+        for i in range(*num_levels)
     }
 
 
@@ -59,25 +60,25 @@ class DoorEnvV1(DoorEnvV0):
     """Redefine eval success method"""
 
     def evaluate_success(self, paths):
-        return eval_success_at_three_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 10, 25])
 
 
 class HammerEnvV1(HammerEnvV0):
     """Redefine eval success method"""
 
     def evaluate_success(self, paths):
-        return eval_success_at_three_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 10, 25])
 
 
 class PenEnvV1(PenEnvV0):
     """Redefine eval success method"""
 
     def evaluate_success(self, paths):
-        return eval_success_at_three_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 10, 25])
 
 
 class RelocateEnvV1(RelocateEnvV0):
     """Redefine eval success method"""
 
     def evaluate_success(self, paths):
-        return eval_success_at_three_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 10, 25])
