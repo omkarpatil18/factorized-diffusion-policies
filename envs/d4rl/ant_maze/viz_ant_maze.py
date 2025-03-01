@@ -10,6 +10,15 @@ from envs.d4rl.viz_d4rl import VizD4RL
 
 
 class VizAntMaze(VizD4RL):
+    """
+    Ant maze
+    -----------
+    qpos: 13
+    action_dim: 8
+    obs_dim: 29
+    rob_obs_dim: 27
+    env_obs_dim: 2
+    """
 
     def get_qpos(self, i_frame):
         qpos = self.dataset["infos/qpos"]
@@ -29,5 +38,5 @@ class VizAntMaze(VizD4RL):
 
 
 if __name__ == "__main__":
-    viz_ant_maze = VizAntMaze(env_name="antmaze-medium-play-v2", render="gym_onscreen")
+    viz_ant_maze = VizAntMaze(env_name="antmaze-umaze-v2", render="gym_onscreen")
     viz_ant_maze.viz_qpos()

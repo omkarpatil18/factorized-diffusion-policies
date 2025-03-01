@@ -177,15 +177,8 @@ class TrainDiffusion(BaseTrainer):
         # configure datasets
         train_dataset, val_dataset = hydra.utils.call(cfg.datasets)
         # define dataloaders
-        if isinstance(train_dataset, RoboMimicDataset) or isinstance(
-            train_dataset, RLBenchDataset
-        ):
-            print(f"Training with {train_dataset.n_demos} demonstrations! ...")
-            normalizer = train_dataset.get_normalizer()
-        elif isinstance(train_dataset, ConcatDataset):
-            raise NotImplementedError  # Yet to figure out stuff
-            for ds in train_dataset.datasets:
-                print(f"Training with {ds.n_demos} demonstrations for {str(ds)}! ...")
+        print(f"Training with {train_dataset.n_demos} demonstrations! ...")
+        normalizer = train_dataset.get_normalizer()
         train_dataloader = DataLoader(train_dataset, **cfg.dataloader)
         val_dataloader = DataLoader(val_dataset, **cfg.val_dataloader)
 

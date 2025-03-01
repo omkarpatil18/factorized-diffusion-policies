@@ -8,7 +8,7 @@ from models.diffusion.dit_model import DiT
 class GuidedDiT(DiT):
     """Guide-able motion model"""
 
-    def forward(self, x, t, cond, guidance):  # , final_layer_out):
+    def forward(self, x, t, cond, guidance):
         """
         Forward pass of Guided DiT.
         x: (N, n_action_steps, action_dim) tensor of actions
@@ -35,7 +35,6 @@ class GuidedDiT(DiT):
         assert len(guidance) == len(self.blocks)
         for block, g in zip(self.blocks, guidance):
             x = block(x, c) + g
-        # x = self.final_layer(x, c) + final_layer_out
         x = self.final_layer(x, c)
         return x
 
@@ -99,13 +98,8 @@ class GuidanceModel(DiT):
         if cond is not None:
             c += cond
         guidance = []
-        # for block in self.blocks:
-        #     x = block(x, c)
-        #     guidance.append(x)
         for block, block_wrapper in zip(self.blocks, self.block_wrappers):
             x = block(x, c)
             guidance.append(block_wrapper(x))
             # guidance.append(block_wrapper(block(x, c)))
         return guidance
-        # x = self.final_layer(x, c)
-        # return guidance, x

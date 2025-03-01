@@ -88,6 +88,8 @@ def get_env_obs_dim(filepath):
     # kitchen
     if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
         return 51
+    if re.match(r"antmaze", filepath):
+        return 2
     # rlbench is handled in config file
     raise NotImplementedError
 
@@ -109,6 +111,8 @@ def get_rob_obs_dim(filepath):
     # robomimic
     if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
         return 9
+    if re.match(r"antmaze", filepath):
+        return 27
     # rlbench
     return 8
 
@@ -130,6 +134,8 @@ def get_action_dim(filepath):
     # robomimic
     if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
         return 7
+    if re.match(r"antmaze", filepath):
+        return 8
     # rlbench
     return 8
 
@@ -147,6 +153,8 @@ def get_max_traj_len(filepath):
     # adroit
     if re.fullmatch(r"(door|pen|hammer|relocate)_(human|cloned|expert)", filepath):
         return 200
+    if re.match(r"antmaze", filepath):
+        return 1000
     # rlbench
     return 300
 

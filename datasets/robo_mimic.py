@@ -52,8 +52,8 @@ class RoboMimicDataset(SequenceDataset):
         else:
             self.demos = list(self.hdf5_file["data"].keys())
 
-        # only take max number of demos
-        random.shuffle(self.demos)
+        # only take max number of demos; don't shuffle
+        # random.shuffle(self.demos)
         self.demos = self.demos[: self.max_demos]
 
         # sort demo keys
@@ -164,20 +164,6 @@ class RoboMimicDataset(SequenceDataset):
 
 # code modified from robomimic
 def get_datasets(**kwargs):
-
-    # train on all robomimic datasets
-    if kwargs["filepath"] == "robomimic":
-        tr_ds_list, val_ds_list = [], []
-        for ds in ["lift_low_dim", "can_low_dim", "square_low_dim", "toolhang_low_dim"]:
-            kw = deepcopy(kwargs)
-            kw["filepath"] = ds
-            tr_ds, val_ds = get_datasets(**kw)
-            tr_ds_list.append(tr_ds)
-            val_ds_list.append(val_ds)
-        comb_tr_ds = ConcatDataset(tr_ds_list)
-        comb_val_ds = ConcatDataset(val_ds_list)
-        return comb_tr_ds, comb_val_ds
-
     config = SimpleNamespace(**kwargs)  # for attribute access
     dataset_path = os.path.join(DATA_DIR, config.folder, f"{config.filepath}.hdf5")
     train_filter_by_attribute = config.hdf5_filter_key

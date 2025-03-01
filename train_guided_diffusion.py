@@ -111,16 +111,20 @@ Adroit runs
 -----------
 >> o4h64r48 is worse
 vgna1: o2h16r16
-~vgna4: o2h16r16 lr 1e-3 weigth decay 0
-~vgna5: o2h16r16 lr 1e-5 weigth decay 0
+vgna4: o2h16r16 lr 1e-3 weigth decay 0
+vgna5: o2h16r16 lr 1e-5 weigth decay 0
 vgna6: o2h16r16 min val ckpt
 vgna7: o2h16r16 min val ckpt lr 1e-4 weight decay 1e-8
-~vgna8: disconnected transformer blocks o2h16r16 min val ckpt lr 1e-4 weight decay 0
+vgna8: disconnected transformer blocks o2h16r16 min val ckpt lr 1e-4 weight decay 0
 vgna9: no wrapper, zero init adaln o2h16r16 min val ckpt lr 1e-4 weight decay 1e-3
-~vgnb1: no wrapper, zero init adaln o2h16r16 min val ckpt lr 1e-4 weight decay 0
+vgnb1: no wrapper, zero init adaln o2h16r16 min val ckpt lr 1e-4 weight decay 0
 vgnb2: zero x-emb layer, zero init adaln o2h16r16 min val ckpt lr 1e-4 weight decay 1e-3
 vgnb3: final layer out o2h16r16 min val ckpt lr 1e-4 weight decay 1e-3
 vgnb4: repeating vgna7 with wd=0
+vgnb5: disconnected transformer blocks o2h16r16 min val ckpt lr 1e-4 weight decay 1e-6
+vgnb6: disconnected transformer blocks o2h16r16 min val ckpt lr 1e-4 weight decay 1e-8
+vgnb7: o2h16r16 min val ckpt lr 1e-4 weight decay 1e-6
+vgnb8: o2h16r16 min val ckpt lr 1e-4 weight decay 1e-8
 
 vx1: lr 1e-4 wd 1e-3
 vxa1: lr 1e-4 wd 1e-8
