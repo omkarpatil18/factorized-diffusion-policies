@@ -14,7 +14,7 @@ class VizKitchen(VizD4RL):
     def get_qpos(self, i_frame):
         obs = self.observations[i_frame]
         qpos = obs[:30]
-        return qpos
+        return {"qpos": qpos}
 
     def get_qvel(self, i_frame):
         return {}
@@ -30,4 +30,4 @@ class VizKitchen(VizD4RL):
 
 if __name__ == "__main__":
     viz_kitchen = VizKitchen(env_name="kitchen-mixed-v1")
-    viz_kitchen.viz_qpos()
+    viz_kitchen.viz_lite()

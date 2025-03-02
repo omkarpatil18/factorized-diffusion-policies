@@ -8,6 +8,7 @@ import d4rl  # Import required to register environments, you may need to also im
 from d4rl.gym_mujoco.gym_envs import OfflineAntEnv
 from d4rl import infos
 from envs.d4rl.viz_d4rl import VizD4RL
+import envs.d4rl.antmaze.antmaze_env
 
 # V1 envs
 for agent in [
@@ -62,5 +63,5 @@ class VizAnt(VizD4RL):
 
 
 if __name__ == "__main__":
-    viz_ant = VizAnt(env_name="ant-expert-v2", render="gym_onscreen")
-    viz_ant.viz_qpos()
+    viz_ant = VizAnt(env_name="ant-expert-v2")
+    viz_ant.viz_lite()

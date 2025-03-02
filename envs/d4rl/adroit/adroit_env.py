@@ -43,7 +43,7 @@ def eval_success_at_levels(paths, levels: list = [1, 10, 25]):
     num_success_at_levels = [0] * num_levels
     num_paths = len(paths)
     for path in paths:
-        for i in range(*num_levels):
+        for i in range(num_levels):
             if np.sum(path["env_infos"]["goal_achieved"]) > levels[i]:
                 num_success_at_levels[i] += 1
 
@@ -52,12 +52,26 @@ def eval_success_at_levels(paths, levels: list = [1, 10, 25]):
     ]
     return {
         f"success_percentage_{levels[i]}": success_percentage_levels[i]
-        for i in range(*num_levels)
+        for i in range(num_levels)
     }
 
 
 class DoorEnvV1(DoorEnvV0):
     """Redefine eval success method"""
+
+    def render_human(self, *args, **kwargs):
+        return self.mj_render()
+
+    def render_rgb(self, frame_size=(480, 480), camera_name=None, **kwargs):
+        return np.flipud(
+            self.sim.render(
+                width=frame_size[0],
+                height=frame_size[1],
+                mode="offscreen",
+                camera_name=camera_name,
+                device_id=0,
+            )
+        )
 
     def evaluate_success(self, paths):
         return eval_success_at_levels(paths, levels=[1, 10, 25])
@@ -66,6 +80,20 @@ class DoorEnvV1(DoorEnvV0):
 class HammerEnvV1(HammerEnvV0):
     """Redefine eval success method"""
 
+    def render_human(self, *args, **kwargs):
+        return self.mj_render()
+
+    def render_rgb(self, frame_size=(480, 480), camera_name=None, **kwargs):
+        return np.flipud(
+            self.sim.render(
+                width=frame_size[0],
+                height=frame_size[1],
+                mode="offscreen",
+                camera_name=camera_name,
+                device_id=0,
+            )
+        )
+
     def evaluate_success(self, paths):
         return eval_success_at_levels(paths, levels=[1, 10, 25])
 
@@ -73,12 +101,40 @@ class HammerEnvV1(HammerEnvV0):
 class PenEnvV1(PenEnvV0):
     """Redefine eval success method"""
 
+    def render_human(self, *args, **kwargs):
+        return self.mj_render()
+
+    def render_rgb(self, frame_size=(480, 480), camera_name=None, **kwargs):
+        return np.flipud(
+            self.sim.render(
+                width=frame_size[0],
+                height=frame_size[1],
+                mode="offscreen",
+                camera_name=camera_name,
+                device_id=0,
+            )
+        )
+
     def evaluate_success(self, paths):
         return eval_success_at_levels(paths, levels=[1, 10, 25])
 
 
 class RelocateEnvV1(RelocateEnvV0):
     """Redefine eval success method"""
+
+    def render_human(self, *args, **kwargs):
+        return self.mj_render()
+
+    def render_rgb(self, frame_size=(480, 480), camera_name=None, **kwargs):
+        return np.flipud(
+            self.sim.render(
+                width=frame_size[0],
+                height=frame_size[1],
+                mode="offscreen",
+                camera_name=camera_name,
+                device_id=0,
+            )
+        )
 
     def evaluate_success(self, paths):
         return eval_success_at_levels(paths, levels=[1, 10, 25])

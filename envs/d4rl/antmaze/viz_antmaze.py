@@ -1,11 +1,9 @@
 import sys
 import os
-from gym.envs.registration import register
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../.."))
 
-import d4rl  # Import required to register environments, you may need to also import the submodule
-from d4rl import locomotion
+import envs.d4rl.antmaze.antmaze_env
 from envs.d4rl.viz_d4rl import VizD4RL
 
 
@@ -38,5 +36,5 @@ class VizAntMaze(VizD4RL):
 
 
 if __name__ == "__main__":
-    viz_ant_maze = VizAntMaze(env_name="antmaze-umaze-v2", render="gym_onscreen")
-    viz_ant_maze.viz_qpos()
+    viz_antmaze = VizAntMaze(env_name="antmaze-umaze-v2")
+    viz_antmaze.viz_lite()

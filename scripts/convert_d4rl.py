@@ -37,7 +37,7 @@ import gym
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from envs.d4rl.adroit import adroit_env
-from envs.d4rl.ant_maze import viz_ant, viz_ant_maze
+from envs.d4rl.antmaze import viz_ant, viz_antmaze
 import robomimic
 from robomimic.envs.env_gym import EnvGym
 from robomimic.utils.log_utils import custom_tqdm

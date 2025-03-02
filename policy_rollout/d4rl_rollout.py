@@ -28,7 +28,7 @@ from policy_rollout.rollout import PolicyRollout
 # import required to register environments
 import envs.d4rl.kitchen.kitchen_env
 import envs.d4rl.adroit.adroit_env
-import envs.d4rl.ant_maze.viz_ant_maze
+import envs.d4rl.antmaze.antmaze_env
 import gym
 
 
@@ -164,14 +164,10 @@ class D4RLRollout(PolicyRollout):
 
                 # visualization
                 if roll_cfg.gui:
-                    if re.match(r"(antmaze|kitchen_)", self.env_name):
-                        self.env.render()
-                    else:
-                        time.sleep(0.005)
-                        self.env.mj_render()
+                    self.env.render_human()
                 if self.video_writer is not None and roll_idx % 10 == 0:
                     if video_count % roll_cfg.video_skip == 0:
-                        video_img = self.env.render(mode="rgb_array")
+                        video_img = self.env.render_rgb()
                         self.video_writer.append_data(video_img)
                     video_count += 1
 

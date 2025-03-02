@@ -1,13 +1,21 @@
 import time
 import gym
-import skvideo
 import numpy as np
 
 
 class VizD4RL:
-    """Parent class for visualizing d4rl datasets using openai gym"""
+    """
+    Parent class for visualizing d4rl datasets using openai gym
+    >>>>>
+    Root cause of problems: In D4RL. Adroit uses mjrl mujoco_env
+    kitchen redefines it, and uses dm_control backend by default
+    Ant/AntMaze use gym mujoco_env
+    All environments have been overriden to define new functions calls
+    render_human and render_rgb to be consistent across envs
+    >>>>>
+    """
 
-    def __init__(self, env_name, render="onscreen"):
+    def __init__(self, env_name):
         self.env = gym.make(env_name)
         env = self.env
         self.dataset = self.env.get_dataset()
@@ -21,8 +29,6 @@ class VizD4RL:
         self.render_skip = max(
             1, round(1.0 / (FPS * env.sim.model.opt.timestep * env.frame_skip))
         )
-        self.render = render
-        self.viewer(mode="initialize", render=render)
 
     def get_qpos(self, i_frame):
         raise NotImplementedError
@@ -37,8 +43,8 @@ class VizD4RL:
         # set the env according to the collected demos
         raise NotImplementedError
 
-    def viz_qpos(self):
-        """Simulates only the qpos of the robot- used for Kitchen"""
+    def viz_lite(self):
+        """Simulates only the qpos of the robot- used for Kitchen, Ant"""
         # get the data- original from d4rl
         env = self.env
         for i_frame in range(self.observations.shape[0]):
@@ -47,7 +53,7 @@ class VizD4RL:
             env.sim.forward()
 
             if i_frame % self.render_skip == 0:
-                self.viewer(mode="render", render=self.render)
+                self.env.render_human()
 
     def viz(self):
         """Iterates over the dataset and sets the robot and env state"""
@@ -61,43 +67,4 @@ class VizD4RL:
                 **self.get_env_state(i_frame)
             )
             if i_frame % self.render_skip == 0:
-                self.viewer(mode="render", render=self.render)
-            time.sleep(0.01)
-        # # save ds rollout videos
-        # viewer(env, mode="save", filename=filename, render=render)
-
-    def viewer(
-        self,
-        mode="initialize",
-        filename="video",
-        frame_size=(480, 480),
-        camera_id=0,
-        render=None,
-    ):
-        # modified from adept_envs
-        env = self.env
-        if render == "onscreen":
-            env.mj_render()
-        elif render == "gym_onscreen":
-            env.render()
-
-        elif render == "offscreen":
-
-            global render_buffer
-            if mode == "initialize":
-                render_buffer = []
-                mode = "render"
-
-            if mode == "render":
-                curr_frame = env.render(mode="rgb_array")
-                render_buffer.append(curr_frame)
-
-            if mode == "save":
-                skvideo.io.vwrite(filename, np.asarray(render_buffer))
-                print("\noffscreen buffer saved", filename)
-
-        elif render == "None":
-            pass
-
-        else:
-            print("unknown render: ", render)
+                self.env.render_human()

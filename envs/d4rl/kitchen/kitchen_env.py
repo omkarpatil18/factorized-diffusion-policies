@@ -17,7 +17,6 @@ from gym.envs.registration import register
 """
 Franka kitchen 
 --------------
-The viz is using d4rl ds and relay policy code. 
 The dataset for training is converted using robomimic.
 https://github.com/ARISE-Initiative/robomimic/blob/v0.1/robomimic/scripts/conversion/convert_d4rl.py
 
@@ -35,7 +34,7 @@ register(
     kwargs={
         "ref_min_score": 0.0,
         "ref_max_score": 4.0,
-        "dataset_url": "gs://d4rl-data/offline_rl/kitchen/mini_kitchen_microwave_kettle_light_slider-v0.hdf5",
+        "dataset_url": "http://rail.eecs.berkeley.edu/datasets/offline_rl/kitchen/mini_kitchen_microwave_kettle_light_slider-v0.hdf5",
     },
 )
 
@@ -48,7 +47,7 @@ register(
     kwargs={
         "ref_min_score": 0.0,
         "ref_max_score": 4.0,
-        "dataset_url": "gs://d4rl-data/offline_rl/kitchen/kitchen_microwave_kettle_light_slider-v0.hdf5",
+        "dataset_url": "http://rail.eecs.berkeley.edu/datasets/offline_rl/kitchen/kitchen_microwave_kettle_light_slider-v0.hdf5",
     },
 )
 
@@ -62,37 +61,38 @@ register(
     kwargs={
         "ref_min_score": 0.0,
         "ref_max_score": 4.0,
-        "dataset_url": "gs://d4rl-data/offline_rl/kitchen/kitchen_microwave_kettle_bottomburner_light-v0.hdf5",
+        "dataset_url": "http://rail.eecs.berkeley.edu/datasets/offline_rl/kitchen/kitchen_microwave_kettle_bottomburner_light-v0.hdf5",
     },
 )
 
 
 class KitchenMicrowaveKettleLightSliderV1(KitchenMicrowaveKettleLightSliderV0):
-    def render(self, mode="human"):
-        if mode == "rgb_array":
-            camera = engine.MovableCamera(self.sim, 1920, 2560)
-            camera.set_pose(
-                distance=2.2, lookat=[-0.2, 0.5, 2.0], azimuth=70, elevation=-35
-            )
-            img = camera.render()
-            return img
-        else:
-            super(KitchenTaskRelaxV1, self).render()
+
+    def render_human(self):
+        super(KitchenTaskRelaxV1, self).render()
+
+    def render_rgb(self):
+        camera = engine.MovableCamera(self.sim, 1920, 2560)
+        camera.set_pose(
+            distance=2.2, lookat=[-0.2, 0.5, 2.0], azimuth=70, elevation=-35
+        )
+        img = camera.render()
+        return img
 
 
 class KitchenMicrowaveKettleBottomBurnerLightV1(
     KitchenMicrowaveKettleBottomBurnerLightV0
 ):
-    def render(self, mode="human"):
-        if mode == "rgb_array":
-            camera = engine.MovableCamera(self.sim, 1920, 2560)
-            camera.set_pose(
-                distance=2.2, lookat=[-0.2, 0.5, 2.0], azimuth=70, elevation=-35
-            )
-            img = camera.render()
-            return img
-        else:
-            super(KitchenTaskRelaxV1, self).render()
+    def render_human(self):
+        super(KitchenTaskRelaxV1, self).render()
+
+    def render_rgb(self):
+        camera = engine.MovableCamera(self.sim, 1920, 2560)
+        camera.set_pose(
+            distance=2.2, lookat=[-0.2, 0.5, 2.0], azimuth=70, elevation=-35
+        )
+        img = camera.render()
+        return img
 
 
 # test

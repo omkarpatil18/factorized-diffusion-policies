@@ -13,7 +13,7 @@ ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 gui: false
-save_video: false
+save_video: true
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
