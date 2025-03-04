@@ -36,6 +36,7 @@ class D4RLRollout(PolicyRollout):
     def __init__(self, roll_cfg):
         super().__init__(roll_cfg)
         self.roll_cfg = roll_cfg
+        set_seed(roll_cfg.seed)
 
         # space for storing results
         self.OUTPUT_DIR = HydraConfig.get().runtime.output_dir
@@ -179,9 +180,9 @@ class D4RLRollout(PolicyRollout):
 
                 # break if done or if success
                 steps += 1
-                if done:
-                    self.roll_success = True
-                    break
+                # if done:
+                #     self.roll_success = True
+                #     break
 
         return dict(
             observations=np.array(observations),

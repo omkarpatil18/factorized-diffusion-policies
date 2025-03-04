@@ -152,7 +152,7 @@ def get_max_traj_len(filepath):
         return 475
     # adroit
     if re.fullmatch(r"(door|pen|hammer|relocate)_(human|cloned|expert)", filepath):
-        return 200
+        return 475
     if re.match(r"antmaze", filepath):
         return 1000
     # rlbench

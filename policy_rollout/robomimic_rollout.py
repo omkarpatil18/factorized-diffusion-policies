@@ -35,7 +35,7 @@ class RobomimicRollout(PolicyRollout):
     def __init__(self, roll_cfg):
         super().__init__(roll_cfg)
         self.roll_cfg = roll_cfg
-        set_seed(100142)
+        set_seed(roll_cfg.seed)
 
         # space for storing results
         self.OUTPUT_DIR = HydraConfig.get().runtime.output_dir

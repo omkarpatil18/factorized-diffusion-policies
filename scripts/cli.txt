@@ -1,0 +1,13 @@
+>>>>> Adroit
+> Train
+CUDA_VISIBLE_DEVICES=4 python train_diffusion.py datasets=d4rl ++datasets.filepath="hammer_human" ++codig=true
+CUDA_VISIBLE_DEVICES=5 python train_guided_diffusion.py datasets=d4rl models@_global_=guided_dit ++datasets.filepath="hammer_human" ++mm_bb=mma1_hammer
+
+> Rollout
+unset LD_PRELOAD; CUDA_VISIBLE_DEVICES=1 python policy_rollout/d4rl_rollout.py --multirun ++seed=10042,100142,1001542 ++ckpt_tag=vx1 ++datasets.filepath='door_human'
+unset LD_PRELOAD; CUDA_VISIBLE_DEVICES=1 python policy_rollout/d4rl_rollout.py --multirun ++seed=10042,100142,1001542 models@_global_=guided_dit ++ckpt_tag=vgna6 ++datasets.filepath='hammer_human'
+
+>>>>> RLBench
+> Train
+CUDA_VISIBLE_DEVICES=1 python train_guided_diffusion.py datasets=rl_bench ++max_demos=50 models@_global_=guided_dit ++datasets.filepath=open_box ++mm_bb=mma1_open_box_50
+
