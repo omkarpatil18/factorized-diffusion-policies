@@ -19,8 +19,8 @@ from models.unet.conv1d_components import SinusoidalPosEmb, zero_module, conv_nd
 logger = logging.getLogger(__name__)
 
 
-class ControllableUnet(ConditionalUnet1D):
-    """Controllable motion model"""
+class BaseUnet(ConditionalUnet1D):
+    """Controllable/Guidable motion model"""
 
     def forward(
         self,

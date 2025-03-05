@@ -5,12 +5,12 @@ import torch.nn as nn
 from models.diffusion.dit_model import DiT
 
 
-class ControllableDiT(DiT):
-    """Controllable motion model"""
+class BaseDiT(DiT):
+    """Controllable/Guidable motion model"""
 
     def forward(self, x, t, cond, ctrl):
         """
-        Forward pass of ControllableDiT.
+        Forward pass of BaseDiT.
         x: (N, n_action_steps, action_dim) tensor of actions
         t: (N,) tensor of diffusion timesteps
         cond: (N, n_obs_steps, obs_dim) tensor of observations

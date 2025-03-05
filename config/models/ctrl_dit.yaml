@@ -35,7 +35,7 @@ policy:
     mm_bb: ${mm_bb}
   
   m_model: # motion model
-    _target_: models.ctrl_diffusion.ctrl_dit.ControllableDiT
+    _target_: models.ctrl_diffusion.ctrl_dit.BaseDiT
     action_dim: ${action_dim}
     obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'}*${n_obs_steps}'}
     n_obs_steps: ${n_obs_steps}
