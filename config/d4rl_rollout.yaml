@@ -7,12 +7,15 @@ defaults:
 
 name: d4rl_rollout
 exp_name: compositional_robotics
-num_rollouts: 50
+num_rollouts: 100
 compose: false
 ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 gui: false
+
+# https://github.com/openai/mujoco-py/issues/187
+# unset LD_PRELOAD; before rolling out to save videos
 save_video: true
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}

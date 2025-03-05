@@ -7,7 +7,7 @@ defaults:
 
 name: robomimic_rollout
 exp_name: compositional_robotics
-num_rollouts: 50
+num_rollouts: 100
 compose: false
 ckpt_tag: "dit"
 device: "cuda:0"

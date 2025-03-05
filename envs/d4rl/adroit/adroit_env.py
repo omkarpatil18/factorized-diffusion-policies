@@ -38,7 +38,7 @@ for agent in ["hammer", "pen", "relocate", "door"]:
         )
 
 
-def eval_success_at_levels(paths, levels: list = [1, 10, 25]):
+def eval_success_at_levels(paths, levels: list = [1, 25]):
     num_levels = len(levels)
     num_success_at_levels = [0] * num_levels
     num_paths = len(paths)
@@ -74,7 +74,7 @@ class DoorEnvV1(DoorEnvV0):
         )
 
     def evaluate_success(self, paths):
-        return eval_success_at_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 25])
 
 
 class HammerEnvV1(HammerEnvV0):
@@ -95,7 +95,7 @@ class HammerEnvV1(HammerEnvV0):
         )
 
     def evaluate_success(self, paths):
-        return eval_success_at_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 25])
 
 
 class PenEnvV1(PenEnvV0):
@@ -116,7 +116,7 @@ class PenEnvV1(PenEnvV0):
         )
 
     def evaluate_success(self, paths):
-        return eval_success_at_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 25])
 
 
 class RelocateEnvV1(RelocateEnvV0):
@@ -137,4 +137,4 @@ class RelocateEnvV1(RelocateEnvV0):
         )
 
     def evaluate_success(self, paths):
-        return eval_success_at_levels(paths, levels=[1, 10, 25])
+        return eval_success_at_levels(paths, levels=[1, 25])

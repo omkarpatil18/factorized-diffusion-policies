@@ -55,15 +55,15 @@ class AntMazeDataset(D4RLDataset):
         else:
             self.demos = list(self.hdf5_file["data"].keys())
 
-        # only take max number of demos
-        self.demos = self.demos[: self.max_demos]
         successful_demos = []
-
         if self.filter_using_reward:
             for demo in self.demos:
                 if sum(self.hdf5_file["data"][demo]["rewards"][:]) > 0:
                     successful_demos.append(demo)
             self.demos = successful_demos
+
+        # only take max number of demos
+        self.demos = self.demos[: self.max_demos]
 
         # sort demo keys
         inds = np.argsort([int(elem[5:]) for elem in self.demos])
