@@ -1,20 +1,20 @@
-"""Custom implementation of control_net for composing motion and guidance models"""
+"""Custom implementation of control_net for composing motion and control models"""
 
 import torch
 import torch.nn as nn
 from models.diffusion.dit_model import DiT
 
 
-class GuidedDiT(DiT):
-    """Guide-able motion model"""
+class ControllableDiT(DiT):
+    """Controllable motion model"""
 
-    def forward(self, x, t, cond, guidance):
+    def forward(self, x, t, cond, ctrl):
         """
-        Forward pass of Guided DiT.
+        Forward pass of ControllableDiT.
         x: (N, n_action_steps, action_dim) tensor of actions
         t: (N,) tensor of diffusion timesteps
         cond: (N, n_obs_steps, obs_dim) tensor of observations
-        guidance: (N, n_action_steps, action_dim) tensor from GuidanceModel
+        ctrl: (N, n_action_steps, action_dim) tensor from CtrlDiT
         """
         x = self.x_embedder(x) + self.pos_embed
         if cond is not None:
@@ -32,16 +32,16 @@ class GuidedDiT(DiT):
         c = self.t_embedder(timesteps)
         if cond is not None:
             c += cond
-        assert len(guidance) == len(self.blocks)
-        for block, g in zip(self.blocks, guidance):
+        assert len(ctrl) == len(self.blocks)
+        for block, g in zip(self.blocks, ctrl):
             x = block(x, c) + g
         x = self.final_layer(x, c)
         return x
 
 
-class GuidanceModel(DiT):
+class CtrlDiT(DiT):
     """
-    Implements learnable control/guidance for the motion model
+    Implements learnable control for the motion model
     """
 
     def __init__(
@@ -76,7 +76,7 @@ class GuidanceModel(DiT):
 
     def forward(self, x, t, cond):
         """
-        Forward pass of GuidanceModel to return output of intermediate layers.
+        Forward pass of CltrDiT to return output of intermediate layers.
         x: (N, n_action_steps, action_dim) tensor of actions
         t: (N,) tensor of diffusion timesteps
         cond: (N, n_obs_steps, obs_dim) tensor of observations
@@ -97,8 +97,8 @@ class GuidanceModel(DiT):
         c = self.t_embedder(timesteps)
         if cond is not None:
             c += cond
-        guidance = []
+        ctrl = []
         for block, block_wrapper in zip(self.blocks, self.block_wrappers):
             x = block(x, c)
-            guidance.append(block_wrapper(x))
-        return guidance
+            ctrl.append(block_wrapper(x))
+        return ctrl

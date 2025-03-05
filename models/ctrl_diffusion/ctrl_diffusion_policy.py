@@ -1,14 +1,14 @@
-"""Implements guided diffusion policy"""
+"""Implements ctrl diffusion policy"""
 
 from models.diffusion.diffusion_policy import DiffusionPolicy
 
 
-class GuidedDiffusionPolicy(DiffusionPolicy):
-    """Internal composition of motion and guidance models"""
+class CtrlDiffusionPolicy(DiffusionPolicy):
+    """Internal composition of motion and control models"""
 
     def __init__(self, model, m_model, **kwargs):
         """
-        model: DiT- guidance model
+        model: DiT- control model
         m_model: DiT- motion model
         """
         kwargs["model"] = model
@@ -22,12 +22,12 @@ class GuidedDiffusionPolicy(DiffusionPolicy):
     def get_model_pred(self, trajectory, t, g_cond, mm_cond=None):
         """Return model's prediction"""
 
-        guidance = self.g_model(trajectory, t, cond=g_cond)
+        ctrl = self.g_model(trajectory, t, cond=g_cond)
         return self.m_model(
             trajectory,
             t,
             cond=mm_cond,
-            guidance=guidance,
+            ctrl=ctrl,
         )
 
     def compute_cond_loss(self, batch, mm_policy):

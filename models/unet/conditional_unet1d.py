@@ -101,80 +101,16 @@ class ConditionalUnet1D(nn.Module):
 
         in_out = list(zip(all_dims[:-1], all_dims[1:]))
         mid_dim = all_dims[-1]
-        self.mid_modules = nn.ModuleList(
-            [
-                ConditionalResidualBlock1D(
-                    mid_dim,
-                    mid_dim,
-                    cond_dim=global_cond_dim,
-                    kernel_size=kernel_size,
-                    n_groups=n_groups,
-                    cond_predict_scale=cond_predict_scale,
-                ),
-                ConditionalResidualBlock1D(
-                    mid_dim,
-                    mid_dim,
-                    cond_dim=global_cond_dim,
-                    kernel_size=kernel_size,
-                    n_groups=n_groups,
-                    cond_predict_scale=cond_predict_scale,
-                ),
-            ]
+        self.mid_modules = get_mid_modules(
+            mid_dim, global_cond_dim, kernel_size, n_groups, cond_predict_scale
         )
 
-        down_modules = nn.ModuleList([])
-        for ind, (dim_in, dim_out) in enumerate(in_out):
-            is_last = ind >= (len(in_out) - 1)
-            down_modules.append(
-                nn.ModuleList(
-                    [
-                        ConditionalResidualBlock1D(
-                            dim_in,
-                            dim_out,
-                            cond_dim=global_cond_dim,
-                            kernel_size=kernel_size,
-                            n_groups=n_groups,
-                            cond_predict_scale=cond_predict_scale,
-                        ),
-                        ConditionalResidualBlock1D(
-                            dim_out,
-                            dim_out,
-                            cond_dim=global_cond_dim,
-                            kernel_size=kernel_size,
-                            n_groups=n_groups,
-                            cond_predict_scale=cond_predict_scale,
-                        ),
-                        Downsample1d(dim_out) if not is_last else nn.Identity(),
-                    ]
-                )
-            )
-
-        up_modules = nn.ModuleList([])
-        for ind, (dim_in, dim_out) in enumerate(reversed(in_out[1:])):
-            is_last = ind >= (len(in_out) - 1)
-            up_modules.append(
-                nn.ModuleList(
-                    [
-                        ConditionalResidualBlock1D(
-                            dim_out * 2,
-                            dim_in,
-                            cond_dim=global_cond_dim,
-                            kernel_size=kernel_size,
-                            n_groups=n_groups,
-                            cond_predict_scale=cond_predict_scale,
-                        ),
-                        ConditionalResidualBlock1D(
-                            dim_in,
-                            dim_in,
-                            cond_dim=global_cond_dim,
-                            kernel_size=kernel_size,
-                            n_groups=n_groups,
-                            cond_predict_scale=cond_predict_scale,
-                        ),
-                        Upsample1d(dim_in) if not is_last else nn.Identity(),
-                    ]
-                )
-            )
+        down_modules = get_down_modules(
+            in_out, global_cond_dim, kernel_size, n_groups, cond_predict_scale
+        )
+        up_modules = get_up_modules(
+            in_out, global_cond_dim, kernel_size, n_groups, cond_predict_scale
+        )
 
         final_conv = nn.Sequential(
             Conv1dBlock(start_dim, start_dim, kernel_size=kernel_size),
@@ -242,3 +178,90 @@ class ConditionalUnet1D(nn.Module):
         x = self.final_conv(x)
         x = einops.rearrange(x, "b t h -> b h t")
         return x
+
+
+def get_mid_modules(
+    mid_dim, global_cond_dim, kernel_size, n_groups, cond_predict_scale
+):
+    return nn.ModuleList(
+        [
+            ConditionalResidualBlock1D(
+                mid_dim,
+                mid_dim,
+                cond_dim=global_cond_dim,
+                kernel_size=kernel_size,
+                n_groups=n_groups,
+                cond_predict_scale=cond_predict_scale,
+            ),
+            ConditionalResidualBlock1D(
+                mid_dim,
+                mid_dim,
+                cond_dim=global_cond_dim,
+                kernel_size=kernel_size,
+                n_groups=n_groups,
+                cond_predict_scale=cond_predict_scale,
+            ),
+        ]
+    )
+
+
+def get_down_modules(
+    in_out, global_cond_dim, kernel_size, n_groups, cond_predict_scale
+):
+    down_modules = nn.ModuleList([])
+    for ind, (dim_in, dim_out) in enumerate(in_out):
+        is_last = ind >= (len(in_out) - 1)
+        down_modules.append(
+            nn.ModuleList(
+                [
+                    ConditionalResidualBlock1D(
+                        dim_in,
+                        dim_out,
+                        cond_dim=global_cond_dim,
+                        kernel_size=kernel_size,
+                        n_groups=n_groups,
+                        cond_predict_scale=cond_predict_scale,
+                    ),
+                    ConditionalResidualBlock1D(
+                        dim_out,
+                        dim_out,
+                        cond_dim=global_cond_dim,
+                        kernel_size=kernel_size,
+                        n_groups=n_groups,
+                        cond_predict_scale=cond_predict_scale,
+                    ),
+                    Downsample1d(dim_out) if not is_last else nn.Identity(),
+                ]
+            )
+        )
+    return down_modules
+
+
+def get_up_modules(in_out, global_cond_dim, kernel_size, n_groups, cond_predict_scale):
+    up_modules = nn.ModuleList([])
+    for ind, (dim_in, dim_out) in enumerate(reversed(in_out[1:])):
+        is_last = ind >= (len(in_out) - 1)
+        up_modules.append(
+            nn.ModuleList(
+                [
+                    ConditionalResidualBlock1D(
+                        dim_out * 2,
+                        dim_in,
+                        cond_dim=global_cond_dim,
+                        kernel_size=kernel_size,
+                        n_groups=n_groups,
+                        cond_predict_scale=cond_predict_scale,
+                    ),
+                    ConditionalResidualBlock1D(
+                        dim_in,
+                        dim_in,
+                        cond_dim=global_cond_dim,
+                        kernel_size=kernel_size,
+                        n_groups=n_groups,
+                        cond_predict_scale=cond_predict_scale,
+                    ),
+                    Upsample1d(dim_in) if not is_last else nn.Identity(),
+                ]
+            )
+        )
+    return up_modules

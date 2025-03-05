@@ -13,7 +13,7 @@ optimizer:
   weight_decay: ${eval:'1e-8 if ${codig} else 1.0e-3'}
 
 policy:
-  _target_: models.guided_diffusion.guided_diffusion_policy.GuidedDiffusionPolicy
+  _target_: models.ctrl_diffusion.ctrl_diffusion_policy.CtrlDiffusionPolicy
   task_name: ${task_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
@@ -26,8 +26,8 @@ policy:
   img_enc:
     output_dim: 512
 
-  model: # guidance model
-    _target_: models.guided_diffusion.guidance_model.GuidanceModel
+  model: # control model
+    _target_: models.ctrl_diffusion.ctrl_dit.CtrlDiT
     action_dim: ${action_dim}
     obs_dim: ${eval:'${obs_dim}*${n_obs_steps}'}
     n_obs_steps: ${n_obs_steps}
@@ -35,7 +35,7 @@ policy:
     mm_bb: ${mm_bb}
   
   m_model: # motion model
-    _target_: models.guided_diffusion.guidance_model.GuidedDiT
+    _target_: models.ctrl_diffusion.ctrl_dit.ControllableDiT
     action_dim: ${action_dim}
     obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'}*${n_obs_steps}'}
     n_obs_steps: ${n_obs_steps}

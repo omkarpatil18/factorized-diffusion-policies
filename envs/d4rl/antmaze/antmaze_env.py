@@ -1,5 +1,6 @@
 import sys
 import os
+import numpy as np
 from gym.envs.registration import register
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../.."))
@@ -84,12 +85,14 @@ class AntMazeEnvV2(ant.AntMazeEnv):
         return self.render()
 
     def render_rgb(self, frame_size=(480, 480), camera_name=None, **kwargs):
-        return self.sim.render(
-            width=frame_size[0],
-            height=frame_size[1],
-            mode="offscreen",
-            camera_name=camera_name,
-            device_id=0,
+        return np.flipud(
+            self.sim.render(
+                width=frame_size[0],
+                height=frame_size[1],
+                mode="offscreen",
+                camera_name=camera_name,
+                device_id=0,
+            )
         )
 
 

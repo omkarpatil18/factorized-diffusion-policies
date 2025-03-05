@@ -140,7 +140,11 @@ class D4RLRollout(PolicyRollout):
         while steps < roll_cfg.max_traj_len and not self.roll_success:
             # get action from policy
             if roll_cfg.mm:
-                obs = {"rob_obs_history": self.obs_history[:, :, :]}
+                obs = {
+                    "rob_obs_history": self.obs_history[
+                        :, :, : get_rob_obs_dim(roll_cfg.task_name)
+                    ]
+                }
             else:
                 obs = {
                     "rob_obs_history": self.obs_history[
@@ -193,12 +197,12 @@ class D4RLRollout(PolicyRollout):
         )
 
 
-def eval_ant_success(paths, levels: list = [1, 10, 25]):
+def eval_ant_success(paths, levels: list = [1, 25]):
     num_levels = len(levels)
     num_success_at_levels = [0] * num_levels
     num_paths = len(paths)
     for path in paths:
-        for i in range(*num_levels):
+        for i in range(num_levels):
             if np.sum(path["rewards"]) > levels[i]:
                 num_success_at_levels[i] += 1
 
@@ -207,7 +211,7 @@ def eval_ant_success(paths, levels: list = [1, 10, 25]):
     ]
     return {
         f"success_percentage_{levels[i]}": success_percentage_levels[i]
-        for i in range(*num_levels)
+        for i in range(num_levels)
     }
 
 
