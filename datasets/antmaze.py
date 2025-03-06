@@ -101,6 +101,73 @@ class AntMazeDataset(D4RLDataset):
                 self._index_to_demo_id[self.total_num_sequences] = ep
                 self.total_num_sequences += 1
 
+    def get_item(self, index):
+        """Overriding implementation of getitem from RoboMimicDataset."""
+
+        demo_id = self._index_to_demo_id[index]
+        demo_start_index = self._demo_id_to_start_indices[demo_id]
+        demo_length = self._demo_id_to_demo_length[demo_id]
+
+        # start at offset index if not padding for frame stacking
+        demo_index_offset = 0 if self.pad_frame_stack else (self.n_frame_stack - 1)
+        index_in_demo = index - demo_start_index + demo_index_offset
+
+        # end at offset index if not padding for seq length
+        demo_length_offset = 0 if self.pad_seq_length else (self.seq_length - 1)
+        end_index_in_demo = demo_length - demo_length_offset
+        meta = {}
+        action_seq = self.get_dataset_sequence_from_demo(
+            demo_id,
+            index_in_demo=index_in_demo,
+            keys=self.dataset_keys,
+            num_frames_to_stack=0,
+            seq_length=self.seq_length,
+        )
+        for key, val in action_seq.items():
+            meta["action_" + key] = val
+
+        env_obs_seq = self.get_obs_sequence_from_demo(
+            demo_id,
+            index_in_demo=index_in_demo,
+            keys=self.env_obs_keys,
+            num_frames_to_stack=self.n_frame_stack - 1,
+            seq_length=1,
+            prefix="obs",
+        )
+
+        rob_obs_seq = self.get_obs_sequence_from_demo(
+            demo_id,
+            index_in_demo=index_in_demo,
+            keys=self.rob_obs_keys,
+            num_frames_to_stack=self.n_frame_stack - 1,
+            seq_length=1,
+            prefix="obs",
+        )
+
+        # merge obs
+        if len(self.env_obs_keys) > 0:
+            meta["env_obs_" + "_".join(self.env_obs_keys)] = np.concatenate(
+                (list(env_obs_seq.values())), axis=1
+            )[
+                :, get_rob_obs_mask()
+            ]  # object pos + goal
+        meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
+            (list(rob_obs_seq.values())), axis=1
+        )[
+            :, ~get_rob_obs_mask()
+        ]  # qpos
+        return meta
+
+
+def get_rob_obs_mask():
+    """All the revolute joints together. Free joints are included in env_obs"""
+    return np.array(
+        [False] * 7  # xyz pos + xyzw ori for torso
+        + [True] * 8
+        + [False] * 6  # xyz vel + xyz ang vel torso
+        + [True] * 8
+    )
+
 
 def get_datasets(**kwargs):
     config = SimpleNamespace(**kwargs)  # for attribute access

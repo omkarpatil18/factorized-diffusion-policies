@@ -13,7 +13,7 @@ optimizer:
   weight_decay: 1.0e-6
 
 policy:
-  _target_: models.diffusion.ctrl_diffusion_policy.CtrlDiffusionPolicy
+  _target_: models.ctrl_diffusion.ctrl_diffusion_policy.CtrlDiffusionPolicy
   task_name: ${task_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
@@ -27,7 +27,7 @@ policy:
     output_dim: 512
 
   model: # control model
-    _target_: models.ctrl_unet.CtrlUnet
+    _target_: models.ctrl_diffusion.ctrl_unet.CtrlUnet
     input_dim: ${action_dim}
     cond_dim: ${eval:'${obs_dim}*${n_obs_steps}'}
     diffusion_step_embed_dim: 256
@@ -40,8 +40,8 @@ policy:
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 
-  model: # motion model
-    _target_: models.ctrl_unet.BaseUnet
+  m_model: # motion model
+    _target_: models.ctrl_diffusion.ctrl_unet.BaseUnet
     input_dim: ${action_dim}
     cond_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'}*${n_obs_steps}'}
     diffusion_step_embed_dim: 256

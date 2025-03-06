@@ -13,6 +13,7 @@ ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 gui: false
+seed: 10042
 
 # https://github.com/openai/mujoco-py/issues/187
 # unset LD_PRELOAD; before rolling out to save videos

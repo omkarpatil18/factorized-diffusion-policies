@@ -1,6 +1,6 @@
 _target_: datasets.antmaze.get_datasets
 folder: d4rl
-filepath: antmaze_medium_diverse_v2
+filepath: antmaze_umaze_v2
 obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'} if ${mm} else ${get_rob_obs_dim:'${datasets.filepath}'} + ${get_env_obs_dim:'${datasets.filepath}'}'}
 action_dim: ${eval:'${get_action_dim:'${datasets.filepath}'}'}
 n_obs_steps: 2

@@ -89,7 +89,7 @@ def get_env_obs_dim(filepath):
     if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
         return 51
     if re.match(r"antmaze", filepath):
-        return 2
+        return 16
     # rlbench is handled in config file
     raise NotImplementedError
 
@@ -112,7 +112,7 @@ def get_rob_obs_dim(filepath):
     if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
         return 9
     if re.match(r"antmaze", filepath):
-        return 27
+        return 13
     # rlbench
     return 8
 

@@ -347,27 +347,27 @@ class DiT(nn.Module):
         nn.init.normal_(self.t_embedder.mlp[0].weight, std=0.02)
         nn.init.normal_(self.t_embedder.mlp[2].weight, std=0.02)
 
-        # Original init was zero for DiT blocks, but L(0)=0 for SiT
-        for block in self.blocks:
-            nn.init.normal_(block.adaLN_modulation[-1].weight, std=0.02)
-            nn.init.normal_(block.adaLN_modulation[-1].bias, std=0.02)
-
-        #  Original init was zero for output layers, but L(0)=0 for SiT
-        nn.init.normal_(self.final_layer.adaLN_modulation[-1].weight, std=0.02)
-        nn.init.normal_(self.final_layer.adaLN_modulation[-1].bias, std=0.02)
-        nn.init.normal_(self.final_layer.linear.weight, std=0.02)
-        nn.init.normal_(self.final_layer.linear.bias, std=0.02)
-
-        # # Zero-out adaLN modulation layers in DiT blocks:
+        # # Original init was zero for DiT blocks, but L(0)=0 for SiT
         # for block in self.blocks:
-        #     nn.init.constant_(block.adaLN_modulation[-1].weight, 0)
-        #     nn.init.constant_(block.adaLN_modulation[-1].bias, 0)
+        #     nn.init.normal_(block.adaLN_modulation[-1].weight, std=0.02)
+        #     nn.init.normal_(block.adaLN_modulation[-1].bias, std=0.02)
 
-        # # Zero-out output layers:
-        # nn.init.constant_(self.final_layer.adaLN_modulation[-1].weight, 0)
-        # nn.init.constant_(self.final_layer.adaLN_modulation[-1].bias, 0)
-        # nn.init.constant_(self.final_layer.linear.weight, 0)
-        # nn.init.constant_(self.final_layer.linear.bias, 0)
+        # #  Original init was zero for output layers, but L(0)=0 for SiT
+        # nn.init.normal_(self.final_layer.adaLN_modulation[-1].weight, std=0.02)
+        # nn.init.normal_(self.final_layer.adaLN_modulation[-1].bias, std=0.02)
+        # nn.init.normal_(self.final_layer.linear.weight, std=0.02)
+        # nn.init.normal_(self.final_layer.linear.bias, std=0.02)
+
+        # Zero-out adaLN modulation layers in DiT blocks:
+        for block in self.blocks:
+            nn.init.constant_(block.adaLN_modulation[-1].weight, 0)
+            nn.init.constant_(block.adaLN_modulation[-1].bias, 0)
+
+        # Zero-out output layers:
+        nn.init.constant_(self.final_layer.adaLN_modulation[-1].weight, 0)
+        nn.init.constant_(self.final_layer.adaLN_modulation[-1].bias, 0)
+        nn.init.constant_(self.final_layer.linear.weight, 0)
+        nn.init.constant_(self.final_layer.linear.bias, 0)
 
     def forward(self, x, t, cond):
         """

@@ -21,7 +21,7 @@ class PolicyRollout:
     def __init__(self, roll_cfg: OmegaConf):
         OmegaConf.resolve(roll_cfg)
         self.compose = roll_cfg.compose
-        if "guided" in roll_cfg.train_class:
+        if "gdn" in roll_cfg.train_class or "ctrl" in roll_cfg.train_class:
             self.train_class = TrainGuidedDiffusion
         else:
             self.train_class = TrainDiffusion
@@ -41,6 +41,7 @@ class PolicyRollout:
             )
             ori_cfg = OmegaConf.load(cfg_path)
             override_keys = [
+                "obs_dim",
                 "action_dim",
                 "n_obs_steps",
                 "n_action_steps",

@@ -12,9 +12,8 @@ from models.unet.conditional_unet1d import (
     Upsample1d,
     get_down_modules,
     get_mid_modules,
-    make_zero_conv,
 )
-from models.unet.conv1d_components import SinusoidalPosEmb, zero_module, conv_nd
+from models.unet.conv1d_components import SinusoidalPosEmb, make_zero_conv
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +36,7 @@ class BaseUnet(ConditionalUnet1D):
         output: (B,T,input_dim)
         ctrl: (B,T,input_dim)
         """
-        sample = einops.rearrange(sample, "b h t -> b t h")``
+        sample = einops.rearrange(sample, "b h t -> b t h")
 
         # 1. time
         timesteps = timestep
@@ -121,8 +120,8 @@ class CtrlUnet(nn.Module):
         # init zero convs
         self.zero_convs = nn.ModuleList([])
         for ind, (dim_in, dim_out) in enumerate(in_out):
-            self.zero_convs.append(dim_out)
-        self.zero_convs.append([make_zero_conv(mid_dim)])
+            self.zero_convs.append(make_zero_conv(dim_out))
+        self.zero_convs.append(make_zero_conv(mid_dim))
 
         logger.info(
             "number of parameters: %e", sum(p.numel() for p in self.parameters())
@@ -174,5 +173,5 @@ class CtrlUnet(nn.Module):
 
         for mid_module in self.mid_modules:
             x = mid_module(x, global_feature)
-        ctrl.append(self.zero_conv[-1](x))
+        ctrl.append(self.zero_convs[-1](x))
         return ctrl

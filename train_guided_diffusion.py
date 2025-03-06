@@ -77,6 +77,7 @@ class TrainGuidedDiffusion(TrainDiffusion):
                 return reject(k, key, prt=False)
 
         if "m_model" in k:
+            # print(f">>>{k}", end="")
             return value[k.replace("m_model", "model")]  # accept
         else:
             return reject(k, key, prt=False)

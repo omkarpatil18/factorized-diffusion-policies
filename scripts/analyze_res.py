@@ -81,6 +81,7 @@ if __name__ == "__main__":
     # show_res(filepath="hammer_human")
     # show_res(filepath="pen_human")
     show_res(filepath="relocate_human")
+    # show_res(filepath="antmaze_umaze_v2")
 
     # show_res(filepath="kitchen_complete_v0")
     # show_res(filepath="kitchen_partial_v0")

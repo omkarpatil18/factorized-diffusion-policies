@@ -168,7 +168,11 @@ class RobomimicRollout(PolicyRollout):
             while steps < roll_cfg.max_traj_len and not self.roll_success:
                 # get action from policy
                 if roll_cfg.mm:
-                    obs = {"rob_obs_history": self.obs_history[:, :, :]}
+                    obs = {
+                        "rob_obs_history": self.obs_history[
+                            :, :, : get_rob_obs_dim(roll_cfg.task_name)
+                        ]
+                    }
                 else:
                     obs = {
                         "rob_obs_history": self.obs_history[
