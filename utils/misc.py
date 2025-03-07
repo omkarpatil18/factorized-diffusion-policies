@@ -89,9 +89,22 @@ def get_env_obs_dim(filepath):
     if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
         return 51
     if re.match(r"antmaze", filepath):
-        return 16
+        return 13
     # rlbench is handled in config file
     raise NotImplementedError
+
+
+def get_rob_obs_mask(filepath):
+    """All the revolute joints together. Free joints are included in env_obs"""
+    if re.match(r"antmaze", filepath):
+        return np.array(
+            [False] * 7  # xyz pos + xyzw ori for torso
+            + [True] * 8
+            + [False] * 6  # xyz vel + xyz ang vel torso
+            + [True] * 8
+        )
+    else:
+        raise NotImplementedError
 
 
 # rob obs dim
@@ -112,7 +125,7 @@ def get_rob_obs_dim(filepath):
     if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
         return 9
     if re.match(r"antmaze", filepath):
-        return 13
+        return 16
     # rlbench
     return 8
 

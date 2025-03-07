@@ -22,6 +22,7 @@ from utils.misc import (
     get_rob_obs_dim,
     get_max_traj_len,
     stack_tensor_dict_list,
+    get_rob_obs_mask,
 )
 from policy_rollout.rollout import PolicyRollout
 
@@ -139,21 +140,38 @@ class D4RLRollout(PolicyRollout):
         steps = 0  # count the num of action steps
         while steps < roll_cfg.max_traj_len and not self.roll_success:
             # get action from policy
-            if roll_cfg.mm:
-                obs = {
-                    "rob_obs_history": self.obs_history[
-                        :, :, : get_rob_obs_dim(roll_cfg.task_name)
-                    ]
-                }
+            if re.match(r"antmaze", roll_cfg.task_name):
+                if roll_cfg.mm:
+                    obs = {
+                        "rob_obs_history": self.obs_history[
+                            :, :, get_rob_obs_mask(roll_cfg.task_name)
+                        ]
+                    }
+                else:
+                    obs = {
+                        "rob_obs_history": self.obs_history[
+                            :, :, get_rob_obs_mask(roll_cfg.task_name)
+                        ],
+                        "env_obs_history": self.obs_history[
+                            :, :, ~get_rob_obs_mask(roll_cfg.task_name)
+                        ],
+                    }
             else:
-                obs = {
-                    "rob_obs_history": self.obs_history[
-                        :, :, : get_rob_obs_dim(roll_cfg.task_name)
-                    ],
-                    "env_obs_history": self.obs_history[
-                        :, :, get_rob_obs_dim(roll_cfg.task_name) :
-                    ],
-                }
+                if roll_cfg.mm:
+                    obs = {
+                        "rob_obs_history": self.obs_history[
+                            :, :, : get_rob_obs_dim(roll_cfg.task_name)
+                        ]
+                    }
+                else:
+                    obs = {
+                        "rob_obs_history": self.obs_history[
+                            :, :, : get_rob_obs_dim(roll_cfg.task_name)
+                        ],
+                        "env_obs_history": self.obs_history[
+                            :, :, get_rob_obs_dim(roll_cfg.task_name) :
+                        ],
+                    }
             act_h = self.get_model_pred(**obs).squeeze(0)
 
             for h in range(rollout_steps):

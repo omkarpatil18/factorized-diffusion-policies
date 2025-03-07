@@ -101,4 +101,7 @@ class CtrlDiT(DiT):
         for block, block_wrapper in zip(self.blocks, self.block_wrappers):
             x = block(x, c)
             ctrl.append(block_wrapper(x))
+        # for block in self.blocks:
+        #     x = block(x, c)
+        #     ctrl.append(x)
         return ctrl

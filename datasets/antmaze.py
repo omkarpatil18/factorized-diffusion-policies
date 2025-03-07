@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from copy import deepcopy
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, get_rob_obs_dim
+from utils.misc import DATA_DIR, HOME, get_rob_obs_dim, get_rob_obs_mask
 
 # Handle external imports
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
@@ -149,24 +149,14 @@ class AntMazeDataset(D4RLDataset):
             meta["env_obs_" + "_".join(self.env_obs_keys)] = np.concatenate(
                 (list(env_obs_seq.values())), axis=1
             )[
-                :, get_rob_obs_mask()
+                :, ~get_rob_obs_mask(filepath="antmaze")
             ]  # object pos + goal
         meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
             (list(rob_obs_seq.values())), axis=1
         )[
-            :, ~get_rob_obs_mask()
+            :, get_rob_obs_mask(filepath="antmaze")
         ]  # qpos
         return meta
-
-
-def get_rob_obs_mask():
-    """All the revolute joints together. Free joints are included in env_obs"""
-    return np.array(
-        [False] * 7  # xyz pos + xyzw ori for torso
-        + [True] * 8
-        + [False] * 6  # xyz vel + xyz ang vel torso
-        + [True] * 8
-    )
 
 
 def get_datasets(**kwargs):
