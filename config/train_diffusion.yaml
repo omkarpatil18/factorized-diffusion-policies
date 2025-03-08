@@ -4,13 +4,14 @@ defaults:
   - _self_
 
 task_name: ${datasets.filepath}
-model_name:  ${eval:'"mma1h16_${task_name}" if ${mm} else "${arch_name}"'}
+tag: ''
+model_name:  ${eval:'"${arch_name}_mma2h16_${task_name}" if ${mm} else "${arch_name}"'}
 exp_name: compositional_robotics
 device: "cuda:0"  
 max_demos: null # all = null
 mm_bb: null # null implies indep training
 mm: false # only true while training a mm
-full_name: ${model_name}_${max_demos}
+full_name: ${model_name}_${max_demos}_${tag}
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 pretrain: null # null implies no pre-training
 visual: ${datasets.visual}
@@ -44,7 +45,7 @@ training:
   # training loop control
   # in epochs
   rollout_every: 50
-  checkpoint_every: 250
+  checkpoint_every: 100
   val_every: 5
   sample_every: 10
   # steps per epoch
@@ -65,9 +66,11 @@ logging:
 checkpoint:
   topk:
     monitor_key: val_loss
+    # monitor_key: test_action_mse_error
     mode: min
     k: 1
     format_str: 'epoch={epoch:04d}-min-val-loss={val_loss:.3f}.ckpt'
+    # format_str: 'epoch={epoch:04d}-min-test-action-mse-error={val_loss:.3f}.ckpt'
   save_last_ckpt: True
   save_last_snapshot: False
 

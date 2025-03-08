@@ -26,7 +26,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         env_obs_keys,
         num_inference_steps=None,
         mm=False,
-        mm_bb=None,
+        mm_bb=None, # this guy found his way in but is refusing to leave now
         visual=True,
         # parameters passed to step
         **kwargs,

@@ -347,17 +347,6 @@ class DiT(nn.Module):
         nn.init.normal_(self.t_embedder.mlp[0].weight, std=0.02)
         nn.init.normal_(self.t_embedder.mlp[2].weight, std=0.02)
 
-        # # Original init was zero for DiT blocks, but L(0)=0 for SiT
-        # for block in self.blocks:
-        #     nn.init.normal_(block.adaLN_modulation[-1].weight, std=0.02)
-        #     nn.init.normal_(block.adaLN_modulation[-1].bias, std=0.02)
-
-        # #  Original init was zero for output layers, but L(0)=0 for SiT
-        # nn.init.normal_(self.final_layer.adaLN_modulation[-1].weight, std=0.02)
-        # nn.init.normal_(self.final_layer.adaLN_modulation[-1].bias, std=0.02)
-        # nn.init.normal_(self.final_layer.linear.weight, std=0.02)
-        # nn.init.normal_(self.final_layer.linear.bias, std=0.02)
-
         # Zero-out adaLN modulation layers in DiT blocks:
         for block in self.blocks:
             nn.init.constant_(block.adaLN_modulation[-1].weight, 0)
@@ -374,7 +363,7 @@ class DiT(nn.Module):
         Forward pass of DiT.
         x: (N, n_action_steps, action_dim) tensor of actions
         t: (N,) tensor of diffusion timesteps
-        y: (N, n_obs_steps, obs_dim) tensor of observations
+        y: (N, n_obs_steps*obs_dim) tensor of observations
         """
         x = self.x_embedder(x) + self.pos_embed
         if cond is not None:

@@ -53,6 +53,7 @@ class TrainGuidedDiffusion(TrainDiffusion):
                 ckpt_name=cfg.mm_bb,
                 # ckpt_tag=["latest.ckpt"]
                 ckpt_tag=["min-val-loss", ".ckpt"],
+                # ckpt_tag=["min-test-action-mse-error", ".ckpt"],
             )
 
             print(f"->->-> Initializing motion model weights from {ckpt_path}")
