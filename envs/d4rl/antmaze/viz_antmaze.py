@@ -36,5 +36,5 @@ class VizAntMaze(VizD4RL):
 
 
 if __name__ == "__main__":
-    viz_antmaze = VizAntMaze(env_name="antmaze-umaze-play-v2")
+    viz_antmaze = VizAntMaze(env_name="antmaze-umaze-v2")
     viz_antmaze.viz_lite()

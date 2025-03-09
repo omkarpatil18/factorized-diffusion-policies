@@ -6,7 +6,7 @@ defaults:
   # - override hydra/job_logging: disabled 
 
 name: robomimic_rollout
-exp_name: compositional_robotics
+exp_name: codig
 num_rollouts: 100
 compose: false
 ckpt_tag: "dit"
@@ -35,7 +35,7 @@ video_skip: 5
   
 
 logging:
-  project: compositional_robotics
+  project: codig
   resume: True
   mode: online
   name: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}_${task_name}

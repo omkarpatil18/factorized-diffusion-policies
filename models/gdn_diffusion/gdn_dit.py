@@ -199,7 +199,9 @@ class GdnDiT(nn.Module):
             x = block(x, c)
             gdn.append(
                 block_wrapper(x.flatten(start_dim=1)).reshape(
-                    batch_size, self.n_action_steps, self.hidden_size
+                    batch_size,
+                    self.n_action_steps,
+                    self.hidden_size,  # assumes the same hidden size as the motion model
                 )
             )
         return gdn

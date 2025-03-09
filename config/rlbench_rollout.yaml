@@ -6,7 +6,7 @@ defaults:
   # - override hydra/job_logging: disabled 
 
 name: rlbench_rollout
-exp_name: compositional_robotics
+exp_name: codig
 num_rollouts: 100
 compose: false
 ckpt_tag: "dit"
@@ -33,7 +33,7 @@ codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 train_class: ${policy._target_}
 
 logging:
-  project: compositional_robotics
+  project: codig
   resume: True
   mode: online
   name: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}_${task_name}

@@ -121,7 +121,6 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
         else:
             env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
         mm_cond = rob_obs.flatten(start_dim=1)
-        mm_cond = rob_obs.flatten(start_dim=1)
 
         # build input
         B, _, _ = nobs_dict[self.rob_obs_key].shape
