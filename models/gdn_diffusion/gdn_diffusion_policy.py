@@ -76,7 +76,14 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
 
     # ========= inference  ============
     def conditional_sample(
-        self, condition_data, c_rob, c_env=None, im=None, mm_cond=None, generator=None, **kwargs
+        self,
+        condition_data,
+        c_rob,
+        c_env=None,
+        im=None,
+        mm_cond=None,
+        generator=None,
+        **kwargs,
     ):
         scheduler = self.noise_scheduler
         trajectory = torch.randn(
@@ -92,7 +99,12 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
         for t in scheduler.timesteps:
             # 1. predict model output
             model_output = self.get_model_pred(
-            trajectory=trajectory, t=t, c_rob=c_rob, c_env=c_env, im=im, mm_cond=mm_cond
+                trajectory=trajectory,
+                t=t,
+                c_rob=c_rob,
+                c_env=c_env,
+                im=im,
+                mm_cond=mm_cond,
             )
 
             # 2. compute previous image: x_t -> x_t-1
@@ -110,7 +122,7 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
         result: must include action key
         """
         nobs_dict = self.normalizer.normalize(obs_dict)
-        
+
         # x
         rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
         env_obs, im = None, None
@@ -134,7 +146,11 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
 
         # run sampling
         nsample = self.conditional_sample(
-            condition_data=cond_data, c_rob=rob_obs, c_env=env_obs, im=im, mm_cond=mm_cond,
+            condition_data=cond_data,
+            c_rob=rob_obs,
+            c_env=env_obs,
+            im=im,
+            mm_cond=mm_cond,
             roll_cfg=self.roll_cfg,
             **self.kwargs,
         )
@@ -180,7 +196,12 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
 
         # Predict the noise residual
         pred = self.get_model_pred(
-            trajectory=noisy_trajectory, t=timesteps, c_rob=rob_obs, c_env=env_obs, im=im, mm_cond=mm_cond
+            trajectory=noisy_trajectory,
+            t=timesteps,
+            c_rob=rob_obs,
+            c_env=env_obs,
+            im=im,
+            mm_cond=mm_cond,
         )
 
         pred_type = self.noise_scheduler.config.prediction_type

@@ -34,6 +34,9 @@ policy:
     rob_obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'}'}
     n_obs_steps: ${n_obs_steps}
     visual: ${datasets.visual}
+    hidden_size: ${eval:'384 if ${codig} else 768'}
+    depth: 12
+    num_heads: ${eval:'6 if ${codig} else 12'}
   
   m_model: # motion model
     _target_: models.ctrl_diffusion.ctrl_dit.BaseDiT

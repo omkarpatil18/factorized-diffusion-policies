@@ -84,5 +84,7 @@ def conv_nd(dims, *args, **kwargs):
     raise ValueError(f"unsupported dimensions: {dims}")
 
 
-def make_zero_conv(channels):
-    return zero_module(conv_nd(1, channels, channels, 1, padding=0))
+def make_zero_conv(in_channels, out_channels=None):
+    if out_channels == None:
+        out_channels = in_channels
+    return zero_module(conv_nd(1, in_channels, out_channels, 1, padding=0))

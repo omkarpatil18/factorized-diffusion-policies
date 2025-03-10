@@ -11,6 +11,7 @@ from models.diffusion.dit_model import (
 )
 from timm.models.vision_transformer import PatchEmbed
 from utils.misc import CAMERA_NAMES
+from models.unet.conv1d_components import make_zero_conv
 
 
 class GdnDiT(nn.Module):
@@ -32,7 +33,7 @@ class GdnDiT(nn.Module):
         visual=True,
         # patch embed params
         input_size=96,
-        patch_size=16,
+        patch_size=96,
         in_channels=3,
     ):
         super().__init__()
@@ -60,12 +61,18 @@ class GdnDiT(nn.Module):
             num_patches = self.x_img_embedders[CAMERA_NAMES[0]].num_patches * len(
                 CAMERA_NAMES
             )
-            # Will use fixed sin-cos embedding:
-            self.context_len = num_patches + n_obs_steps
+            self.context_len = num_patches * n_obs_steps + n_obs_steps
+
+            # Will use learnable embedding for visual tasks:
             self.pos_embed = nn.Parameter(
-                torch.zeros(1, self.context_len, hidden_size),
-                requires_grad=False,
+                torch.randn(1, self.context_len, hidden_size) * 0.02,
+                requires_grad=True,
             )
+            # # Will use fixed sin-cos embedding:
+            # self.pos_embed = nn.Parameter(
+            #     torch.zeros(1, self.context_len, hidden_size),
+            #     requires_grad=False,
+            # )
 
         else:
             self.x_rob_obs_embedder = nn.Linear(
@@ -92,12 +99,22 @@ class GdnDiT(nn.Module):
                 for _ in range(depth)
             ]
         )
-        self.block_wrappers = nn.ModuleList(
+        # # this would be bigger than the transformer itself ...
+        # self.block_wrappers = nn.ModuleList(
+        #     [
+        #         nn.Linear(
+        #             hidden_size * self.context_len,
+        #             hidden_size * n_action_steps,
+        #             bias=True,
+        #         )
+        #         for _ in range(depth)
+        #     ]
+        # )
+
+        self.zero_convs = nn.ModuleList(
             [
-                nn.Linear(
-                    hidden_size * self.context_len,
-                    hidden_size * n_action_steps,
-                    bias=True,
+                make_zero_conv(
+                    in_channels=self.context_len, out_channels=n_action_steps
                 )
                 for _ in range(depth)
             ]
@@ -117,12 +134,6 @@ class GdnDiT(nn.Module):
 
         self.apply(_basic_init)
 
-        # Initialize (and freeze) pos_embed by sin-cos embedding:
-        pos_embed = get_2d_sincos_pos_embed(
-            self.pos_embed.shape[-1], int(self.context_len**0.5)
-        )
-        self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
-
         # Initialize patch_embed like nn.Linear (instead of nn.Conv2d):
         if self.visual:
             for cam in CAMERA_NAMES:
@@ -130,6 +141,11 @@ class GdnDiT(nn.Module):
                 nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
                 nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
         else:
+            # Initialize (and freeze) pos_embed by sin-cos embedding:
+            pos_embed = get_2d_sincos_pos_embed(
+                self.pos_embed.shape[-1], int(self.context_len**0.5)
+            )
+            self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
             nn.init.normal_(self.x_env_obs_embedder.weight, std=0.02)
 
         # Initialize label embedding table:
@@ -145,9 +161,9 @@ class GdnDiT(nn.Module):
             nn.init.constant_(block.adaLN_modulation[-1].weight, 0)
             nn.init.constant_(block.adaLN_modulation[-1].bias, 0)
 
-        for wrapper in self.block_wrappers:
-            nn.init.constant_(wrapper.weight, 0)
-            nn.init.constant_(wrapper.bias, 0)
+        # for wrapper in self.block_wrappers:
+        #     nn.init.constant_(wrapper.weight, 0)
+        #     nn.init.constant_(wrapper.bias, 0)
 
         # # Zero-out output layers:
         # nn.init.constant_(self.final_layer.adaLN_modulation[-1].weight, 0)
@@ -172,7 +188,9 @@ class GdnDiT(nn.Module):
                 B, O_H, C, H, W = cam_img.shape
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
                 features = self.x_img_embedders[cam](cam_img)
-                x_im.append(features.reshape(B, O_H, -1))  # B, O_H, Hid_dim
+                x_im.append(
+                    features.reshape(B, -1, self.hidden_size)
+                )  # B, O_H, Hid_dim
             x_im = torch.concatenate(x_im, axis=1)  # B, O_H*NUM_CAM, Hid_dim
             x = torch.concatenate((x_im, x_rob_obs), dim=1)
         else:
@@ -193,17 +211,23 @@ class GdnDiT(nn.Module):
         c = self.t_embedder(timesteps)
         c += cond
 
+        # gdn = []
+        # batch_size = x.shape[0]
+        # for block, block_wrapper in zip(self.blocks, self.block_wrappers):
+        #     x = block(x, c)
+        #     gdn.append(
+        #         block_wrapper(x.flatten(start_dim=1)).reshape(
+        #             batch_size,
+        #             self.n_action_steps,
+        #             self.hidden_size,  # assumes the same hidden size as the motion model
+        #         )
+        #     )
+
         gdn = []
-        batch_size = x.shape[0]
-        for block, block_wrapper in zip(self.blocks, self.block_wrappers):
+        for block, zero_conv in zip(self.blocks, self.zero_convs):
             x = block(x, c)
-            gdn.append(
-                block_wrapper(x.flatten(start_dim=1)).reshape(
-                    batch_size,
-                    self.n_action_steps,
-                    self.hidden_size,  # assumes the same hidden size as the motion model
-                )
-            )
+            gdn.append(zero_conv(x))
+
         return gdn
 
 
