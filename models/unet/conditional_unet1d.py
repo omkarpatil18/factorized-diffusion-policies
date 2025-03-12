@@ -85,6 +85,9 @@ class ConditionalUnet1D(nn.Module):
         **kwargs
     ):
         super().__init__()
+        visual = kwargs["visual"]
+        if visual:
+            down_dims = [dd * 2 for dd in down_dims]
         all_dims = [input_dim] + list(down_dims)
         start_dim = down_dims[0]
 

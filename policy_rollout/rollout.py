@@ -25,8 +25,11 @@ class PolicyRollout:
             self.train_class = TrainGuidedDiffusion
         else:
             self.train_class = TrainDiffusion
+        CKPT_DIR_ = CKPT_DIR
+        if roll_cfg.ckpt_dir == "scratch":
+            CKPT_DIR_ = "/mount/scratch3/omkar/training/results"
         ckpt_root, ckpt_path = get_model_ckpt(
-            CKPT_DIR,
+            CKPT_DIR_,
             roll_cfg.datasets.filepath,
             [roll_cfg.ckpt_tag, "latest.ckpt"],
             # "min-val-loss",
@@ -68,7 +71,7 @@ class PolicyRollout:
         if self.compose:
             # Few-shot policy
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR,
+                directory=CKPT_DIR_,
                 ckpt_name=roll_cfg.ckpt_tag,
                 ckpt_tag=[roll_cfg.task_name, "latest.ckpt"],
             )
@@ -77,7 +80,7 @@ class PolicyRollout:
 
             # Motion model policy
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=roll_cfg.mm_bb, ckpt_tag=["latest.ckpt"]
+                directory=CKPT_DIR_, ckpt_name=roll_cfg.mm_bb, ckpt_tag=["latest.ckpt"]
             )
             print(f" =>> Loading motion model from {ckpt_path}")
             tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
