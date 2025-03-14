@@ -44,8 +44,6 @@ class BaseTrainer:
         include_keys=None,
         use_thread=True,
     ):
-        if epoch is not None:
-            tag += f"_{epoch}"
         if path is None:
             path = pathlib.Path(self.output_dir).joinpath("checkpoints", f"{tag}.ckpt")
         else:
@@ -57,6 +55,15 @@ class BaseTrainer:
 
         path.parent.mkdir(parents=False, exist_ok=True)
         payload = {"cfg": self.cfg, "state_dicts": dict(), "pickles": dict()}
+
+        # to check if the job actually finished
+        if epoch % 1000 == 0:
+            open(
+                pathlib.Path(self.output_dir).joinpath(
+                    "checkpoints", f"epoch_{epoch}.txt"
+                ),
+                "w",
+            ).write("codig rocks")
 
         for key, value in self.__dict__.items():
             if hasattr(value, "state_dict") and hasattr(value, "load_state_dict"):

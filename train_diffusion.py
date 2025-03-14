@@ -224,7 +224,7 @@ class TrainDiffusion(BaseTrainer):
         # training loop
         log_path = os.path.join(self.output_dir, "logs.json.txt")
         with JsonLogger(log_path) as json_logger:
-            for local_epoch_idx in range(cfg.training.num_epochs):
+            for local_epoch_idx in range(cfg.training.num_epochs + 1):
                 # save batch for sampling
                 test_sampling_batch = None
                 step_log = dict()

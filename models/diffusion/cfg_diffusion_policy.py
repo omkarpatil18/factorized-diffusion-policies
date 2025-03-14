@@ -104,10 +104,10 @@ class CfgDiffusionPolicy(DiffusionPolicy):
         device = self.device
         dtype = self.dtype
         B, O_H, O_RobDim = nobs_dict[self.rob_obs_key].shape
-        cond_shape = (B, self.obs_dim)
+        cond_shape = (B, self.obs_dim * O_H)
         agg_cond1 = torch.zeros(size=cond_shape, device=device, dtype=dtype)
         rob_obs = nobs_dict[self.rob_obs_key].reshape(B, -1)  # B, O_H*O_RobDim
-        agg_cond1[:, :O_RobDim] = rob_obs
+        agg_cond1[:, : O_RobDim * O_H] = rob_obs
 
         agg_cond2 = torch.clone(agg_cond1)
         # turn off the conditioning with some probability
@@ -123,10 +123,10 @@ class CfgDiffusionPolicy(DiffusionPolicy):
             img_cond = torch.concatenate(img_cond, axis=-1).reshape(
                 B, -1
             )  # B, O_H*Hid_dim*NUM_CAM
-            agg_cond2[:, O_RobDim:] = img_cond
+            agg_cond2[:, O_RobDim * O_H :] = img_cond
         else:
             env_obs = nobs_dict[self.env_obs_key].reshape(B, -1)  # B, O_H*O_EnvDim
-            agg_cond2[:, O_RobDim:] = env_obs
+            agg_cond2[:, O_RobDim * O_H :] = env_obs
         # build input
         Da = self.action_dim
         Ta = self.n_action_steps
@@ -158,10 +158,10 @@ class CfgDiffusionPolicy(DiffusionPolicy):
         device = self.device
         dtype = self.dtype
         B, O_H, O_RobDim = nbatch[self.rob_obs_key].shape
-        shape = (B, self.obs_dim)
+        shape = (B, self.obs_dim * O_H)
         agg_cond = torch.zeros(size=shape, device=device, dtype=dtype)
         rob_obs = nbatch[self.rob_obs_key].reshape(B, -1)  # B, O_H*O_RobDim
-        agg_cond[:, :O_RobDim] = rob_obs
+        agg_cond[:, : O_RobDim * O_H] = rob_obs
 
         # turn off the conditioning with some probability
         if random.random() > self.p_uncond:
@@ -176,10 +176,10 @@ class CfgDiffusionPolicy(DiffusionPolicy):
                 img_cond = torch.concatenate(img_cond, axis=-1).reshape(
                     B, -1
                 )  # B, O_H*Hid_dim*NUM_CAM
-                agg_cond[:, O_RobDim:] = img_cond
+                agg_cond[:, O_RobDim * O_H :] = img_cond
             else:
                 env_obs = nbatch[self.env_obs_key].reshape(B, -1)  # B, O_H*O_EnvDim
-                agg_cond[:, O_RobDim:] = env_obs
+                agg_cond[:, O_RobDim * O_H :] = env_obs
 
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
