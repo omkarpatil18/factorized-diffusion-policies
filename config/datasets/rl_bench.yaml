@@ -2,7 +2,7 @@ _target_: datasets.rl_bench.get_datasets
 folder: rlbench
 filepath: open_box
 obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.img_enc.output_dim}*${get_num_cameras:}'}
-action_dim: ${eval:'${get_action_dim:'${datasets.filepath}'}'}
+action_dim: ${get_action_dim:'${datasets.filepath}'}
 n_obs_steps: 3
 n_action_steps: 15
 max_demos: ${max_demos}

@@ -75,14 +75,14 @@ checkpoint:
   save_last_snapshot: False
 
 multi_run:
-  run_dir: training/results/${datasets.folder}/${task_name}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${full_name}
+  run_dir: ${ckpt_dir:''}/results/${datasets.folder}/${task_name}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${full_name}
   wandb_name_base: o${n_obs_steps}_h${n_action_steps}_${task_name}_${now:%Y.%m.%d-%H.%M.%S}
 
 hydra:
   job:
     override_dirname: ${full_name}
   run:
-    dir: training/results/${datasets.folder}/${task_name}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${full_name}
+    dir: ${ckpt_dir:''}/results/${datasets.folder}/${task_name}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${full_name}
   sweep:
-    dir: training/results/${datasets.folder}/${task_name}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${full_name}
+    dir: ${ckpt_dir:''}/results/${datasets.folder}/${task_name}/o${n_obs_steps}_h${n_action_steps}/${now:%Y.%m.%d-%H.%M.%S}_${full_name}
     subdir: ${hydra.job.num}

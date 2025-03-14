@@ -379,6 +379,7 @@ OmegaConf.register_new_resolver("get_rob_obs_dim", get_rob_obs_dim, replace=True
 OmegaConf.register_new_resolver("get_action_dim", get_action_dim, replace=True)
 OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
 OmegaConf.register_new_resolver("get_4n_dim", get_4n_dim, replace=True)
+OmegaConf.register_new_resolver("ckpt_dir", lambda x: CKPT_DIR, replace=True)
 
 
 # datasets=adroit ++datasets.filepath="door_human" ++max_demos=5
