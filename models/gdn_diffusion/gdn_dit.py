@@ -63,17 +63,6 @@ class GdnDiT(nn.Module):
             )
             self.context_len = num_patches * n_obs_steps + n_obs_steps
 
-            # Will use learnable embedding for visual tasks:
-            self.pos_embed = nn.Parameter(
-                torch.randn(1, self.context_len, hidden_size) * 0.02,
-                requires_grad=True,
-            )
-            # # Will use fixed sin-cos embedding:
-            # self.pos_embed = nn.Parameter(
-            #     torch.zeros(1, self.context_len, hidden_size),
-            #     requires_grad=False,
-            # )
-
         else:
             self.x_rob_obs_embedder = nn.Linear(
                 in_features=rob_obs_dim, out_features=hidden_size
@@ -81,11 +70,13 @@ class GdnDiT(nn.Module):
             self.x_env_obs_embedder = nn.Linear(
                 in_features=obs_dim - rob_obs_dim, out_features=hidden_size
             )
-            self.pos_embed = nn.Parameter(
-                torch.zeros(1, n_obs_steps * 2, hidden_size), requires_grad=False
-            )
             self.context_len = n_obs_steps * 2
 
+        # Will use learnable embeddings:
+        self.pos_embed = nn.Parameter(
+            torch.randn(1, self.context_len, hidden_size) * 0.02,
+            requires_grad=True,
+        )
         self.t_embedder = TimestepEmbedder(hidden_size)
         self.y_embedder = nn.Linear(
             in_features=action_dim * n_action_steps, out_features=hidden_size
@@ -99,18 +90,6 @@ class GdnDiT(nn.Module):
                 for _ in range(depth)
             ]
         )
-        # # this would be bigger than the transformer itself ...
-        # self.block_wrappers = nn.ModuleList(
-        #     [
-        #         nn.Linear(
-        #             hidden_size * self.context_len,
-        #             hidden_size * n_action_steps,
-        #             bias=True,
-        #         )
-        #         for _ in range(depth)
-        #     ]
-        # )
-
         self.zero_convs = nn.ModuleList(
             [
                 make_zero_conv(
@@ -142,10 +121,6 @@ class GdnDiT(nn.Module):
                 nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
         else:
             # Initialize (and freeze) pos_embed by sin-cos embedding:
-            pos_embed = get_2d_sincos_pos_embed(
-                self.pos_embed.shape[-1], int(self.context_len**0.5)
-            )
-            self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
             nn.init.normal_(self.x_env_obs_embedder.weight, std=0.02)
 
         # Initialize label embedding table:
@@ -160,16 +135,6 @@ class GdnDiT(nn.Module):
         for block in self.blocks:
             nn.init.constant_(block.adaLN_modulation[-1].weight, 0)
             nn.init.constant_(block.adaLN_modulation[-1].bias, 0)
-
-        # for wrapper in self.block_wrappers:
-        #     nn.init.constant_(wrapper.weight, 0)
-        #     nn.init.constant_(wrapper.bias, 0)
-
-        # # Zero-out output layers:
-        # nn.init.constant_(self.final_layer.adaLN_modulation[-1].weight, 0)
-        # nn.init.constant_(self.final_layer.adaLN_modulation[-1].bias, 0)
-        # nn.init.constant_(self.final_layer.linear.weight, 0)
-        # nn.init.constant_(self.final_layer.linear.bias, 0)
 
     def forward(self, c_rob, t, a, c_env=None, im=None):
         """
@@ -211,52 +176,9 @@ class GdnDiT(nn.Module):
         c = self.t_embedder(timesteps)
         c += cond
 
-        # gdn = []
-        # batch_size = x.shape[0]
-        # for block, block_wrapper in zip(self.blocks, self.block_wrappers):
-        #     x = block(x, c)
-        #     gdn.append(
-        #         block_wrapper(x.flatten(start_dim=1)).reshape(
-        #             batch_size,
-        #             self.n_action_steps,
-        #             self.hidden_size,  # assumes the same hidden size as the motion model
-        #         )
-        #     )
-
         gdn = []
         for block, zero_conv in zip(self.blocks, self.zero_convs):
             x = block(x, c)
             gdn.append(zero_conv(x))
 
         return gdn
-
-
-def get_2d_sincos_pos_embed(embed_dim, grid_size, cls_token=False, extra_tokens=0):
-    """
-    grid_size: int of the grid height and width
-    return:
-    pos_embed: [grid_size*grid_size, embed_dim] or [1+grid_size*grid_size, embed_dim] (w/ or w/o cls_token)
-    """
-    grid_h = np.arange(grid_size, dtype=np.float32)
-    grid_w = np.arange(grid_size, dtype=np.float32)
-    grid = np.meshgrid(grid_w, grid_h)  # here w goes first
-    grid = np.stack(grid, axis=0)
-
-    grid = grid.reshape([2, 1, grid_size, grid_size])
-    pos_embed = get_2d_sincos_pos_embed_from_grid(embed_dim, grid)
-    if cls_token and extra_tokens > 0:
-        pos_embed = np.concatenate(
-            [np.zeros([extra_tokens, embed_dim]), pos_embed], axis=0
-        )
-    return pos_embed
-
-
-def get_2d_sincos_pos_embed_from_grid(embed_dim, grid):
-    assert embed_dim % 2 == 0
-
-    # use half of dimensions to encode grid_h
-    emb_h = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid[0])  # (H*W, D/2)
-    emb_w = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid[1])  # (H*W, D/2)
-
-    emb = np.concatenate([emb_h, emb_w], axis=1)  # (H*W, D)
-    return emb

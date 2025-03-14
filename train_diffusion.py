@@ -78,7 +78,8 @@ from utils.misc import (
     JsonLogger,
     set_seed,
     get_model_ckpt,
-    HOME,
+    get_4n_dim,
+    CKPT_DIR,
 )
 from diffusers.training_utils import EMAModel
 from models.tools.pytorch_util import dict_apply, optimizer_to
@@ -86,9 +87,6 @@ from utils.checkpoint_util import TopKCheckpointManager
 from models.tools.lr_scheduler import get_scheduler
 from datasets import RoboMimicDataset, RLBenchDataset
 from torch.utils.data import ConcatDataset
-
-# os.environ["WANDB_SILENT"] = "true"
-CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
 
 
 class TrainDiffusion(BaseTrainer):
@@ -348,7 +346,7 @@ class TrainDiffusion(BaseTrainer):
                 if (self.epoch % cfg.training.checkpoint_every) == 0:
                     # checkpointing
                     if cfg.checkpoint.save_last_ckpt:
-                        self.save_checkpoint()
+                        self.save_checkpoint(epoch=self.epoch)
                     if cfg.checkpoint.save_last_snapshot:
                         self.save_snapshot()
 
@@ -380,6 +378,7 @@ OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True
 OmegaConf.register_new_resolver("get_rob_obs_dim", get_rob_obs_dim, replace=True)
 OmegaConf.register_new_resolver("get_action_dim", get_action_dim, replace=True)
 OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
+OmegaConf.register_new_resolver("get_4n_dim", get_4n_dim, replace=True)
 
 
 # datasets=adroit ++datasets.filepath="door_human" ++max_demos=5

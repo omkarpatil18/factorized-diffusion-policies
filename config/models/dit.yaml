@@ -33,9 +33,9 @@ policy:
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
     mm_bb: ${mm_bb}
-    hidden_size: ${eval:'384 if ${codig} else 768'}
+    hidden_size: 384 #${eval:'384 if ${codig} else 768'}
     depth: 12
-    num_heads: ${eval:'6 if ${codig} else 12'}
+    num_heads: 6 #${eval:'6 if ${codig} else 12'}
 
   noise_scheduler:
     _target_: diffusers.schedulers.scheduling_ddim.DDIMScheduler

@@ -39,10 +39,13 @@ class BaseTrainer:
         self,
         path=None,
         tag="latest",
+        epoch=None,
         exclude_keys=None,
         include_keys=None,
         use_thread=True,
     ):
+        if epoch is not None:
+            tag += f"_{epoch}"
         if path is None:
             path = pathlib.Path(self.output_dir).joinpath("checkpoints", f"{tag}.ckpt")
         else:

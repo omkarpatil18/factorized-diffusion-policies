@@ -16,6 +16,7 @@ import re
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
 HOME = "/home/local/ASURITE/opatil3/"
 DATA_DIR = "/mount/scratch3/omkar/datasets/"
+CKPT_DIR = "/mount/scratch3/omkar/training"
 
 CAMERA_NAMES = [
     "front_rgb",
@@ -170,6 +171,11 @@ def get_max_traj_len(filepath):
         return 1000
     # rlbench
     return 300
+
+
+def get_4n_dim(dim):
+    """converts the dim into a multiple of 4 for unet"""
+    return int(dim) + 4 - int(dim) % 4
 
 
 # number of cameras

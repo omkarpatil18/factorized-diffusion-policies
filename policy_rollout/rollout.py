@@ -8,11 +8,10 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from train_diffusion import TrainDiffusion
 from train_guided_diffusion import TrainGuidedDiffusion
-from utils.misc import HOME, get_model_ckpt
+from utils.misc import CKPT_DIR, get_model_ckpt
 import policy_rollout.comp_inference as comp_inference
 
 
-CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 

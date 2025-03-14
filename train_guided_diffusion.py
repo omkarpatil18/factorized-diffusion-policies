@@ -9,14 +9,7 @@ import pathlib
 import wandb
 from models.diffusion.diffusion_policy import DiffusionPolicy
 from train_diffusion import TrainDiffusion
-from utils.misc import (
-    get_env_obs_dim,
-    get_num_cameras,
-    get_model_ckpt,
-    HOME,
-)
-
-CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training/results")
+from utils.misc import get_env_obs_dim, get_num_cameras, get_model_ckpt, CKPT_DIR
 
 
 class TrainGuidedDiffusion(TrainDiffusion):
