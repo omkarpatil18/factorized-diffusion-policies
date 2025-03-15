@@ -57,7 +57,7 @@ class BaseTrainer:
         payload = {"cfg": self.cfg, "state_dicts": dict(), "pickles": dict()}
 
         # to check if the job actually finished
-        if epoch % 1000 == 0:
+        if epoch and int(epoch) % 10 == 0:
             open(
                 pathlib.Path(self.output_dir).joinpath(
                     "checkpoints", f"epoch_{epoch}.txt"
