@@ -62,7 +62,15 @@ class GdnDiT(nn.Module):
                 CAMERA_NAMES
             )
             self.context_len = num_patches * n_obs_steps + n_obs_steps
-
+            # zero conv
+            self.zero_wrap = nn.ModuleList(
+                [
+                    make_zero_conv(
+                        in_channels=self.context_len, out_channels=n_action_steps
+                    )
+                    for _ in range(depth)
+                ]
+            )
         else:
             self.x_rob_obs_embedder = nn.Linear(
                 in_features=rob_obs_dim, out_features=hidden_size
@@ -71,6 +79,17 @@ class GdnDiT(nn.Module):
                 in_features=obs_dim - rob_obs_dim, out_features=hidden_size
             )
             self.context_len = n_obs_steps * 2
+            # zero linear layer
+            self.zero_wrap = nn.ModuleList(
+                [
+                    nn.Linear(
+                        hidden_size * self.context_len,
+                        hidden_size * n_action_steps,
+                        bias=True,
+                    )
+                    for _ in range(depth)
+                ]
+            )
 
         # Will use learnable embeddings:
         self.pos_embed = nn.Parameter(
@@ -86,14 +105,6 @@ class GdnDiT(nn.Module):
             [
                 DiffusionTransformerEncoderBlock(
                     hidden_size, num_heads, mlp_ratio=mlp_ratio
-                )
-                for _ in range(depth)
-            ]
-        )
-        self.zero_convs = nn.ModuleList(
-            [
-                make_zero_conv(
-                    in_channels=self.context_len, out_channels=n_action_steps
                 )
                 for _ in range(depth)
             ]
@@ -122,6 +133,9 @@ class GdnDiT(nn.Module):
         else:
             # Initialize (and freeze) pos_embed by sin-cos embedding:
             nn.init.normal_(self.x_env_obs_embedder.weight, std=0.02)
+            for wrapper in self.zero_wrap:
+                nn.init.constant_(wrapper.weight, 0)
+                nn.init.constant_(wrapper.bias, 0)
 
         # Initialize label embedding table:
         nn.init.normal_(self.y_embedder.weight, std=0.02)
@@ -177,8 +191,8 @@ class GdnDiT(nn.Module):
         c += cond
 
         gdn = []
-        for block, zero_conv in zip(self.blocks, self.zero_convs):
+        for block, zero_w in zip(self.blocks, self.zero_wrap):
             x = block(x, c)
-            gdn.append(zero_conv(x))
+            gdn.append(zero_w(x))
 
         return gdn

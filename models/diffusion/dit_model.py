@@ -308,6 +308,11 @@ class DiT(nn.Module):
         self.pos_embed = nn.Parameter(
             torch.zeros(1, n_action_steps, hidden_size), requires_grad=False
         )
+        # # Will use learnable embeddings:
+        # self.pos_embed = nn.Parameter(
+        #     torch.randn(1, n_action_steps, hidden_size) * 0.02,
+        #     requires_grad=True,
+        # )
 
         self.blocks = nn.ModuleList(
             [
