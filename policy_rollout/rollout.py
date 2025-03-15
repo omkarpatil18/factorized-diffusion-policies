@@ -75,8 +75,15 @@ class PolicyRollout:
             tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
 
             # Motion model policy
+            ckpt_tag_name = "min-val-loss"
+            if (
+                self.roll_cfg.compose == True
+            ):  # simple addition of scores: use latest ckpt
+                ckpt_tag_name = "latest"
             _, ckpt_path = get_model_ckpt(
-                directory=CKPT_DIR, ckpt_name=roll_cfg.mm_bb, ckpt_tag=["latest.ckpt"]
+                directory=CKPT_DIR,
+                ckpt_name=roll_cfg.mm_bb,
+                ckpt_tag=[ckpt_tag_name, ".ckpt"],
             )
             print(f" =>> Loading motion model from {ckpt_path}")
             tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
