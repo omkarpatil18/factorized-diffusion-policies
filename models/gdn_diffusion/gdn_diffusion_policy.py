@@ -10,9 +10,8 @@ from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 from models.tools.normalizer import LinearNormalizer
 from models.tools.module_attr_mixin import ModuleAttrMixin
 from models.img_encoder.resnet_backbone import build_resnet_backbone
-from utils.misc import CAMERA_NAMES
-
 from models.tools.module_attr_mixin import ModuleAttrMixin
+from utils.misc import RLBENCH_CAMERA_NAMES
 
 
 class GdnDiffusionPolicy(ModuleAttrMixin):
@@ -32,7 +31,7 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
         env_obs_keys,
         num_inference_steps=None,
         visual=True,
-        # parameters passed to step
+        camera_names=RLBENCH_CAMERA_NAMES,
         **kwargs,
     ):
         super().__init__()
@@ -55,6 +54,7 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
         self.env_obs_key = "env_obs_" + "_".join(env_obs_keys)
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
         self.visual = visual
+        self.camera_names = camera_names
         self.kwargs = kwargs
 
         if num_inference_steps is None:
@@ -128,7 +128,7 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
         env_obs, im = None, None
         if self.visual:
             im = {}
-            for cam in CAMERA_NAMES:
+            for cam in self.camera_names:
                 im["cam_obs_" + cam] = nobs_dict["cam_obs_" + cam]
         else:
             env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
@@ -176,7 +176,7 @@ class GdnDiffusionPolicy(ModuleAttrMixin):
         env_obs, im = None, None
         if self.visual:
             im = {}
-            for cam in CAMERA_NAMES:
+            for cam in self.camera_names:
                 im["cam_obs_" + cam] = nbatch["cam_obs_" + cam]
         else:
             env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim

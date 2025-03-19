@@ -3,7 +3,6 @@ import torch
 import numpy as np
 from typing import Dict
 from omegaconf import OmegaConf
-from utils.misc import CAMERA_NAMES
 
 
 def predict_action(
@@ -36,7 +35,7 @@ def predict_action(
     if roll_cfg.visual:
         # img cond
         img_cond = []
-        for cam in CAMERA_NAMES:
+        for cam in g_policy.camera_names:
             cam_img = nobs_dict["cam_obs_" + cam]
             B, O_H, C, H, W = cam_img.shape
             cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H

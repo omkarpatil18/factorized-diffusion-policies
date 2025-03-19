@@ -9,7 +9,7 @@ import pathlib
 import wandb
 from models.diffusion.diffusion_policy import DiffusionPolicy
 from train_diffusion import TrainDiffusion
-from utils.misc import get_env_obs_dim, get_num_cameras, get_model_ckpt, CKPT_DIR
+from utils.misc import get_env_obs_dim, get_model_ckpt, CKPT_DIR
 
 
 class TrainGuidedDiffusion(TrainDiffusion):
@@ -55,6 +55,7 @@ class TrainGuidedDiffusion(TrainDiffusion):
                 exclude_keys=["optimizer", "backbone"],
                 include_keys=[],
                 strict=False,
+                mm_bb=True,
             )
             self.loss_func = self.model.compute_loss
 
@@ -79,7 +80,6 @@ class TrainGuidedDiffusion(TrainDiffusion):
 
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True)
-OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
 
 
 # datasets=rl_bench ++logging.mode="disabled" ++max_demos=5 models@_global_=guided_dit ++datasets.filepath=open_box ++mm_bb=mm6_open_box_50

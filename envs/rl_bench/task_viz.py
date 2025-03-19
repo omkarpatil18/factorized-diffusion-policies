@@ -5,7 +5,7 @@ from rlbench.action_modes.gripper_action_modes import Discrete
 from rlbench.environment import Environment
 from rlbench.observation_config import ObservationConfig
 from rlbench.tasks import (
-    CloseMicrowave,
+    RemoveCups,
     StackCups,
     PlaceCups,
     LightBulbIn,
@@ -18,16 +18,20 @@ from rlbench.tasks import (
     PickAndLift,
     StackWine,
     StackChairs,
-    PlaceCups,
     ReachAndDrag,
     ReachTarget,
     TurnTap,
     OpenJar,
     PourFromCupToCup,
+    PutItemInDrawer,
+    SlideCabinetOpenAndPlaceCups,
+    EmptyDishwasher,
+    PutBooksOnBookshelf,
+    PutTrayInOven,
 )
 import time
 
-TASK = StraightenRope
+TASK = PutTrayInOven
 
 obs_config = ObservationConfig()
 obs_config.set_all(True)

@@ -1,7 +1,7 @@
 _target_: datasets.rl_bench.get_datasets
 folder: rlbench
 filepath: open_box
-obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.img_enc.output_dim}*${get_num_cameras:}'}
+obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.img_enc.output_dim}*5'} # hardcoding num cams for now
 action_dim: ${get_action_dim:'${datasets.filepath}'}
 n_obs_steps: 3
 n_action_steps: 15
@@ -37,7 +37,14 @@ get_pad_mask: true
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
 action_keys : ["joint_positions", "gripper_open"] #, "rewards", "dones"]
+rob_obs_keys : ["joint_positions", "gripper_open"]
 env_obs_keys : [] 
-rob_obs_keys : ["joint_positions", "gripper_open"] 
+camera_names : [
+    "front_rgb",
+    "right_shoulder_rgb",
+    "left_shoulder_rgb",
+    "overhead_rgb",
+    "wrist_rgb",
+]
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null

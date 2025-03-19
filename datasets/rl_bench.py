@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from torch.utils.data import Dataset
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, CAMERA_NAMES, set_seed, get_model_ckpt
+from utils.misc import DATA_DIR, HOME, set_seed, get_model_ckpt
 from models.tools.normalizer import LinearNormalizer
 
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
@@ -36,6 +36,7 @@ class RLBenchDataset(Dataset):
         get_pad_mask=False,
         cache_mode=None,
         mm=False,  # motion model
+        camera_names: list = [],
     ):
         """
         Dataset class for fetching sequences of experience.
@@ -92,6 +93,7 @@ class RLBenchDataset(Dataset):
         self.pad_frame_stack = pad_frame_stack
         self.get_pad_mask = get_pad_mask
         self.mm = mm
+        self.camera_names = camera_names
 
         # create maps between sequences and demos
         self.load_demo_info()
@@ -230,7 +232,7 @@ class RLBenchDataset(Dataset):
 
         # handle camera obs
         if not self.mm:
-            for cam in CAMERA_NAMES:
+            for cam in self.camera_names:
                 cam_obs_seq = self.get_key_sequence_from_demo(
                     demo_id,
                     index_in_demo=index_in_demo,
@@ -337,7 +339,7 @@ class RLBenchDataset(Dataset):
             data["env_obs_" + "_".join(self.env_obs_keys)] = []
         low_dim_keys = list(data.keys())
         img_keys = []
-        for cam in CAMERA_NAMES:
+        for cam in self.camera_names:
             img_keys.append("cam_obs_" + cam)
             data[img_keys[-1]] = []
 
@@ -364,7 +366,7 @@ def get_datasets(**kwargs):
     low_dim_keys = list(set([*cfg.env_obs_keys, *cfg.rob_obs_keys, *cfg.action_keys]))
     data = {key: [] for key in low_dim_keys}  # store all data here
     if not cfg.mm:
-        for cam in CAMERA_NAMES:
+        for cam in cfg.camera_names:
             data[cam] = []
     data["path"] = []
 
@@ -375,7 +377,7 @@ def get_datasets(**kwargs):
             ep_path = join(eps_path, ep)
             data["path"].append(ep_path)
             if not cfg.mm:
-                for cam in CAMERA_NAMES:  # cameras
+                for cam in cfg.camera_names:  # cameras
                     cam_folder = join(ep_path, cam)
                     cam_imgs = sorted(
                         [
@@ -447,6 +449,7 @@ def get_datasets(**kwargs):
         env_obs_keys=cfg.env_obs_keys,
         rob_obs_keys=cfg.rob_obs_keys,
         mm=cfg.mm,
+        camera_names=cfg.camera_names,
     )
     train_dataset = RLBenchDataset(train_data, **ds_kwargs)
     val_dataset = RLBenchDataset(val_data, **ds_kwargs)

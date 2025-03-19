@@ -47,5 +47,6 @@ pad_frame_stack : True
 action_keys : ["actions"] #, "rewards", "dones"]
 rob_obs_keys : ["robot0_eef_pos", "robot0_eef_quat", "robot0_gripper_qpos"] #, "robot0_joint_pos", "robot0_gripper_qpos"] 
 env_obs_keys: ["object"]
+camera_names: []
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null

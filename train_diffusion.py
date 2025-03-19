@@ -74,7 +74,6 @@ from utils.misc import (
     get_env_obs_dim,
     get_rob_obs_dim,
     get_action_dim,
-    get_num_cameras,
     JsonLogger,
     set_seed,
     get_model_ckpt,
@@ -123,7 +122,7 @@ class TrainDiffusion(BaseTrainer):
         #     )
         #     print(f">>>>> Loading the mm for pre-training from {ckpt_path}")
         #     self.load_checkpoint(
-        #         path=ckpt_path, strict=False, exclude_keys=["backbone"]
+        #         path=ckpt_path, strict=False, mm_bb=True, exclude_keys=["backbone"]
         #     )
 
         self.global_step = 0
@@ -149,7 +148,7 @@ class TrainDiffusion(BaseTrainer):
                 # directory=CKPT_DIR, ckpt_name=cfg.mm_bb, ckpt_tag=["min-val-loss", ".ckpt"]
             )
             print(f"=>=>=> Loading motion model from {ckpt_path}")
-            mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path)
+            mm_trd = TrainDiffusion.create_from_checkpoint(ckpt_path, strict=False)
             try:
                 self.mm_policy = mm_trd.ema_model
             except:
@@ -377,7 +376,6 @@ OmegaConf.register_new_resolver("eval", eval, replace=True)
 OmegaConf.register_new_resolver("get_env_obs_dim", get_env_obs_dim, replace=True)
 OmegaConf.register_new_resolver("get_rob_obs_dim", get_rob_obs_dim, replace=True)
 OmegaConf.register_new_resolver("get_action_dim", get_action_dim, replace=True)
-OmegaConf.register_new_resolver("get_num_cameras", get_num_cameras, replace=True)
 OmegaConf.register_new_resolver("get_4n_dim", get_4n_dim, replace=True)
 OmegaConf.register_new_resolver("ckpt_dir", lambda x: CKPT_DIR, replace=True)
 

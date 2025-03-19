@@ -22,7 +22,7 @@ from rlbench.observation_config import ObservationConfig
 from rlbench.backend.utils import task_file_to_task_class
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, CAMERA_NAMES, set_seed, save_videos
+from utils.misc import DATA_DIR, HOME, set_seed, save_videos
 from policy_rollout.rollout import PolicyRollout
 
 img_size = [96, 96]
@@ -93,7 +93,7 @@ class RLBenchRollout(PolicyRollout):
                         robs = np.expand_dims(robs, axis=0)
                     rob_obs.append(robs)
 
-                cam_obs = get_cam_obs(obs=obs, camera_names=CAMERA_NAMES)
+                cam_obs = get_cam_obs(obs=obs, camera_names=self.camera_names)
                 video_frames.append(copy.deepcopy(cam_obs))
 
                 # repeat for obs horizon and add batch dim
@@ -146,7 +146,9 @@ class RLBenchRollout(PolicyRollout):
                         low_dim_obs[:, -1, :] = np.concatenate(new_rob_obs, axis=1)
 
                         # update cam obs input to the model
-                        new_cam_obs = get_cam_obs(obs=obs, camera_names=CAMERA_NAMES)
+                        new_cam_obs = get_cam_obs(
+                            obs=obs, camera_names=self.camera_names
+                        )
                         video_frames.append(copy.deepcopy(new_cam_obs))
                         for cam, im in new_cam_obs.items():
                             cam_obs[cam] = np.roll(cam_obs[cam], shift=-1, axis=1)

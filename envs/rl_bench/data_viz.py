@@ -5,12 +5,21 @@ import sys
 import numpy as np
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
-from utils.misc import DATA_DIR, HOME, CAMERA_NAMES
+from utils.misc import DATA_DIR, HOME
 
 import cv2
 import imageio
 
-TASK_NAME = "light_bulb_in"
+# TASK_NAME = "empty_dishwasher"
+TASK_NAME = "stack_cups"
+CAMERA_NAMES = [
+    "front_rgb",
+    "right_shoulder_rgb",
+    "left_shoulder_rgb",
+    "overhead_rgb",
+    "wrist_rgb",
+]
+
 data = {}
 for cam in CAMERA_NAMES:
     data[cam] = []
@@ -48,7 +57,7 @@ for dir in listdir(task_folder):  # variations
 
 # cat all cam imgs
 eps_imgs = []
-num_eps = len(eps_path)
+num_eps = 10
 for eps_idx in range(num_eps):
     eps_imgs.append(
         np.concatenate([data[cam][eps_idx] for cam in CAMERA_NAMES], axis=2)

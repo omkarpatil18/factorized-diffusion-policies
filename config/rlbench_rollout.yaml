@@ -13,7 +13,7 @@ ckpt_tag: "dit"
 device: "cuda:0"
 num_inference_steps: 8
 gui: false
-rec_every: 5 # rec every x rollouts
+rec_every: 20 # rec every x rollouts
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
@@ -32,6 +32,7 @@ seed: 10042
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 train_class: ${policy._target_}
 ckpt_dir: null
+# camera_names: ${datasets.camera_names}
 
 logging:
   project: codig

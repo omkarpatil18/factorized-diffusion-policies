@@ -57,7 +57,7 @@ class BaseTrainer:
         payload = {"cfg": self.cfg, "state_dicts": dict(), "pickles": dict()}
 
         # to check if the job actually finished
-        if epoch and int(epoch) % 10 == 0:
+        if epoch and int(epoch) % 1000 == 0:
             open(
                 pathlib.Path(self.output_dir).joinpath(
                     "checkpoints", f"epoch_{epoch}.txt"
@@ -88,7 +88,13 @@ class BaseTrainer:
         return pathlib.Path(self.output_dir).joinpath("checkpoints", f"{tag}.ckpt")
 
     def load_payload(
-        self, payload, exclude_keys=None, include_keys=None, strict=True, **kwargs
+        self,
+        payload,
+        exclude_keys=None,
+        include_keys=None,
+        strict=True,
+        mm_bb=False,
+        **kwargs,
     ):
         if exclude_keys is None:
             exclude_keys = tuple()
@@ -98,18 +104,33 @@ class BaseTrainer:
         for key, value in payload["state_dicts"].items():
             if key not in exclude_keys and self.__dict__[key]:
                 new_value = value
-                # for loading specific pre-trained model weights
-                if not strict:
-                    if key == "model" or key == "ema_model":
-                        new_value = {
-                            k: self.filter_value(k, key, value, exclude_keys)
-                            for k in self.__dict__[key].state_dict().keys()
-                        }
-                        self.__dict__[key].load_state_dict(
-                            new_value, strict=strict, **kwargs
-                        )
-                else:
-                    self.__dict__[key].load_state_dict(new_value, **kwargs)
+                if mm_bb:
+                    new_value = {
+                        k: self.filter_value(k, key, value, exclude_keys)
+                        for k in self.__dict__[key].state_dict().keys()
+                    }
+
+                if key == "model" or key == "ema_model":
+                    incompatible_keys = self.__dict__[key].load_state_dict(
+                        new_value, strict=strict, **kwargs
+                    )
+                else:  # for optimizer
+                    incompatible_keys = self.__dict__[key].load_state_dict(
+                        new_value, **kwargs
+                    )
+
+                # print the incompatible keys
+                if incompatible_keys:
+                    if len(incompatible_keys.missing_keys) > 0:
+                        print(f"Missing keys for {key}:")
+                        for key in incompatible_keys.missing_keys:
+                            print(f"- {key}")
+                    else:
+                        print(f"$$$ No incompatible keys for {key}!")
+                    # no unexpected keys
+                    assert (
+                        len(incompatible_keys.unexpected_keys) == 0
+                    ), f"\nUnexpected keys for {key}:"
 
         for key in include_keys:
             if key in payload["pickles"]:
@@ -142,6 +163,7 @@ class BaseTrainer:
         exclude_keys=None,
         include_keys=None,
         strict=True,
+        mm_bb=False,
         **kwargs,
     ):
         if path is None:
@@ -150,7 +172,11 @@ class BaseTrainer:
             path = pathlib.Path(path)
         payload = torch.load(path.open("rb"), pickle_module=dill, **kwargs)
         self.load_payload(
-            payload, exclude_keys=exclude_keys, include_keys=include_keys, strict=strict
+            payload,
+            exclude_keys=exclude_keys,
+            include_keys=include_keys,
+            mm_bb=mm_bb,
+            strict=strict,
         )
         return payload
 

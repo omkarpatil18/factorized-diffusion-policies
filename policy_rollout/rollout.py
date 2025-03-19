@@ -40,7 +40,7 @@ class PolicyRollout:
             )
             ori_cfg = OmegaConf.load(cfg_path)
             override_keys = [
-                "obs_dim",
+                # "obs_dim",
                 "action_dim",
                 "n_obs_steps",
                 "n_action_steps",
@@ -54,7 +54,7 @@ class PolicyRollout:
                 if key in ori_cfg.keys():
                     roll_cfg[key] = ori_cfg[key]
 
-            self.trd = self.train_class.create_from_checkpoint(ckpt_path)
+            self.trd = self.train_class.create_from_checkpoint(ckpt_path, strict=False)
             print(f">>>>>>>>>>>> Initializing model from: {ckpt_path}")
         elif self.compose:
             self.trd = None
@@ -72,7 +72,9 @@ class PolicyRollout:
                 ckpt_tag=[roll_cfg.task_name, "latest.ckpt"],
             )
             print(f" =>> Loading few-shot policy from {ckpt_path}")
-            tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
+            tr_objs.append(
+                self.train_class.create_from_checkpoint(ckpt_path, strict=False)
+            )
 
             # Motion model policy
             ckpt_tag_name = "min-val-loss"
@@ -86,7 +88,9 @@ class PolicyRollout:
                 ckpt_tag=[ckpt_tag_name, ".ckpt"],
             )
             print(f" =>> Loading motion model from {ckpt_path}")
-            tr_objs.append(self.train_class.create_from_checkpoint(ckpt_path))
+            tr_objs.append(
+                self.train_class.create_from_checkpoint(ckpt_path, strict=False)
+            )
 
         elif self.trd is not None:
             tr_objs.append(self.trd)
@@ -99,6 +103,7 @@ class PolicyRollout:
                 bp = tr_obj.model
             bp.to(device)
             self.base_policies.append(bp)
+        self.camera_names = self.base_policies[0].camera_names
 
     def get_model_pred(self, rob_obs_history, **kwargs):
         """Get the model prediction for the current state."""

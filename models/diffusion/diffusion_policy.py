@@ -7,12 +7,12 @@ from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
 from models.tools.normalizer import LinearNormalizer
 from models.tools.module_attr_mixin import ModuleAttrMixin
-from models.img_encoder.resnet_backbone import build_resnet_backbone
 from models.img_encoder.resnet import get_resnet, replace_bn_with_gn
-from utils.misc import CAMERA_NAMES
+from utils.misc import RLBENCH_CAMERA_NAMES
 
 
 class DiffusionPolicy(ModuleAttrMixin):
+
     def __init__(
         self,
         model: nn.Module,
@@ -26,9 +26,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         env_obs_keys,
         num_inference_steps=None,
         mm=False,
-        mm_bb=None, # this guy found his way in but is refusing to leave now
         visual=True,
-        # parameters passed to step
+        camera_names=RLBENCH_CAMERA_NAMES,
         **kwargs,
     ):
         super().__init__()
@@ -46,12 +45,13 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
         self.mm = mm  # motion model
         self.visual = visual
+        self.camera_names = camera_names
         self.kwargs = kwargs
 
         # resnet backbone
         self.backbones = {}
         # if not self.mm and self.visual:
-        for cam in CAMERA_NAMES:
+        for cam in camera_names:
             # IMPORTANT!
             # replace all BatchNorm with GroupNorm to work with EMA
             # performance will tank if you forget to do this!
@@ -122,7 +122,7 @@ class DiffusionPolicy(ModuleAttrMixin):
             if self.visual:
                 # img cond
                 img_cond = []
-                for cam in CAMERA_NAMES:
+                for cam in self.camera_names:
                     cam_img = nobs_dict["cam_obs_" + cam]
                     B, O_H, C, H, W = cam_img.shape
                     cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
@@ -190,7 +190,7 @@ class DiffusionPolicy(ModuleAttrMixin):
             if self.visual:
                 # img cond
                 img_cond = []
-                for cam in CAMERA_NAMES:
+                for cam in self.camera_names:
                     cam_img = nbatch["cam_obs_" + cam]
                     B, O_H, C, H, W = cam_img.shape
                     cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
@@ -258,7 +258,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         if self.visual:
             # img cond
             img_cond = []
-            for cam in CAMERA_NAMES:
+            for cam in self.camera_names:
                 cam_img = nbatch["cam_obs_" + cam]
                 B, O_H, C, H, W = cam_img.shape
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H

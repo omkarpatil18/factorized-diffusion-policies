@@ -26,6 +26,7 @@ mm_bb: mm_50 # motion model tag
 comp_weights: null
 ula: false
 visual: ${datasets.visual}
+# camera_names: ${datasets.camera_names}
 seed: 10042
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 train_class: ${policy._target_}

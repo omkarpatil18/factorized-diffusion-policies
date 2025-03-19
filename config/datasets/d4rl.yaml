@@ -49,5 +49,6 @@ pad_frame_stack : True
 action_keys : ["actions"] #, "rewards", "dones"]
 env_obs_keys : ["flat"] 
 rob_obs_keys : ["flat"] 
+camera_names: []
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null

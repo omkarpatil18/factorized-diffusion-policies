@@ -2,7 +2,6 @@ n_obs_steps: ${datasets.n_obs_steps}
 n_action_steps: ${datasets.n_action_steps} 
 obs_dim: ${datasets.obs_dim}
 action_dim: ${datasets.action_dim}
-visual: ${datasets.visual}
 arch_name: dit
 
 optimizer:
@@ -21,7 +20,8 @@ policy:
   rob_obs_keys: ${datasets.rob_obs_keys}
   mm: ${mm}
   mm_bb: ${mm_bb}
-  visual: ${visual}
+  visual: ${datasets.visual}
+  camera_names: ${datasets.camera_names}
 
   img_enc:
     output_dim: 512
@@ -37,6 +37,8 @@ policy:
     hidden_size: 384 #${eval:'384 if ${codig} else 768'}
     depth: 12
     num_heads: 6 #${eval:'6 if ${codig} else 12'}
+    camera_names: ${datasets.camera_names}
+
   
   m_model: # motion model
     _target_: models.ctrl_diffusion.ctrl_dit.BaseDiT

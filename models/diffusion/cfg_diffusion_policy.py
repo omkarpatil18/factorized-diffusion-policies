@@ -5,8 +5,7 @@ import torch
 from typing import Dict
 from models.diffusion.diffusion_policy import DiffusionPolicy
 import torch.nn.functional as F
-from einops import rearrange, reduce
-from utils.misc import CAMERA_NAMES
+from einops import reduce
 
 
 class CfgDiffusionPolicy(DiffusionPolicy):
@@ -114,7 +113,7 @@ class CfgDiffusionPolicy(DiffusionPolicy):
         if self.visual:
             # img cond
             img_cond = []
-            for cam in CAMERA_NAMES:
+            for cam in self.camera_names:
                 cam_img = nobs_dict["cam_obs_" + cam]
                 B, O_H, C, H, W = cam_img.shape
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
@@ -168,7 +167,7 @@ class CfgDiffusionPolicy(DiffusionPolicy):
             if self.visual:
                 # img cond
                 img_cond = []
-                for cam in CAMERA_NAMES:
+                for cam in self.camera_names:
                     cam_img = nbatch["cam_obs_" + cam]
                     cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
                     features = self.backbones[cam](cam_img)

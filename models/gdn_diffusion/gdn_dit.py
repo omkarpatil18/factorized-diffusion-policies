@@ -10,7 +10,7 @@ from models.diffusion.dit_model import (
     get_1d_sincos_pos_embed_from_grid,
 )
 from timm.models.vision_transformer import PatchEmbed
-from utils.misc import CAMERA_NAMES
+from utils.misc import RLBENCH_CAMERA_NAMES
 from models.unet.conv1d_components import make_zero_conv
 
 
@@ -35,19 +35,21 @@ class GdnDiT(nn.Module):
         input_size=96,
         patch_size=96,
         in_channels=3,
+        camera_names=RLBENCH_CAMERA_NAMES,
     ):
         super().__init__()
         self.in_channels = in_channels
         self.patch_size = patch_size
         self.num_heads = num_heads
         self.visual = visual
+        self.camera_names = camera_names
         if visual:
             """
             >> stacking temporal dim and different obs modalities horizontally
             >> separate patch embedders for different cameras
             """
             self.x_img_embedders = nn.ModuleDict({})
-            for cam in CAMERA_NAMES:
+            for cam in camera_names:
                 self.x_img_embedders[cam] = PatchEmbed(
                     input_size,
                     patch_size,
@@ -58,8 +60,8 @@ class GdnDiT(nn.Module):
             self.x_rob_obs_embedder = nn.Linear(
                 in_features=rob_obs_dim, out_features=hidden_size
             )
-            num_patches = self.x_img_embedders[CAMERA_NAMES[0]].num_patches * len(
-                CAMERA_NAMES
+            num_patches = self.x_img_embedders[camera_names[0]].num_patches * len(
+                camera_names
             )
             self.context_len = num_patches * n_obs_steps + n_obs_steps
             # zero conv
@@ -119,7 +121,7 @@ class GdnDiT(nn.Module):
 
         # Initialize patch_embed like nn.Linear (instead of nn.Conv2d):
         if self.visual:
-            for cam in CAMERA_NAMES:
+            for cam in self.camera_names:
                 w = self.x_img_embedders[cam].proj.weight.data
                 nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
                 nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
@@ -151,7 +153,7 @@ class GdnDiT(nn.Module):
         x_rob_obs = self.x_rob_obs_embedder(c_rob)  # N, n_obs_steps, hidden_dim
         if self.visual:
             x_im = []
-            for cam in CAMERA_NAMES:
+            for cam in self.camera_names:
                 cam_img = im["cam_obs_" + cam]
                 B, O_H, C, H, W = cam_img.shape
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H

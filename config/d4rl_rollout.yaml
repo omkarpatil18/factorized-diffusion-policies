@@ -32,6 +32,7 @@ visual: ${datasets.visual}
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 ula: false
 train_class: ${policy._target_}
+# camera_names: ${datasets.camera_names}
 
 # robomimic specific
 video_skip: 5
