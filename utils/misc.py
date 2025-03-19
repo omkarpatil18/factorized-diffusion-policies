@@ -77,6 +77,7 @@ def get_env_obs_dim(filepath):
         return 10
     if re.fullmatch(r"toolhang_low_dim", filepath):
         return 44
+    # rbmc img is handled in the config file
     # adroit
     if re.fullmatch(r"door_(human|cloned|expert)", filepath):
         return 12
@@ -123,7 +124,7 @@ def get_rob_obs_dim(filepath):
     if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
         return 9
     # robomimic
-    if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
+    if re.fullmatch(r"(can|square|lift|toolhang)_(low_dim|img)", filepath):
         return 9
     if re.match(r"antmaze", filepath):
         return 16
@@ -146,7 +147,7 @@ def get_action_dim(filepath):
     if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
         return 9
     # robomimic
-    if re.fullmatch(r"(can|square|lift|toolhang)_low_dim", filepath):
+    if re.fullmatch(r"(can|square|lift|toolhang)_(low_dim|img)", filepath):
         return 7
     if re.match(r"antmaze", filepath):
         return 8

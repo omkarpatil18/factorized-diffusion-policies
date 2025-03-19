@@ -162,6 +162,71 @@ class RoboMimicDataset(SequenceDataset):
         return normalizer
 
 
+class RoboMimicImgDataset(RoboMimicDataset):
+    """Handles img observations for robomimic"""
+
+    def __init__(
+        self, max_demos, env_obs_keys, rob_obs_keys, camera_names, mm, **kwargs
+    ):
+        self.mm = mm  # don't load img data when mm=true
+        self.camera_names = camera_names
+        super().__init__(max_demos, env_obs_keys, rob_obs_keys, **kwargs)
+
+    def get_item(self, index):
+        """Overriding implementation of getitem from SequenceDataset."""
+        meta = super().get_item(index)
+
+        # handle camera obs
+        demo_id = self._index_to_demo_id[index]
+        demo_start_index = self._demo_id_to_start_indices[demo_id]
+        demo_index_offset = 0 if self.pad_frame_stack else (self.n_frame_stack - 1)
+        index_in_demo = index - demo_start_index + demo_index_offset
+
+        if not self.mm:
+            for cam in self.camera_names:
+                cam_obs_seq = self.get_obs_sequence_from_demo(
+                    demo_id,
+                    index_in_demo=index_in_demo,
+                    keys=[cam],
+                    num_frames_to_stack=self.n_frame_stack - 1,
+                    seq_length=1,
+                )
+                meta["cam_obs_" + cam] = (
+                    np.moveaxis(np.array(cam_obs_seq[cam]), -1, -3) / 255
+                )
+
+        return meta
+
+    def get_normalizer(self, mode="limits", **kwargs):
+        normalizer = LinearNormalizer()
+        data = {
+            "action_" + "_".join(self.dataset_keys): [],
+            "rob_obs_" + "_".join(self.rob_obs_keys): [],
+        }
+        if len(self.env_obs_keys) > 0:
+            data["env_obs_" + "_".join(self.env_obs_keys)] = []
+        low_dim_keys = list(data.keys())
+        img_keys = []
+        for cam in self.camera_names:
+            img_keys.append("cam_obs_" + cam)
+            data[img_keys[-1]] = []
+
+        # iterate over the dataset
+        for seq_idx in range(len(self)):
+            for key, val in self[seq_idx].items():
+                data[key].append(val)
+
+        # normalize
+        low_dim_data = {key: np.array(data[key]) for key in low_dim_keys}
+        normalizer.fit(data=low_dim_data, last_n_dims=1, mode=mode, **kwargs)
+
+        if not self.mm:
+            img_data = {key: np.array(data[key]) for key in img_keys}
+            normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
+
+        return normalizer
+
+
 # code modified from robomimic
 def get_datasets(**kwargs):
     config = SimpleNamespace(**kwargs)  # for attribute access
@@ -196,14 +261,20 @@ def get_datasets(**kwargs):
         hdf5_normalize_obs=config.hdf5_normalize_obs,
         max_demos=config.max_demos,
     )
-    train_dataset = RoboMimicDataset(
+    if config.visual:
+        ds_kwargs["mm"] = config.mm
+        ds_kwargs["camera_names"] = config.camera_names
+        DS_Class = RoboMimicImgDataset
+    else:
+        DS_Class = RoboMimicDataset
+
+    train_dataset = DS_Class(
         **ds_kwargs,
         filter_by_attribute=train_filter_by_attribute,
         env_obs_keys=config.env_obs_keys,
         rob_obs_keys=config.rob_obs_keys,
     )
-
-    valid_dataset = RoboMimicDataset(
+    valid_dataset = DS_Class(
         **ds_kwargs,
         filter_by_attribute=valid_filter_by_attribute,
         env_obs_keys=config.env_obs_keys,
