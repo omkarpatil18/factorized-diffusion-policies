@@ -24,7 +24,6 @@ class CfgDiffusionPolicy(DiffusionPolicy):
         env_obs_keys,
         num_inference_steps=None,
         mm=False,
-        mm_bb=None,
         visual=True,
         p_uncond=0.2,  # from the paper- 0.1 or 0.2
         cfg_w=0.1,  # from the paper- 0.1 or 0.3
@@ -42,7 +41,6 @@ class CfgDiffusionPolicy(DiffusionPolicy):
             env_obs_keys,
             num_inference_steps,
             mm,
-            mm_bb,
             visual,
             **kwargs,
         )

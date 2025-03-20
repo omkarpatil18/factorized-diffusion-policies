@@ -19,7 +19,6 @@ policy:
   env_obs_keys: ${datasets.env_obs_keys}
   rob_obs_keys: ${datasets.rob_obs_keys}
   mm: ${mm}
-  mm_bb: ${mm_bb}
   visual: ${datasets.visual}
   camera_names: ${datasets.camera_names}
   
@@ -36,7 +35,6 @@ policy:
     obs_dim: ${eval:'${obs_dim}*${n_obs_steps}'}
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
-    mm_bb: ${mm_bb}
     hidden_size: 384 #${eval:'384 if ${codig} else 768'}
     depth: 12
     num_heads: 6 #${eval:'6 if ${codig} else 12'}

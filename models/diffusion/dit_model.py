@@ -291,7 +291,6 @@ class DiT(nn.Module):
         depth=12,
         num_heads=6,
         mlp_ratio=4,
-        mm_bb=None,
     ):
         super().__init__()
         if num_heads == 12:

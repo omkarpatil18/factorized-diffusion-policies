@@ -54,7 +54,6 @@ class CtrlDiT(DiT):
         depth=12,
         num_heads=6,
         mlp_ratio=4,
-        mm_bb=None,
     ):
         super().__init__(
             action_dim,
@@ -65,7 +64,6 @@ class CtrlDiT(DiT):
             depth,
             num_heads,
             mlp_ratio,
-            mm_bb,
         )
         self.block_wrappers = nn.ModuleList(
             [nn.Linear(hidden_size, hidden_size, bias=True) for _ in range(depth)]
