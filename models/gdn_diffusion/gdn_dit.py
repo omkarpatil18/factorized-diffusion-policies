@@ -36,6 +36,7 @@ class GdnDiT(nn.Module):
         patch_size=96,
         in_channels=3,
         camera_names=RLBENCH_CAMERA_NAMES,
+        **kwargs
     ):
         super().__init__()
         self.in_channels = in_channels

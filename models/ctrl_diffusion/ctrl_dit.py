@@ -54,6 +54,7 @@ class CtrlDiT(DiT):
         depth=12,
         num_heads=6,
         mlp_ratio=4,
+        **kwargs
     ):
         super().__init__(
             action_dim,
