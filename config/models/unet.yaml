@@ -30,6 +30,7 @@ policy:
     input_dim: ${action_dim}
     cond_dim: ${eval:'${obs_dim}*${n_obs_steps}'}
     diffusion_step_embed_dim: ${eval:'128 if ${visual} else 256'}
+    # diffusion_step_embed_dim: 256
     down_dims: [256, 512, 1024]
     kernel_size: 5
     n_groups: 8

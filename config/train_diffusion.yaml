@@ -13,8 +13,8 @@ mm_bb: null # null implies indep training
 mm: false # only true while training a mm
 full_name: ${model_name}_${max_demos}_${tag}
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
-pretrain: null # null implies no pre-training
 visual: ${datasets.visual}
+load_from: null # resume training
 
 dataloader:
   batch_size: ${eval:'64 if ${visual} else 256'}

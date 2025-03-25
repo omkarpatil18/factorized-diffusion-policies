@@ -31,7 +31,7 @@ from rlbench.tasks import (
 )
 import time
 
-TASK = PutTrayInOven
+TASK = ReachTarget
 
 obs_config = ObservationConfig()
 obs_config.set_all(True)

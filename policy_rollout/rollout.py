@@ -26,7 +26,9 @@ class PolicyRollout:
             self.train_class = TrainDiffusion
         ckpt_root, ckpt_path = get_model_ckpt(
             CKPT_DIR,
-            roll_cfg.datasets.filepath,
+            roll_cfg.datasets.filepath.replace("red_", "")
+            .replace("blue_", "")
+            .replace("dist_", ""),
             [roll_cfg.ckpt_tag, "latest", ".ckpt"],
             # "min-val-loss",
             # ".ckpt",

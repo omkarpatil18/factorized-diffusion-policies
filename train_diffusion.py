@@ -112,19 +112,6 @@ class TrainDiffusion(BaseTrainer):
         # configure training state
         self.configure_optimizer()
 
-        # # check for pre-training
-        # if "pretrain" in cfg and cfg.pretrain is not None:
-        #     # load the motion model policy
-        #     _, ckpt_path = get_model_ckpt(
-        #         directory=CKPT_DIR,
-        #         ckpt_name=self.cfg.pretrain,
-        #         ckpt_tag=["latest.ckpt"],
-        #     )
-        #     print(f">>>>> Loading the mm for pre-training from {ckpt_path}")
-        #     self.load_checkpoint(
-        #         path=ckpt_path, strict=False, mm_bb=True, exclude_keys=["backbone"]
-        #     )
-
         self.global_step = 0
         self.epoch = 0
 
@@ -161,12 +148,18 @@ class TrainDiffusion(BaseTrainer):
     def run(self):
         cfg = copy.deepcopy(self.cfg)
 
-        # resume training
-        if cfg.training.resume:
-            lastest_ckpt_path = self.get_checkpoint_path()
-            if lastest_ckpt_path.is_file():
-                print(f"Resuming from checkpoint {lastest_ckpt_path}")
-                self.load_checkpoint(path=lastest_ckpt_path)
+        # fine-tuning for visual adaptation
+        if cfg.load_from is not None:
+            _, lastest_ckpt_path = get_model_ckpt(
+                directory=CKPT_DIR,
+                ckpt_name=cfg.load_from[0],
+                ckpt_tag=[*cfg.load_from[1:], "latest", ".ckpt"],
+            )
+            if pathlib.Path(lastest_ckpt_path).is_file():
+                print(f"+++++ Resuming from checkpoint {lastest_ckpt_path}")
+                self.load_checkpoint(
+                    path=lastest_ckpt_path, exclude_keys=["optimizer"], include_keys=[]
+                )
 
         # configure motion model
         self.configure_training_type()
@@ -223,7 +216,7 @@ class TrainDiffusion(BaseTrainer):
         # training loop
         log_path = os.path.join(self.output_dir, "logs.json.txt")
         with JsonLogger(log_path) as json_logger:
-            for local_epoch_idx in range(cfg.training.num_epochs + 1):
+            for local_epoch_idx in range(cfg.training.num_epochs):
                 # save batch for sampling
                 test_sampling_batch = None
                 step_log = dict()

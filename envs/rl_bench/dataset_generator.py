@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image
 from pyrep.const import RenderMode
 
+sys.path.append(os.path.join(os.path.dirname(__file__), "../../.."))
 import rlbench.backend.task as task
 from rlbench import ObservationConfig
 from rlbench.action_modes.action_mode import MoveArmThenGripper

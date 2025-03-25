@@ -20,7 +20,6 @@ env_obs_keys: ${datasets.env_obs_keys}
 rob_obs_keys: ${datasets.rob_obs_keys} 
 rollout_steps: 15
 max_demos: null # filler
-pretrain: null # filler
 mm: false # true only for mm-only rollouts
 mm_bb: null # motion 
 comp_weights: null
@@ -28,6 +27,7 @@ max_traj_len: 300
 replay_ds: 0 # 0 is none; 1 is replaying the scene; 
 # 2 is replaying the scene and the action
 ula: false
+visual: ${datasets.visual}
 seed: 10042
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 train_class: ${policy._target_}
