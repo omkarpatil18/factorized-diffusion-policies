@@ -1,0 +1,59 @@
+_target_: datasets.pcd_rl_bench.get_datasets
+folder: rlbench
+filepath: open_box
+obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.pcd_enc.output_dim}*5'} # hardcoding pcd cams for now
+action_dim: ${get_action_dim:'${datasets.filepath}'}
+n_obs_steps: 3
+n_action_steps: 15
+max_demos: ${max_demos}
+mm: ${mm}
+visual: true
+device: ${device}
+pcd_only: ${pcd_only}
+
+# following are used from robomimic
+num_data_workers : 4  
+
+# One of ["all" or None]. Set to "all" to cache entire hdf5 in memory - this is 
+# by far the fastest for data loading.
+# Set to None to use no caching - in this case, every batch sample is retrieved via file i/o.
+# You should almost never set this to None, even for large image datasets.
+cache_mode : "all"
+
+# if provided, use the list of demo keys under the hdf5 group "mask/@hdf5_filter_key" for training, instead 
+# of the full dataset. This provides a convenient way to train on only a subset of the trajectories in a dataset.
+hdf5_filter_key : "train"
+
+# if provided, use the list of demo keys under the hdf5 group "mask/@hdf5_validation_filter_key" for validation.
+# Must be provided if @experiment.validate is True.
+hdf5_validation_filter_key : "valid"
+
+# length of experience sequence to fetch from the dataset
+# and whether to pad the beginning / end of the sequence at boundaries of trajectory in dataset
+seq_length : ${n_action_steps}
+pad_seq_length : True
+frame_stack : ${n_obs_steps}
+pad_frame_stack : True
+get_pad_mask: true
+
+# keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
+# require additional keys from each trajectory in the hdf5, they should be specified here.
+action_keys : ["joint_positions", "gripper_open"] #, "rewards", "dones"]
+rob_obs_keys : ["joint_positions", "gripper_open"]
+env_obs_keys : [] 
+camera_names : [
+    "front_rgb",
+    "right_shoulder_rgb",
+    "left_shoulder_rgb",
+    "overhead_rgb",
+    "wrist_rgb",
+]
+pcd_names : [
+    "front_point_cloud",
+    "right_shoulder_point_cloud",
+    "left_shoulder_point_cloud",
+    "overhead_point_cloud",
+    "wrist_point_cloud",
+]
+# one of [None, "last"] - set to "last" to include goal observations in each batch
+goal_mode : null

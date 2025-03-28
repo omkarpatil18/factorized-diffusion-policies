@@ -86,6 +86,7 @@ class LinearNormalizer(DictOfTensorMixin):
                 if (
                     key == "action_actions"
                     or key == "rob_obs_flat"  # d4rl
+                    or "pcd_obs" in key
                     or "cam_obs" in key
                     or "rob_obs_robot0" in key  # robomimic
                 ):

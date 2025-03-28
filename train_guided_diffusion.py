@@ -17,7 +17,9 @@ class TrainGuidedDiffusion(TrainDiffusion):
 
     def __init__(self, cfg, output_dir=None):
         super().__init__(cfg, output_dir)
-        assert cfg.mm_bb is not None, "Guided diffusion needs a MM backbone"
+        assert (
+            cfg.mm_bb is not None or cfg.load_from is not None
+        ), "Guided diffusion needs a MM backbone, or load an existing ckpt"
 
     def configure_optimizer(self):
         """Overriden from TrainDiffusion"""

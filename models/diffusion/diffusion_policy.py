@@ -51,17 +51,20 @@ class DiffusionPolicy(ModuleAttrMixin):
         # resnet backbone
         self.backbones = {}
         # if not self.mm and self.visual:
-        for cam in camera_names:
-            # IMPORTANT!
-            # replace all BatchNorm with GroupNorm to work with EMA
-            # performance will tank if you forget to do this!
-            self.backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
-
+        self.set_backbones()
         self.backbones = nn.ModuleDict(self.backbones)
 
         if num_inference_steps is None:
             num_inference_steps = noise_scheduler.config.num_train_timesteps
         self.num_inference_steps = num_inference_steps
+
+    def set_backbones(self):
+        """creates the conditioning backbone"""
+        for cam in self.camera_names:
+            # IMPORTANT!
+            # replace all BatchNorm with GroupNorm to work with EMA
+            # performance will tank if you forget to do this!
+            self.backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
 
     def get_model_pred(self, trajectory, t, g_cond, mm_cond=None):
         """Return model's prediction"""

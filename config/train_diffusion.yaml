@@ -15,6 +15,7 @@ full_name: ${model_name}_${max_demos}_${tag}
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 visual: ${datasets.visual}
 load_from: null # resume training
+pcd_only: false # dp3
 
 dataloader:
   batch_size: ${eval:'64 if ${visual} else 256'}

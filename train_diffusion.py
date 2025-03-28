@@ -395,3 +395,4 @@ if __name__ == "__main__":
 
 # conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0 python train_diffusion.py datasets=robo_mimic ++datasets.filepath=lift_low_dim ++max_demos=50
 # conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0 python train_diffusion.py datasets=robo_mimic ++datasets.filepath=can_low_dim ++max_demos=50 ++mm=true
+# datasets=pcd_rl_bench ++datasets.filepath=pc_open_fridge ++logging.mode="disabled" ++max_demos=5 ++pcd_only=true models@_global_=pcd_dit
