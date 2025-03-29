@@ -96,7 +96,6 @@ class GdnDiT(nn.Module):
         self.y_embedder = nn.Linear(
             in_features=action_dim * n_action_steps, out_features=hidden_size
         )
-
         self.blocks = nn.ModuleList(
             [
                 DiffusionTransformerEncoderBlock(
@@ -128,6 +127,11 @@ class GdnDiT(nn.Module):
                 nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
         else:
             nn.init.normal_(self.x_env_obs_embedder.weight, std=0.02)
+            # init the linear wrapper to zero
+            for layer in self.zero_wrap.layers:
+                nn.init.constant_(layer.weight, 0)  # Set all weights to zero
+                if layer.bias is not None:
+                    nn.init.constant_(layer.bias, 0)  # Set all biases to zero
 
         # Initialize label embedding table:
         nn.init.normal_(self.y_embedder.weight, std=0.02)
@@ -208,16 +212,6 @@ class LinearWrapper(nn.Module):
                 for _ in range(depth)
             ]
         )
-
-        # Initialize weights and biases to zero
-        self.init_weights()
-
-    def init_weights(self):
-        # Iterate over each layer and set weights and biases to zero
-        for layer in self.layers:
-            nn.init.constant_(layer.weight, 0)  # Set all weights to zero
-            if layer.bias is not None:
-                nn.init.constant_(layer.bias, 0)  # Set all biases to zero
 
     # Define the iterable functionality
     def __iter__(self):
