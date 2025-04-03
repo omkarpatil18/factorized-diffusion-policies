@@ -32,6 +32,7 @@ seed: 10042
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 train_class: ${policy._target_}
 ckpt_dir: null
+pcd_only: false
 # camera_names: ${datasets.camera_names}
 
 logging:

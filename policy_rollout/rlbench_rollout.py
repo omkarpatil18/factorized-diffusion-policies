@@ -93,7 +93,7 @@ class RLBenchRollout(PolicyRollout):
                         robs = np.expand_dims(robs, axis=0)
                     rob_obs.append(robs)
 
-                cam_obs = get_cam_obs(obs=obs, camera_names=self.camera_names)
+                cam_obs, pcd_obs = self.get_visual_obs(obs=obs)
                 video_frames.append(copy.deepcopy(cam_obs))
 
                 # repeat for obs horizon and add batch dim
@@ -101,11 +101,19 @@ class RLBenchRollout(PolicyRollout):
                 low_dim_obs = np.repeat(
                     low_dim_obs, roll_cfg.datasets.n_obs_steps, axis=1
                 )
-                for cam, im in cam_obs.items():
-                    cam_obs[cam] = np.expand_dims(np.expand_dims(im / 255, 0), 0)
-                    cam_obs[cam] = np.repeat(
-                        cam_obs[cam], roll_cfg.datasets.n_obs_steps, axis=1
-                    )
+                if not roll_cfg.pcd_only:
+                    for cam, im in cam_obs.items():
+                        cam_obs[cam] = np.expand_dims(np.expand_dims(im / 255, 0), 0)
+                        cam_obs[cam] = np.repeat(
+                            cam_obs[cam], roll_cfg.datasets.n_obs_steps, axis=1
+                        )
+
+                if pcd_obs:
+                    for pcd_name, pcd in pcd_obs.items():
+                        pcd_obs[pcd_name] = pcd.unsqueeze(0)
+                        pcd_obs[pcd_name] = torch.repeat_interleave(
+                            pcd_obs[pcd_name], roll_cfg.datasets.n_obs_steps, dim=1
+                        )
 
                 # loop over the environment
                 while steps < roll_cfg.max_traj_len and not terminate:
@@ -122,7 +130,11 @@ class RLBenchRollout(PolicyRollout):
                             act_h[-1] = np.concatenate(act_h[-1], axis=0)
                     else:
                         act_h = (
-                            self.get_model_pred(rob_obs_history=low_dim_obs, **cam_obs)
+                            self.get_model_pred(
+                                rob_obs_history=low_dim_obs,
+                                **cam_obs if not roll_cfg.pcd_only else {},
+                                **pcd_obs if pcd_obs else {},
+                            )
                             .squeeze(0)
                             .cpu()
                             .numpy()
@@ -135,27 +147,37 @@ class RLBenchRollout(PolicyRollout):
                         # step the environment
                         obs, reward, terminate = task.step(act)
 
-                        # update low dim obs input to the model
-                        new_rob_obs = []
-                        for key in roll_cfg.datasets.rob_obs_keys:
-                            robs = np.expand_dims(obs.__dict__[key], 0)
-                            if len(robs.shape) < 2:  # for gripper open
-                                robs = np.expand_dims(robs, axis=0)
-                            new_rob_obs.append(robs)
-                        low_dim_obs = np.roll(low_dim_obs, shift=-1, axis=1)
-                        low_dim_obs[:, -1, :] = np.concatenate(new_rob_obs, axis=1)
-
-                        # update cam obs input to the model
-                        new_cam_obs = get_cam_obs(
-                            obs=obs, camera_names=self.camera_names
-                        )
-                        video_frames.append(copy.deepcopy(new_cam_obs))
-                        for cam, im in new_cam_obs.items():
-                            cam_obs[cam] = np.roll(cam_obs[cam], shift=-1, axis=1)
-                            cam_obs[cam][0, -1, ...] = im / 255
-
                         # for visualization
                         rewards.append(reward)
+
+                        if rollout_steps - h <= roll_cfg.datasets.n_obs_steps:
+                            # update low dim obs input to the model
+                            new_rob_obs = []
+                            for key in roll_cfg.datasets.rob_obs_keys:
+                                robs = np.expand_dims(obs.__dict__[key], 0)
+                                if len(robs.shape) < 2:  # for gripper open
+                                    robs = np.expand_dims(robs, axis=0)
+                                new_rob_obs.append(robs)
+                            low_dim_obs = np.roll(low_dim_obs, shift=-1, axis=1)
+                            low_dim_obs[:, -1, :] = np.concatenate(new_rob_obs, axis=1)
+
+                            # update cam obs input to the model
+                            new_cam_obs, new_pcd_obs = self.get_visual_obs(obs=obs)
+                            video_frames.append(copy.deepcopy(new_cam_obs))
+
+                            if not roll_cfg.pcd_only:
+                                for cam, im in new_cam_obs.items():
+                                    cam_obs[cam] = np.roll(
+                                        cam_obs[cam], shift=-1, axis=1
+                                    )
+                                    cam_obs[cam][0, -1, ...] = im / 255
+
+                            if new_pcd_obs:
+                                for pcd_name, pcd in new_pcd_obs.items():
+                                    pcd_obs[pcd_name] = torch.roll(
+                                        pcd_obs[pcd_name], shifts=-1, dims=1
+                                    )
+                                    pcd_obs[pcd_name][0, -1, ...] = pcd
 
             rewards = np.array(rewards)
             episode_return = np.sum(rewards[rewards != None])
@@ -190,6 +212,15 @@ class RLBenchRollout(PolicyRollout):
             f.write(repr(highest_rewards))
         env.shutdown()
 
+    def get_visual_obs(self, obs):
+        cam_obs = {}
+        for cam_name in self.camera_names:
+            cam_im = getattr(obs, cam_name)
+            cam_im = cv2.cvtColor(cam_im, cv2.COLOR_RGB2BGR)
+            cam_im = rearrange(cam_im, "h w c -> c h w")
+            cam_obs["cam_obs_" + cam_name] = cam_im
+        return cam_obs, None
+
 
 def get_demos(cfg) -> list:
     """Get the saved demos"""
@@ -220,16 +251,6 @@ def get_demos(cfg) -> list:
                         )
 
     return demo_list, action_data
-
-
-def get_cam_obs(obs, camera_names):
-    cam_obs = {}
-    for cam_name in camera_names:
-        cam_im = getattr(obs, cam_name)
-        cam_im = cv2.cvtColor(cam_im, cv2.COLOR_RGB2BGR)
-        cam_im = rearrange(cam_im, "h w c -> c h w")
-        cam_obs["cam_obs_" + cam_name] = cam_im
-    return cam_obs
 
 
 OmegaConf.register_new_resolver("get_max_traj_len", get_max_traj_len, replace=True)
