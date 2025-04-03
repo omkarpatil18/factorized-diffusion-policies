@@ -1,7 +1,7 @@
 _target_: datasets.pcd_rl_bench.get_datasets
 folder: rlbench
 filepath: open_box
-obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.pcd_enc.output_dim}*5'} # hardcoding pcd cams for now
+obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.pcd_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
 action_dim: ${get_action_dim:'${datasets.filepath}'}
 n_obs_steps: 3
 n_action_steps: 15

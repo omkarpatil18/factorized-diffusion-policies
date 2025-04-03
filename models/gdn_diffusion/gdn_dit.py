@@ -92,6 +92,13 @@ class GdnDiT(nn.Module):
             torch.randn(1, self.context_len, hidden_size) * 0.02,
             requires_grad=True,
         )
+
+        # # Will use fixed sin-cos embedding:
+        # self.pos_embed = nn.Parameter(
+        #     torch.zeros(1, self.context_len, hidden_size),
+        #     requires_grad=False,
+        # )
+
         self.t_embedder = TimestepEmbedder(hidden_size)
         self.y_embedder = nn.Linear(
             in_features=action_dim * n_action_steps, out_features=hidden_size
@@ -118,6 +125,12 @@ class GdnDiT(nn.Module):
                     nn.init.constant_(module.bias, 0)
 
         self.apply(_basic_init)
+
+        # # Initialize (and freeze) pos_embed by sin-cos embedding:
+        # pos_embed = get_2d_sincos_pos_embed(
+        #     self.pos_embed.shape[-1], int(self.context_len**0.5)
+        # )
+        # self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
 
         # Initialize patch_embed like nn.Linear (instead of nn.Conv2d):
         if self.visual:
@@ -233,3 +246,34 @@ class LinearWrapper(nn.Module):
             return x.reshape(B, self.n_action_steps, self.hidden_size)
 
         return wrapped_layer
+
+
+def get_2d_sincos_pos_embed(embed_dim, grid_size, cls_token=False, extra_tokens=0):
+    """
+    grid_size: int of the grid height and width
+    return:
+    pos_embed: [grid_size*grid_size, embed_dim] or [1+grid_size*grid_size, embed_dim] (w/ or w/o cls_token)
+    """
+    grid_h = np.arange(grid_size, dtype=np.float32)
+    grid_w = np.arange(grid_size, dtype=np.float32)
+    grid = np.meshgrid(grid_w, grid_h)  # here w goes first
+    grid = np.stack(grid, axis=0)
+
+    grid = grid.reshape([2, 1, grid_size, grid_size])
+    pos_embed = get_2d_sincos_pos_embed_from_grid(embed_dim, grid)
+    if cls_token and extra_tokens > 0:
+        pos_embed = np.concatenate(
+            [np.zeros([extra_tokens, embed_dim]), pos_embed], axis=0
+        )
+    return pos_embed
+
+
+def get_2d_sincos_pos_embed_from_grid(embed_dim, grid):
+    assert embed_dim % 2 == 0
+
+    # use half of dimensions to encode grid_h
+    emb_h = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid[0])  # (H*W, D/2)
+    emb_w = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid[1])  # (H*W, D/2)
+
+    emb = np.concatenate([emb_h, emb_w], axis=1)  # (H*W, D)
+    return emb

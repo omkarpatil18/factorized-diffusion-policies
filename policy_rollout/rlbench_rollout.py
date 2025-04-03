@@ -22,7 +22,7 @@ from rlbench.observation_config import ObservationConfig
 from rlbench.backend.utils import task_file_to_task_class
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, set_seed, save_videos
+from utils.misc import DATA_DIR, HOME, set_seed, save_videos, get_max_traj_len
 from policy_rollout.rollout import PolicyRollout
 
 img_size = [96, 96]
@@ -230,6 +230,9 @@ def get_cam_obs(obs, camera_names):
         cam_im = rearrange(cam_im, "h w c -> c h w")
         cam_obs["cam_obs_" + cam_name] = cam_im
     return cam_obs
+
+
+OmegaConf.register_new_resolver("get_max_traj_len", get_max_traj_len, replace=True)
 
 
 # ++ckpt_tag=dit ++datasets.filepath=open_box
