@@ -150,21 +150,21 @@ class RLBenchRollout(PolicyRollout):
                         # for visualization
                         rewards.append(reward)
 
+                        # update low dim obs input to the model
+                        new_rob_obs = []
+                        for key in roll_cfg.datasets.rob_obs_keys:
+                            robs = np.expand_dims(obs.__dict__[key], 0)
+                            if len(robs.shape) < 2:  # for gripper open
+                                robs = np.expand_dims(robs, axis=0)
+                            new_rob_obs.append(robs)
+                        low_dim_obs = np.roll(low_dim_obs, shift=-1, axis=1)
+                        low_dim_obs[:, -1, :] = np.concatenate(new_rob_obs, axis=1)
+
+                        # update cam obs input to the model
+                        new_cam_obs, new_pcd_obs = self.get_visual_obs(obs=obs)
+                        video_frames.append(copy.deepcopy(new_cam_obs))
+
                         if rollout_steps - h <= roll_cfg.datasets.n_obs_steps:
-                            # update low dim obs input to the model
-                            new_rob_obs = []
-                            for key in roll_cfg.datasets.rob_obs_keys:
-                                robs = np.expand_dims(obs.__dict__[key], 0)
-                                if len(robs.shape) < 2:  # for gripper open
-                                    robs = np.expand_dims(robs, axis=0)
-                                new_rob_obs.append(robs)
-                            low_dim_obs = np.roll(low_dim_obs, shift=-1, axis=1)
-                            low_dim_obs[:, -1, :] = np.concatenate(new_rob_obs, axis=1)
-
-                            # update cam obs input to the model
-                            new_cam_obs, new_pcd_obs = self.get_visual_obs(obs=obs)
-                            video_frames.append(copy.deepcopy(new_cam_obs))
-
                             if not roll_cfg.pcd_only:
                                 for cam, im in new_cam_obs.items():
                                     cam_obs[cam] = np.roll(

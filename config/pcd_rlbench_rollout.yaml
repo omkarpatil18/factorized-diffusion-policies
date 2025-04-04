@@ -13,7 +13,7 @@ ckpt_tag: "pcd_dit"
 device: "cuda:0"
 num_inference_steps: 8
 gui: false
-rec_every: 1 # rec every x rollouts
+rec_every: 10 # rec every x rollouts
 task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
