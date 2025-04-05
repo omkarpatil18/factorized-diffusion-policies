@@ -167,24 +167,9 @@ def get_datasets(**kwargs):
             for ep in listdir(eps_path):  # episodes
                 ep_path = join(eps_path, ep)
                 data["path"].append(ep_path)
-                if (not cfg.mm) and (not cfg.pcd_only):
-                    for cam in cfg.camera_names:  # cameras
-                        cam_folder = join(ep_path, cam)
-                        cam_imgs = sorted(
-                            [
-                                join(cam_folder, f)
-                                for f in listdir(cam_folder)
-                                if isfile(join(cam_folder, f))
-                            ],
-                            key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
-                        )
-                        video_array = []
-                        for img in cam_imgs:
-                            im = np.asarray(cv2.imread(img), dtype=np.float32)
-                            im = np.einsum("h w c -> c h w", im)  # channel last
-                            video_array.append(im)
-                        video_array = np.array(video_array)
-                        data[cam].append(video_array)
+                
+                # store samples inds to get rgb
+                sampled_inds_dict = {}
 
                 # read pkl file for low dim info and pcd
                 with open(join(ep_path, "low_dim_obs.pkl"), "rb") as f:
@@ -208,14 +193,36 @@ def get_datasets(**kwargs):
                         pcd_data = np.array(data[pcd_name][-1])
                         context_features = einops.rearrange(
                             torch.tensor(pcd_data, device=device),
-                            "b x y c -> b (x y) c"
+                            "t x y c -> t (x y) c"
                         )
                         sampled_inds = dgl_geo.farthest_point_sampler(context_features, 1024).long()
                         expanded_sampled_inds = sampled_inds.unsqueeze(-1).expand(-1, -1, 3)
+                        sampled_inds_dict[pcd_name.replace("point_cloud", "")] = expanded_sampled_inds
                         sampled_context_features = torch.gather(
                             context_features, 1, expanded_sampled_inds
                         ).float()
                         data[pcd_name][-1] = sampled_context_features.detach().cpu().numpy()
+
+                if (not cfg.mm) and (not cfg.pcd_only):
+                    for cam in cfg.camera_names:  # cameras
+                        cam_folder = join(ep_path, cam)
+                        cam_imgs = sorted(
+                            [
+                                join(cam_folder, f)
+                                for f in listdir(cam_folder)
+                                if isfile(join(cam_folder, f))
+                            ],
+                            key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
+                        )
+                        video_array = []
+                        for img in cam_imgs:
+                            im = np.asarray(cv2.imread(img), dtype=np.float32)
+                            video_array.append(im)
+                        video_array = np.array(video_array)
+                        T, H, W, C = video_array.shape
+                        rgb_array = np.take_along_axis(video_array.reshape(T, -1, C), indices=sampled_inds_dict[cam.replace("rgb", "")].detach().cpu().numpy(), axis=1)
+                        data[cam].append(rgb_array)
+
                 pbar.update(1)
             
             # validate the data

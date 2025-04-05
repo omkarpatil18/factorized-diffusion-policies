@@ -14,14 +14,15 @@ from utils.misc import RLBENCH_CAMERA_NAMES, RLBENCH_PCD_NAMES
 
 class PcdDiffusionPolicy(DiffusionPolicy):
 
-    def __init__(self, model, noise_scheduler, obs_dim, action_dim, n_action_steps, n_obs_steps, action_keys, rob_obs_keys, env_obs_keys, num_inference_steps=None, mm=False, visual=True, camera_names=..., pcd_names=RLBENCH_PCD_NAMES, **kwargs):
+    def __init__(self, model, noise_scheduler, obs_dim, action_dim, n_action_steps, n_obs_steps, action_keys, rob_obs_keys, env_obs_keys, num_inference_steps=None, mm=False, visual=True, camera_names=..., pcd_only=False, pcd_names=RLBENCH_PCD_NAMES, **kwargs):
         self.pcd_names = pcd_names
+        self.pcd_only = pcd_only
         super().__init__(model, noise_scheduler, obs_dim, action_dim, n_action_steps, n_obs_steps, action_keys, rob_obs_keys, env_obs_keys, num_inference_steps, mm, visual, camera_names, **kwargs)
 
     def set_backbones(self):
         """creates the conditioning backbone"""
         for pcd_name in self.pcd_names:
-            self.backbones[pcd_name] = DP3Encoder()
+            self.backbones[pcd_name] = DP3Encoder(pcd_only=self.pcd_only)
 
     def predict_action(
         self, obs_dict: Dict[str, torch.Tensor], **kwargs
@@ -50,6 +51,9 @@ class PcdDiffusionPolicy(DiffusionPolicy):
                 for pcd_name in self.pcd_names:
                     pcd = nobs_dict["pcd_obs_" + pcd_name]
                     B, O_H, N, C = pcd.shape
+                    if not self.pcd_only:
+                        cam_img = nobs_dict["cam_obs_" + pcd_name.replace("point_cloud", "rgb")]
+                        pcd = torch.concatenate((pcd, cam_img), dim=-1) # cat along channel dim
                     pcd = pcd.flatten(end_dim=1)  # merge B and O_H
                     features = self.backbones[pcd_name](pcd)
                     pcd_cond.append(features)  # B*O_H, Hid_dim
@@ -114,6 +118,9 @@ class PcdDiffusionPolicy(DiffusionPolicy):
                 for pcd_name in self.pcd_names:
                     pcd = nbatch["pcd_obs_" + pcd_name]
                     B, O_H, N, C = pcd.shape
+                    if not self.pcd_only:
+                        cam_img = nbatch["cam_obs_" + pcd_name.replace("point_cloud", "rgb")]
+                        pcd = torch.concatenate((pcd, cam_img), dim=-1) # cat along channel dim
                     pcd = pcd.flatten(end_dim=1)  # merge B and O_H
                     features = self.backbones[pcd_name](pcd)
                     pcd_cond.append(features)  # B*O_H, Hid_dim

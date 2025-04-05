@@ -1,0 +1,67 @@
+n_obs_steps: ${datasets.n_obs_steps}
+n_action_steps: ${eval:'${get_4n_dim:'${datasets.n_action_steps}'}'}
+obs_dim: ${datasets.obs_dim}
+action_dim: ${datasets.action_dim}
+arch_name: pcd_unet
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 1.0e-4
+  betas: [0.95, 0.999]
+  eps: 1.0e-8
+  weight_decay: 1.0e-6
+
+policy:
+  _target_: models.diffusion.pcd_diffusion_policy.PcdDiffusionPolicy
+  task_name: ${task_name}
+  device: ${device}
+  action_keys: ${datasets.action_keys}
+  env_obs_keys: ${datasets.env_obs_keys}
+  rob_obs_keys: ${datasets.rob_obs_keys}
+  mm: ${mm}
+  visual: ${datasets.visual}
+  camera_names: ${datasets.camera_names}
+
+  img_enc:
+    output_dim: 512
+
+  pcd_enc:
+      output_dim: 64  
+
+  model:
+    _target_: models.unet.conditional_unet1d.ConditionalUnet1D
+    input_dim: ${action_dim}
+    cond_dim: ${eval:'${obs_dim}*${n_obs_steps}'}
+    diffusion_step_embed_dim: ${eval:'128 if ${visual} else 256'}
+    # diffusion_step_embed_dim: 256
+    down_dims: [256, 512, 1024]
+    kernel_size: 5
+    n_groups: 8
+    cond_predict_scale: True
+    n_obs_steps: ${n_obs_steps}
+    n_action_steps: ${n_action_steps}
+    visual: ${visual} # for down_dims x2
+
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddpm.DDPMScheduler
+    num_train_timesteps: 100
+    beta_start: 0.0001
+    beta_end: 0.02
+    beta_schedule: squaredcos_cap_v2
+    variance_type: fixed_small # Yilun's paper uses fixed_small_log instead, but easy to cause Nan
+    clip_sample: True # required when predict_epsilon=False
+    prediction_type: epsilon # or sample
+
+  obs_dim: ${obs_dim}
+  action_dim: ${action_dim}
+  n_action_steps: ${n_action_steps}
+  n_obs_steps: ${n_obs_steps}
+  num_inference_steps: 8
+
+ema:
+  _target_: models.tools.ema_model.EMAModel
+  update_after_step: 0
+  inv_gamma: 1.0
+  power: 0.75
+  min_value: 0.0
+  max_value: 0.9999

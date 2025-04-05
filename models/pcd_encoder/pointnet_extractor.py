@@ -157,13 +157,13 @@ class PointNetEncoderXYZ(nn.Module):
 class DP3Encoder(nn.Module):
     def __init__(
         self,
-        use_pc_color=False,
+        pcd_only=False,
         pointnet_type="pointnet",
     ):
         super().__init__()
         self.pointnet_type = pointnet_type
         if pointnet_type == "pointnet":
-            if use_pc_color:
+            if not pcd_only:
                 self.extractor = PointNetEncoderXYZRGB(in_channels=6)
             else:
                 self.extractor = PointNetEncoderXYZ(in_channels=3)
