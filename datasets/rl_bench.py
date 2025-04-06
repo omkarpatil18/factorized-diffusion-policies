@@ -390,7 +390,7 @@ def get_datasets(**kwargs):
                     video_array = []
                     for img in cam_imgs:
                         im = np.asarray(cv2.imread(img), dtype=np.float32)
-                        im = np.einsum("h w c -> c h w", im)  # channel last
+                        im = np.einsum("h w c -> c h w", im/255)  # channel last
                         video_array.append(im)
                     video_array = np.array(video_array)
                     data[cam].append(video_array)

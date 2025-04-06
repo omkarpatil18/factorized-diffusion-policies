@@ -65,15 +65,6 @@ class GdnDiT(nn.Module):
                 camera_names
             )
             self.context_len = num_patches * n_obs_steps + n_obs_steps
-            # zero conv
-            self.zero_wrap = nn.ModuleList(
-                [
-                    make_zero_conv(
-                        in_channels=self.context_len, out_channels=n_action_steps
-                    )
-                    for _ in range(depth)
-                ]
-            )
         else:
             self.x_rob_obs_embedder = nn.Linear(
                 in_features=rob_obs_dim, out_features=hidden_size
@@ -82,10 +73,16 @@ class GdnDiT(nn.Module):
                 in_features=obs_dim - rob_obs_dim, out_features=hidden_size
             )
             self.context_len = n_obs_steps * 2
-            # zero linear layer
-            self.zero_wrap = LinearWrapper(
-                hidden_size, self.context_len, n_action_steps, depth
-            )
+
+        # zero conv
+        self.zero_wrap = nn.ModuleList(
+            [
+                make_zero_conv(
+                    in_channels=self.context_len, out_channels=n_action_steps
+                )
+                for _ in range(depth)
+            ]
+        )
 
         # Will use learnable embeddings:
         self.pos_embed = nn.Parameter(
@@ -140,11 +137,6 @@ class GdnDiT(nn.Module):
                 nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
         else:
             nn.init.normal_(self.x_env_obs_embedder.weight, std=0.02)
-            # init the linear wrapper to zero
-            for layer in self.zero_wrap.layers:
-                nn.init.constant_(layer.weight, 0)  # Set all weights to zero
-                if layer.bias is not None:
-                    nn.init.constant_(layer.bias, 0)  # Set all biases to zero
 
         # Initialize label embedding table:
         nn.init.normal_(self.y_embedder.weight, std=0.02)
@@ -204,48 +196,6 @@ class GdnDiT(nn.Module):
             x = block(x, c)
             gdn.append(zero_w(x))
         return gdn
-
-
-class LinearWrapper(nn.Module):
-    """Zero linear wrapper over the guidance model blocks"""
-
-    def __init__(self, hidden_size, context_len, n_action_steps, depth):
-        super(LinearWrapper, self).__init__()
-
-        self.hidden_size = hidden_size
-        self.context_len = context_len
-        self.n_action_steps = n_action_steps
-
-        # Create the module list for the linear layers
-        self.layers = nn.ModuleList(
-            [
-                nn.Linear(
-                    hidden_size * context_len, hidden_size * n_action_steps, bias=True
-                )
-                for _ in range(depth)
-            ]
-        )
-
-    # Define the iterable functionality
-    def __iter__(self):
-        # Return an iterator over the layers with flatten and reshape logic included
-        for layer in self.layers:
-            yield self._wrap_layer(layer)
-
-    def _wrap_layer(self, layer):
-        # Return a function that flattens, applies the layer, and reshapes
-        def wrapped_layer(x):
-            # Flatten input starting from dimension 1
-            B = x.shape[0]
-            x = x.flatten(start_dim=1)
-
-            # Pass through the current linear layer
-            x = layer(x)
-
-            # Reshape after passing through the layer
-            return x.reshape(B, self.n_action_steps, self.hidden_size)
-
-        return wrapped_layer
 
 
 def get_2d_sincos_pos_embed(embed_dim, grid_size, cls_token=False, extra_tokens=0):
