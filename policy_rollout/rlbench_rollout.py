@@ -93,8 +93,8 @@ class RLBenchRollout(PolicyRollout):
                         robs = np.expand_dims(robs, axis=0)
                     rob_obs.append(robs)
 
-                cam_obs, pcd_obs = self.get_visual_obs(obs=obs)
-                video_frames.append(copy.deepcopy(cam_obs))
+                cam_viz, cam_obs, pcd_obs = self.get_visual_obs(obs=obs)
+                video_frames.append(cam_viz)
 
                 # repeat for obs horizon and add batch dim
                 low_dim_obs = np.expand_dims(np.concatenate(rob_obs, axis=1), 0)
@@ -161,8 +161,8 @@ class RLBenchRollout(PolicyRollout):
                         low_dim_obs[:, -1, :] = np.concatenate(new_rob_obs, axis=1)
 
                         # update cam obs input to the model
-                        new_cam_obs, new_pcd_obs = self.get_visual_obs(obs=obs)
-                        video_frames.append(copy.deepcopy(new_cam_obs))
+                        cam_viz, new_cam_obs, new_pcd_obs = self.get_visual_obs(obs=obs)
+                        video_frames.append(cam_viz)
 
                         if rollout_steps - h <= roll_cfg.datasets.n_obs_steps:
                             if not roll_cfg.pcd_only:
@@ -213,13 +213,17 @@ class RLBenchRollout(PolicyRollout):
         env.shutdown()
 
     def get_visual_obs(self, obs):
+        """
+        processes the obs object from rlbench to return:
+        cam images for rendering, cam obs, pcd obs
+        """
         cam_obs = {}
         for cam_name in self.camera_names:
             cam_im = getattr(obs, cam_name)
             cam_im = cv2.cvtColor(cam_im, cv2.COLOR_RGB2BGR)
             cam_im = rearrange(cam_im, "h w c -> c h w")
             cam_obs["cam_obs_" + cam_name] = cam_im
-        return cam_obs, None
+        return cam_obs, cam_obs, None
 
 
 def get_demos(cfg) -> list:

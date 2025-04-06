@@ -6,6 +6,7 @@ import pathlib
 import torch
 import hydra
 import cv2
+import numpy as np
 import dgl.geometry as dgl_geo
 from einops import rearrange
 from omegaconf import OmegaConf
@@ -21,13 +22,14 @@ class PcdRLBenchRollout(RLBenchRollout):
         self.pcd_names = self.base_policies[0].pcd_names
 
     def get_visual_obs(self, obs):
-        cam_obs = {}
+        cam_img_dict = {}
         for cam_name in self.camera_names:
             cam_im = getattr(obs, cam_name)
             cam_im = cv2.cvtColor(cam_im, cv2.COLOR_RGB2BGR)
             cam_im = rearrange(cam_im, "h w c -> c h w")
-            cam_obs["cam_obs_" + cam_name] = cam_im
+            cam_img_dict["cam_obs_" + cam_name] = cam_im
 
+        cam_obs = {}
         pcd_obs = {}
         for pcd_name in self.pcd_names:
             pcd_data = getattr(obs, pcd_name)
@@ -41,11 +43,20 @@ class PcdRLBenchRollout(RLBenchRollout):
             sampled_context_features = torch.gather(
                 context_features, 1, expanded_sampled_inds
             ).float()
+            
+            if not self.roll_cfg.pcd_only:
+                # add rgb values
+                cam_name = "cam_obs_"+ pcd_name.replace("point_cloud", "rgb")
+                cam_img_arr  = rearrange(np.expand_dims(cam_img_dict[cam_name], 0), "t c h w -> t h w c")
+                T, H, W, C = cam_img_arr.shape
+                rgb_array = np.take_along_axis(cam_img_arr.reshape(T, -1, C), indices=expanded_sampled_inds.detach().cpu().numpy(), axis=1)
+                cam_obs[cam_name] = rgb_array.squeeze(0)
+
             pcd_obs["pcd_obs_" + pcd_name] = (
                 sampled_context_features  # .detach().cpu().numpy()
             )
 
-        return cam_obs, pcd_obs
+        return cam_img_dict, cam_obs, pcd_obs
 
 
 OmegaConf.register_new_resolver("get_max_traj_len", get_max_traj_len, replace=True)

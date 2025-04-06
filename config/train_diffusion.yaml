@@ -40,7 +40,7 @@ training:
   # optimization
   lr_scheduler: cosine
   lr_warmup_steps: 500
-  num_epochs: ${eval:'${eval:'2000 if ${visual} else 3000'} if ${eval:'"${arch_name}"=="dit"'} else ${eval:'3000 if ${visual} else 5000'}'}
+  num_epochs: ${eval:'${eval:'2000 if ${visual} else 3000'} if ${eval:'"dit" in "${arch_name}"'} else ${eval:'3000 if ${visual} else 5000'}'}
   gradient_accumulate_every: 1
   use_ema: True
   # training loop control
