@@ -217,7 +217,7 @@ def get_datasets(**kwargs):
                         video_array = []
                         for img in cam_imgs:
                             im = np.asarray(cv2.imread(img), dtype=np.float32)
-                            video_array.append(im)
+                            video_array.append(im/255)
                         video_array = np.array(video_array)
                         T, H, W, C = video_array.shape
                         rgb_array = np.take_along_axis(video_array.reshape(T, -1, C), indices=sampled_inds_dict[cam.replace("rgb", "")].detach().cpu().numpy(), axis=1)

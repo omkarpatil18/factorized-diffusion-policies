@@ -94,7 +94,7 @@ class RLBenchRollout(PolicyRollout):
                     rob_obs.append(robs)
 
                 cam_viz, cam_obs, pcd_obs = self.get_visual_obs(obs=obs)
-                video_frames.append(cam_viz)
+                video_frames.append(copy.deepcopy(cam_viz))
 
                 # repeat for obs horizon and add batch dim
                 low_dim_obs = np.expand_dims(np.concatenate(rob_obs, axis=1), 0)
@@ -162,7 +162,7 @@ class RLBenchRollout(PolicyRollout):
 
                         # update cam obs input to the model
                         cam_viz, new_cam_obs, new_pcd_obs = self.get_visual_obs(obs=obs)
-                        video_frames.append(cam_viz)
+                        video_frames.append(copy.deepcopy(cam_viz))
 
                         if rollout_steps - h <= roll_cfg.datasets.n_obs_steps:
                             if not roll_cfg.pcd_only:
