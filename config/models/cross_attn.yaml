@@ -1,0 +1,69 @@
+n_obs_steps: ${datasets.n_obs_steps}
+n_action_steps: ${datasets.n_action_steps} 
+obs_dim: ${datasets.obs_dim}
+action_dim: ${datasets.action_dim}
+arch_name: dit
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 1.0e-4
+  betas: [0.90, 0.95]
+  eps: 1.0e-8
+  weight_decay: 1.0e-3
+
+policy:
+  _target_: models.diffusion.diffusion_policy.DiffusionPolicy
+  task_name: ${task_name}
+  device: ${device}
+  action_keys: ${datasets.action_keys}
+  env_obs_keys: ${datasets.env_obs_keys}
+  rob_obs_keys: ${datasets.rob_obs_keys}
+  mm: ${mm}
+  visual: ${datasets.visual}
+  camera_names: ${datasets.camera_names}
+
+  img_enc:
+    output_dim: 512
+
+  model:
+    _target_: models.diffusion.cross_attn_transformer.CrossAttnTransformer
+    input_dim: ${action_dim}
+    output_dim: ${action_dim}
+    cond_dim: ${obs_dim}
+    n_obs_steps: ${n_obs_steps}    
+    horizon: ${n_action_steps}
+    n_layer: 8
+    n_cond_layers: 0  # >0: use transformer encoder for cond, otherwise use MLP
+    n_head: 4
+    n_emb: 256
+    p_drop_emb: 0.0
+    p_drop_attn: 0.3
+    causal_attn: True
+    time_as_cond: True
+
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddim.DDIMScheduler
+    num_train_timesteps: 100
+    beta_start: 0.0001
+    beta_end: 0.02
+    # beta_schedule is important
+    # this is the best we found
+    beta_schedule: squaredcos_cap_v2
+    clip_sample: True
+    set_alpha_to_one: True
+    steps_offset: 0
+    prediction_type: epsilon # or sample
+
+  obs_dim: ${obs_dim}
+  action_dim: ${action_dim}
+  n_action_steps: ${n_action_steps}
+  n_obs_steps: ${n_obs_steps}
+  num_inference_steps: 8
+
+ema:
+  _target_: models.tools.ema_model.EMAModel
+  update_after_step: 0
+  inv_gamma: 1.0
+  power: 0.75
+  min_value: 0.0
+  max_value: 0.9999
