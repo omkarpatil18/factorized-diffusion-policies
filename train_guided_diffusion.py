@@ -54,7 +54,7 @@ class TrainGuidedDiffusion(TrainDiffusion):
             print(f"->->-> Initializing motion model weights from {ckpt_path}")
             self.load_checkpoint(
                 path=ckpt_path,
-                exclude_keys=["optimizer", "backbone"],
+                exclude_keys=["optimizer"],
                 include_keys=[],
                 strict=False,
                 mm_bb=True,
@@ -76,6 +76,8 @@ class TrainGuidedDiffusion(TrainDiffusion):
         if "m_model" in k:
             # print(f">>>{k}", end="")
             return value[k.replace("m_model", "model")]  # accept
+        elif "mm_backbones" in k:
+            return value[k.replace("mm_backbones", "backbones")]  # accept
         else:
             return reject(k, key, prt=False)
 

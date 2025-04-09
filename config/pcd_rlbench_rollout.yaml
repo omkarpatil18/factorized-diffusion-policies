@@ -33,7 +33,8 @@ codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 train_class: ${policy._target_}
 ckpt_dir: null
 pcd_only: false
-# camera_names: ${datasets.camera_names}
+mm_cond_mod: "pcd" # options: proprio, vision, pcd (cond for the base model)
+rgb_pcd_only: ${policy.rgb_pcd_only}
 
 logging:
   project: codig

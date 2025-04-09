@@ -1,0 +1,82 @@
+n_obs_steps: ${datasets.n_obs_steps}
+n_action_steps: ${datasets.n_action_steps} 
+obs_dim: ${datasets.obs_dim}
+action_dim: ${datasets.action_dim}
+arch_name: dit
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 1.0e-4
+  betas: [0.90, 0.95]
+  eps: 1.0e-8
+  weight_decay: 1e-3
+
+policy:
+  _target_: models.gdn_diffusion.pcd_gdn_diffusion_policy.PcdGdnDiffusionPolicy
+  task_name: ${task_name}
+  device: ${device}
+  action_keys: ${datasets.action_keys}
+  env_obs_keys: ${datasets.env_obs_keys}
+  rob_obs_keys: ${datasets.rob_obs_keys}
+  mm: ${mm}
+  visual: ${datasets.visual}
+  camera_names: ${datasets.camera_names}
+  pcd_only: ${pcd_only}
+  rgb_pcd_only: false # need the whole img too
+  pcd_names: ${datasets.pcd_names}
+  mm_cond_mod: ${mm_cond_mod}
+  obs_dim: ${obs_dim}
+  action_dim: ${action_dim}
+  n_action_steps: ${n_action_steps}
+  n_obs_steps: ${n_obs_steps}
+  num_inference_steps: 8
+
+  img_enc:
+    output_dim: 512
+
+  pcd_enc:
+    output_dim: 64  
+
+  model: # guidance model
+    _target_: models.gdn_diffusion.pcd_gdn_dit.PcdGdnDiT
+    action_dim: ${action_dim}
+    n_action_steps: ${n_action_steps}
+    obs_dim: ${obs_dim}
+    rob_obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'}'}
+    n_obs_steps: ${n_obs_steps}
+    visual: ${datasets.visual}
+    hidden_size: 384 #${eval:'384 if ${codig} else 768'}
+    depth: 12
+    num_heads: 6 #${eval:'6 if ${codig} else 12'}
+    camera_names: ${datasets.camera_names}
+    pcd_names: ${datasets.pcd_names}
+  
+  m_model: # base model
+    _target_: models.ctrl_diffusion.ctrl_dit.BaseDiT
+    action_dim: ${action_dim}
+    obs_dim: ${eval:'(8 + ${policy.pcd_enc.output_dim}*1)*${n_obs_steps}'} # hardcoding num cams
+    n_obs_steps: ${n_obs_steps}
+    n_action_steps: ${n_action_steps}
+
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddim.DDIMScheduler
+    num_train_timesteps: 100
+    beta_start: 0.0001
+    beta_end: 0.02
+    # beta_schedule is important
+    # this is the best we found
+    beta_schedule: squaredcos_cap_v2
+    clip_sample: True
+    set_alpha_to_one: True
+    steps_offset: 0
+    prediction_type: epsilon # or sample
+
+
+
+ema:
+  _target_: models.tools.ema_model.EMAModel
+  update_after_step: 0
+  inv_gamma: 1.0
+  power: 0.75
+  min_value: 0.0
+  max_value: 0.9999

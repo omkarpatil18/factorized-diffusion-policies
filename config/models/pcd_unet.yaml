@@ -21,6 +21,9 @@ policy:
   mm: ${mm}
   visual: ${datasets.visual}
   camera_names: ${datasets.camera_names}
+  pcd_only: ${pcd_only}
+  rgb_pcd_only: true # don't need the whole img
+  pcd_names: ${datasets.pcd_names}
 
   img_enc:
     output_dim: 512

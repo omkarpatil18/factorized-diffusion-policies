@@ -28,10 +28,13 @@ from rlbench.tasks import (
     EmptyDishwasher,
     PutBooksOnBookshelf,
     PutTrayInOven,
+    SetTheTable,
+    WaterPlants,
+    EmptyContainer,
 )
 import time
 
-TASK = ReachTarget
+TASK = StackWine
 
 obs_config = ObservationConfig()
 obs_config.set_all(True)
@@ -40,7 +43,7 @@ env = Environment(
     action_mode=MoveArmThenGripper(
         arm_action_mode=JointPosition(), gripper_action_mode=Discrete()
     ),
-    obs_config=ObservationConfig(),
+    obs_config=obs_config,
     robot_setup="panda",
     headless=False,
 )

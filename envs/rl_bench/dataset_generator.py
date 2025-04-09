@@ -122,23 +122,23 @@ def save_demo(demo, example_path):
         # We save the images separately, so set these to None for pickling.
         obs.left_shoulder_rgb = None
         obs.left_shoulder_depth = None
-        obs.left_shoulder_point_cloud = None
+        # obs.left_shoulder_point_cloud = None
         obs.left_shoulder_mask = None
         obs.right_shoulder_rgb = None
         obs.right_shoulder_depth = None
-        obs.right_shoulder_point_cloud = None
+        # obs.right_shoulder_point_cloud = None
         obs.right_shoulder_mask = None
         obs.overhead_rgb = None
         obs.overhead_depth = None
-        obs.overhead_point_cloud = None
+        # obs.overhead_point_cloud = None
         obs.overhead_mask = None
         obs.wrist_rgb = None
         obs.wrist_depth = None
-        obs.wrist_point_cloud = None
+        # obs.wrist_point_cloud = None
         obs.wrist_mask = None
         obs.front_rgb = None
         obs.front_depth = None
-        obs.front_point_cloud = None
+        # obs.front_point_cloud = None
         obs.front_mask = None
 
     # Save the low-dimension data
@@ -324,7 +324,7 @@ def parse_args():
     parser.add_argument(
         "--episodes_per_task",
         type=int,
-        default=200,
+        default=100,
         help="The number of episodes to collect per task.",
     )
     parser.add_argument(

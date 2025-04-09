@@ -25,6 +25,13 @@ RLBENCH_CAMERA_NAMES = [
     "overhead_rgb",
     "wrist_rgb",
 ]
+RLBENCH_PCD_NAMES = [
+    "front_point_cloud",
+    "right_shoulder_point_cloud",
+    "left_shoulder_point_cloud",
+    "overhead_point_cloud",
+    "wrist_point_cloud",
+]
 
 
 def set_seed(seed: int = 42) -> None:
@@ -170,7 +177,12 @@ def get_max_traj_len(filepath):
         return 475
     if re.match(r"antmaze", filepath):
         return 1000
-    # rlbench
+    # rlbench long horizon
+    if re.match(r"empty_dishwasher|put_shoes_in_box|wipe_desk", filepath):
+        return 600
+    if re.match(r"empty_container", filepath):
+        return 800
+    # rlbench single task
     return 300
 
 

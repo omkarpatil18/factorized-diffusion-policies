@@ -103,7 +103,7 @@ def show_res_robomimic(filepath):
 
 
 if __name__ == "__main__":
-    # show_res_d4rl(filepath="door_human")
+    show_res_d4rl(filepath="door_human")
     # show_res_d4rl(filepath="hammer_human")
     # show_res_d4rl(filepath="pen_human")
     # show_res_d4rl(filepath="relocate_human")
@@ -115,4 +115,4 @@ if __name__ == "__main__":
     # show_res_robomimic(filepath="lift_low_dim")
     # show_res_robomimic(filepath="can_low_dim")
     # show_res_robomimic(filepath="square_low_dim")
-    show_res_robomimic(filepath="toolhang_low_dim")
+    # show_res_robomimic(filepath="toolhang_low_dim")

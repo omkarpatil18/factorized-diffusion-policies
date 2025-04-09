@@ -88,6 +88,7 @@ class LinearNormalizer(DictOfTensorMixin):
                     or key == "rob_obs_flat"  # d4rl
                     or "pcd_obs" in key
                     or "cam_obs" in key
+                    or "rgb_obs" in key
                     or "rob_obs_robot0" in key  # robomimic
                 ):
                     mode += "_ignore"

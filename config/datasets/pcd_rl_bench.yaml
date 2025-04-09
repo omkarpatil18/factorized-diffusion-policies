@@ -10,6 +10,7 @@ mm: ${mm}
 visual: true
 device: ${device}
 pcd_only: ${pcd_only}
+rgb_pcd_only: ${rgb_pcd_only}
 
 # following are used from robomimic
 num_data_workers : 4  

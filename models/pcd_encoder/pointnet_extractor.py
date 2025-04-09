@@ -159,14 +159,15 @@ class DP3Encoder(nn.Module):
         self,
         pcd_only=False,
         pointnet_type="pointnet",
+        out_channels=64
     ):
         super().__init__()
         self.pointnet_type = pointnet_type
         if pointnet_type == "pointnet":
             if not pcd_only:
-                self.extractor = PointNetEncoderXYZRGB(in_channels=6)
+                self.extractor = PointNetEncoderXYZRGB(in_channels=6, out_channels=out_channels)
             else:
-                self.extractor = PointNetEncoderXYZ(in_channels=3)
+                self.extractor = PointNetEncoderXYZ(in_channels=3, out_channels=out_channels)
         else:
             raise NotImplementedError(f"pointnet_type: {pointnet_type}")
 

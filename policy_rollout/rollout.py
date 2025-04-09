@@ -30,9 +30,6 @@ class PolicyRollout:
             .replace("blue_", "")
             .replace("dist_", ""),
             [roll_cfg.ckpt_tag, "latest", ".ckpt"],
-            # "min-val-loss",
-            # ".ckpt",
-            # ],
         )
         if ckpt_path and not self.compose:
             # Override the rollout config with that of the training one

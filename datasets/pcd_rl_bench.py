@@ -27,9 +27,10 @@ import robomimic.utils.tensor_utils as TensorUtils
 
 class PcdRLBenchDataset(RLBenchDataset):
 
-    def __init__(self, data, env_obs_keys, rob_obs_keys, action_keys, frame_stack=1, seq_length=1, pad_frame_stack=True, pad_seq_length=True, get_pad_mask=False, cache_mode=None, mm=False, camera_names = ..., pcd_only=False, pcd_names: list = []):
+    def __init__(self, data, env_obs_keys, rob_obs_keys, action_keys, frame_stack=1, seq_length=1, pad_frame_stack=True, pad_seq_length=True, get_pad_mask=False, cache_mode=None, mm=False, camera_names = ..., pcd_only=False, rgb_pcd_only=True, pcd_names: list = []):
         self.pcd_names = pcd_names
         self.pcd_only = pcd_only
+        self.rgb_pcd_only = rgb_pcd_only
         super().__init__(data, env_obs_keys, rob_obs_keys, action_keys, frame_stack, seq_length, pad_frame_stack, pad_seq_length, get_pad_mask, cache_mode, mm, camera_names)
 
     def get_item(self, index):
@@ -88,14 +89,27 @@ class PcdRLBenchDataset(RLBenchDataset):
         # handle camera obs
         if (not self.mm) and (not self.pcd_only):
             for cam in self.camera_names:
-                cam_obs_seq = self.get_key_sequence_from_demo(
+                rgb_obs_seq = self.get_key_sequence_from_demo(
                     demo_id,
                     index_in_demo=index_in_demo,
-                    keys=[cam],
+                    keys=["rgb_"+cam],
                     num_frames_to_stack=self.n_frame_stack - 1,
                     seq_length=1,
                 )
-                meta["cam_obs_" + cam] = np.array(cam_obs_seq[cam])
+                meta["rgb_obs_" + cam] = np.array(rgb_obs_seq["rgb_"+cam])
+            
+            # also send the whole img
+            if not self.rgb_pcd_only:
+                for cam in self.camera_names:
+                    cam_obs_seq = self.get_key_sequence_from_demo(
+                        demo_id,
+                        index_in_demo=index_in_demo,
+                        keys=["cam_"+cam],
+                        num_frames_to_stack=self.n_frame_stack - 1,
+                        seq_length=1,
+                    )
+                    meta["cam_obs_" + cam] = np.array(cam_obs_seq["cam_"+cam])
+                
         # get pcd data
         for pcd_name in self.pcd_names:
             meta["pcd_obs_" + pcd_name] = self.get_key_sequence_from_demo(
@@ -118,10 +132,16 @@ class PcdRLBenchDataset(RLBenchDataset):
             data["env_obs_" + "_".join(self.env_obs_keys)] = []
         low_dim_keys = list(data.keys())
 
-        img_keys = []
+        rgb_keys = []
         for cam in self.camera_names:
-            img_keys.append("cam_obs_" + cam)
-            data[img_keys[-1]] = []
+            rgb_keys.append("rgb_obs_" + cam)
+            data[rgb_keys[-1]] = []
+
+        if not self.rgb_pcd_only:
+            cam_keys = []
+            for cam in self.camera_names:
+                cam_keys.append("cam_obs_" + cam)
+                data[cam_keys[-1]] = []
 
         pcd_keys = []
         for pcd_name in self.pcd_names:
@@ -138,8 +158,12 @@ class PcdRLBenchDataset(RLBenchDataset):
         normalizer.fit(data=low_dim_data, last_n_dims=1, mode=mode, **kwargs)
 
         if (not self.mm) and (not self.pcd_only):
-            img_data = {key: np.array(data[key]) for key in img_keys}
-            normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
+            rgb_data = {key: np.array(data[key]) for key in rgb_keys}
+            normalizer.fit(data=rgb_data, last_n_dims=1, mode=mode, **kwargs)
+
+            if not self.rgb_pcd_only:
+                img_data = {key: np.array(data[key]) for key in cam_keys}
+                normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
 
         pcd_data = {key: np.array(data[key]) for key in pcd_keys} # already a tensor
         normalizer.fit(data=pcd_data, last_n_dims=1, mode=mode, **kwargs)
@@ -155,7 +179,11 @@ def get_datasets(**kwargs):
     data = {key: [] for key in low_dim_keys}  # store all data here
     if (not cfg.mm) and (not cfg.pcd_only):
         for cam in cfg.camera_names:
-            data[cam] = []
+            data["rgb_"+cam] = []
+        if not cfg.rgb_pcd_only:
+            for cam in cfg.camera_names:
+                data["cam_"+cam] = []
+
     for pcd_name in cfg.pcd_names:
         data[pcd_name] = []
 
@@ -214,14 +242,20 @@ def get_datasets(**kwargs):
                             ],
                             key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
                         )
-                        video_array = []
+                        rgb_img_array = []
                         for img in cam_imgs:
                             im = np.asarray(cv2.imread(img), dtype=np.float32)
-                            video_array.append(im/255)
-                        video_array = np.array(video_array)
-                        T, H, W, C = video_array.shape
-                        rgb_array = np.take_along_axis(video_array.reshape(T, -1, C), indices=sampled_inds_dict[cam.replace("rgb", "")].detach().cpu().numpy(), axis=1)
-                        data[cam].append(rgb_array)
+                            rgb_img_array.append(im/255)
+                        rgb_img_array = np.array(rgb_img_array)
+
+                        T, H, W, C = rgb_img_array.shape
+                        rgb_array = np.take_along_axis(rgb_img_array.reshape(T, -1, C), indices=sampled_inds_dict[cam.replace("rgb", "")].detach().cpu().numpy(), axis=1)
+                        data["rgb_"+cam].append(rgb_array)
+
+                        # send the whole img, not just the sampled values
+                        if not cfg.rgb_pcd_only:
+                            cam_array = np.einsum("t h w c -> t c h w", rgb_img_array)  # channel last
+                            data["cam_"+cam].append(cam_array)                        
 
                 pbar.update(1)
             
@@ -267,6 +301,7 @@ def get_datasets(**kwargs):
         rob_obs_keys=cfg.rob_obs_keys,
         mm=cfg.mm,
         pcd_only=cfg.pcd_only,
+        rgb_pcd_only=cfg.rgb_pcd_only,
         camera_names=cfg.camera_names,
         pcd_names=cfg.pcd_names,
     )

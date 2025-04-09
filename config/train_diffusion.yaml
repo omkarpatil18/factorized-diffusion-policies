@@ -15,7 +15,9 @@ full_name: ${model_name}_${max_demos}_${tag}
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 visual: ${datasets.visual}
 load_from: null # resume training
-pcd_only: false # dp3
+pcd_only: false # only pcd data, no rgb
+rgb_pcd_only: ${policy.rgb_pcd_only} # only pcd+rgb data, no img
+mm_cond_mod: "proprio" # options: proprio, vision, pcd (cond for the base model)
 
 dataloader:
   batch_size: ${eval:'64 if ${visual} else 256'}
