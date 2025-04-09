@@ -16,7 +16,7 @@ from utils.misc import RLBENCH_CAMERA_NAMES, RLBENCH_PCD_NAMES
 # terrible sins- hardcoding the cam/pcd names used by the base model
 BASE_CAMERA_NAMES= ["front_rgb"]
 BASE_PCD_NAMES= ["front_point_cloud"]
-MM_PCD_ONLY= True
+MM_PCD_ONLY= False
 
 class PcdGdnDiffusionPolicy(ModuleAttrMixin):
     """Internal composition of pcd and vision models"""
@@ -213,7 +213,8 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
 
         rgb = {}
         for cam in self.camera_names:
-            rgb["rgb_obs_" + cam] = nbatch["rgb_obs_" + cam]
+            if cam.replace("rgb", "point_cloud") in self.pcd_names:
+                rgb["rgb_obs_" + cam] = nbatch["rgb_obs_" + cam]
 
         pcd = {}
         for pcd_name in self.pcd_names:
@@ -288,7 +289,7 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
             agg_cond = torch.concatenate([low_dim_cond, pcd_cond], axis=-1)
             agg_cond = agg_cond.flatten(start_dim=1)
 
-        elif self.mm_cond_mod == "visual":
+        elif self.mm_cond_mod == "vision":
             img_cond = []
             for cam in BASE_CAMERA_NAMES:
                 cam_img = nbatch["cam_obs_" + cam]

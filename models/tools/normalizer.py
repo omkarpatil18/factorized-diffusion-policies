@@ -69,7 +69,7 @@ class LinearNormalizer(DictOfTensorMixin):
         data: Union[Dict, torch.Tensor, np.ndarray],
         last_n_dims=1,
         dtype=torch.float32,
-        device="cpu",  # used in case no data is passed
+        device="cuda:0",  # used in case no data is passed
         mode="limits",
         output_max=1.0,
         output_min=-1.0,
@@ -130,7 +130,7 @@ class LinearNormalizer(DictOfTensorMixin):
         if isinstance(x, dict):
             result = dict()
             for key, value in x.items():
-                params = self.params_dict[key]
+                params = self.params_dict.get(key, None)
                 result[key] = _normalize(value, params, forward=forward)
             return result
         else:
@@ -376,11 +376,15 @@ def _fit(
 
 
 def _normalize(x, params, forward=True):
-    assert "scale" in params
+    # assert "scale" in params
     if isinstance(x, np.ndarray):
         x = torch.from_numpy(x)
-    scale = params["scale"]
-    offset = params["offset"]
+    if params is None:
+        x = x.to(device="cuda:0", dtype=torch.float32)
+        return x
+    else:
+        scale = params["scale"]
+        offset = params["offset"]
     x = x.to(device=scale.device, dtype=scale.dtype)
     src_shape = x.shape
     x = x.reshape(-1, scale.shape[0])

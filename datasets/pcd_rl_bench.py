@@ -89,14 +89,15 @@ class PcdRLBenchDataset(RLBenchDataset):
         # handle camera obs
         if (not self.mm) and (not self.pcd_only):
             for cam in self.camera_names:
-                rgb_obs_seq = self.get_key_sequence_from_demo(
-                    demo_id,
-                    index_in_demo=index_in_demo,
-                    keys=["rgb_"+cam],
-                    num_frames_to_stack=self.n_frame_stack - 1,
-                    seq_length=1,
-                )
-                meta["rgb_obs_" + cam] = np.array(rgb_obs_seq["rgb_"+cam])
+                if cam.replace("rgb", "point_cloud") in self.pcd_names:
+                    rgb_obs_seq = self.get_key_sequence_from_demo(
+                        demo_id,
+                        index_in_demo=index_in_demo,
+                        keys=["rgb_"+cam],
+                        num_frames_to_stack=self.n_frame_stack - 1,
+                        seq_length=1,
+                    )
+                    meta["rgb_obs_" + cam] = np.array(rgb_obs_seq["rgb_"+cam])
             
             # also send the whole img
             if not self.rgb_pcd_only:
@@ -134,8 +135,9 @@ class PcdRLBenchDataset(RLBenchDataset):
 
         rgb_keys = []
         for cam in self.camera_names:
-            rgb_keys.append("rgb_obs_" + cam)
-            data[rgb_keys[-1]] = []
+            if cam.replace("rgb", "point_cloud") in self.pcd_names:
+                rgb_keys.append("rgb_obs_" + cam)
+                data[rgb_keys[-1]] = []
 
         if not self.rgb_pcd_only:
             cam_keys = []
@@ -179,7 +181,8 @@ def get_datasets(**kwargs):
     data = {key: [] for key in low_dim_keys}  # store all data here
     if (not cfg.mm) and (not cfg.pcd_only):
         for cam in cfg.camera_names:
-            data["rgb_"+cam] = []
+            if cam.replace("rgb", "point_cloud") in cfg.pcd_names:
+                data["rgb_"+cam] = []
         if not cfg.rgb_pcd_only:
             for cam in cfg.camera_names:
                 data["cam_"+cam] = []
@@ -248,9 +251,10 @@ def get_datasets(**kwargs):
                             rgb_img_array.append(im/255)
                         rgb_img_array = np.array(rgb_img_array)
 
-                        T, H, W, C = rgb_img_array.shape
-                        rgb_array = np.take_along_axis(rgb_img_array.reshape(T, -1, C), indices=sampled_inds_dict[cam.replace("rgb", "")].detach().cpu().numpy(), axis=1)
-                        data["rgb_"+cam].append(rgb_array)
+                        if cam.replace("rgb", "point_cloud") in cfg.pcd_names:
+                            T, H, W, C = rgb_img_array.shape
+                            rgb_array = np.take_along_axis(rgb_img_array.reshape(T, -1, C), indices=sampled_inds_dict[cam.replace("rgb", "")].detach().cpu().numpy(), axis=1)
+                            data["rgb_"+cam].append(rgb_array)
 
                         # send the whole img, not just the sampled values
                         if not cfg.rgb_pcd_only:
