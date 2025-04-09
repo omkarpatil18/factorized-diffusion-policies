@@ -24,17 +24,17 @@ class PcdRLBenchRollout(RLBenchRollout):
     def parse_obs(self, obs):
         """parses rlbench obs to extract information"""
         new_cam_viz = {}
-        for rgb_name in RLBENCH_CAMERA_NAMES:
-            cam_im = getattr(obs, rgb_name)
+        for cam_name in RLBENCH_CAMERA_NAMES:
+            cam_im = getattr(obs, cam_name)
             cam_im = cv2.cvtColor(cam_im, cv2.COLOR_RGB2BGR)
             cam_im = rearrange(cam_im, "h w c -> c h w")
-            new_cam_viz["cam_obs_" + rgb_name] = cam_im
+            new_cam_viz["cam_obs_" + cam_name] = cam_im
 
         # perform fps to get the pcd and rgb values
         new_pcd_obs = {}
         new_rgb_obs = {}
-        for rgb_name in self.pcd_names:
-            pcd_data = getattr(obs, rgb_name)
+        for pcd_name in self.pcd_names:
+            pcd_data = getattr(obs, pcd_name)
             context_features = rearrange(
                 torch.tensor(pcd_data, device=self.roll_cfg.device),
                 "x y c -> (x y) c",
@@ -44,23 +44,23 @@ class PcdRLBenchRollout(RLBenchRollout):
             sampled_context_features = torch.gather(
                 context_features, 1, expanded_sampled_inds
             ).float()
-
-            if not self.roll_cfg.pcd_only:
-                # add rgb values
-                rgb_name = "rgb_obs_" + rgb_name.replace("point_cloud", "rgb")
-                rgb_array = rearrange(
-                    np.expand_dims(new_cam_viz[rgb_name], 0), "t c h w -> t h w c"
-                )
-                T, H, W, C = rgb_array.shape
-                new_rgb_obs[rgb_name] = np.take_along_axis(
-                    rgb_array.reshape(T, -1, C),
-                    indices=expanded_sampled_inds.detach().cpu().numpy(),
-                    axis=1,
-                )
-
-            new_pcd_obs["pcd_obs_" + rgb_name] = (
+            new_pcd_obs["pcd_obs_" + pcd_name] = (
                 sampled_context_features  # .detach().cpu().numpy()
             )
+            # rgb
+            if not self.roll_cfg.pcd_only:
+                # add rgb values
+                rgb_name = pcd_name.replace("point_cloud", "rgb")
+                rgb_array = rearrange(
+                    torch.tensor(
+                        new_cam_viz["cam_obs_" + rgb_name]/ 255, device=self.roll_cfg.device
+                    ).unsqueeze(0),
+                    "t c h w -> t h w c",
+                )
+                T, H, W, C = rgb_array.shape
+                new_rgb_obs["rgb_obs_" + rgb_name] = torch.gather(
+                    rgb_array.reshape(T, -1, C), 1, expanded_sampled_inds
+                ).float()
         return new_cam_viz, new_pcd_obs, new_rgb_obs
 
     def init_visual_obs(self, obs):
@@ -75,10 +75,10 @@ class PcdRLBenchRollout(RLBenchRollout):
                     self.cam_obs[cam_name], self.roll_cfg.datasets.n_obs_steps, axis=1
                 )
         # create input structure for pcd obs
-        for rgb_name, pcd in new_pcd_obs.items():
-            self.pcd_obs[rgb_name] = pcd.unsqueeze(0)
-            self.pcd_obs[rgb_name] = torch.repeat_interleave(
-                self.pcd_obs[rgb_name], self.roll_cfg.datasets.n_obs_steps, dim=1
+        for pcd_name, pcd in new_pcd_obs.items():
+            self.pcd_obs[pcd_name] = pcd.unsqueeze(0)
+            self.pcd_obs[pcd_name] = torch.repeat_interleave(
+                self.pcd_obs[pcd_name], self.roll_cfg.datasets.n_obs_steps, dim=1
             )
         # create input structure for rgb obs
         if not self.roll_cfg.pcd_only:
@@ -137,6 +137,6 @@ def main(cfg: OmegaConf):
     rollout = PcdRLBenchRollout(cfg)
     rollout.run()
 
-# ++ckpt_tag=dit_10_dp3 models@_global_=pcd_dit ++datasets.filepath=stack_wine ++pcd_only=true 
+# ++ckpt_tag=dit_10_dp3 models@_global_=pcd_dit ++datasets.filepath=stack_wine ++pcd_only=true
 if __name__ == "__main__":
     main()
