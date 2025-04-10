@@ -14,9 +14,9 @@ from models.pcd_encoder.pointnet_extractor import DP3Encoder
 from utils.misc import RLBENCH_CAMERA_NAMES, RLBENCH_PCD_NAMES
 
 # terrible sins- hardcoding the cam/pcd names used by the base model
-BASE_CAMERA_NAMES= ["front_rgb"]
-BASE_PCD_NAMES= ["front_point_cloud"]
-MM_PCD_ONLY= False
+BASE_CAMERA_NAMES = ["front_rgb"]
+BASE_PCD_NAMES = ["front_point_cloud"]
+
 
 class PcdGdnDiffusionPolicy(ModuleAttrMixin):
     """Internal composition of pcd and vision models"""
@@ -34,12 +34,13 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         rob_obs_keys,
         env_obs_keys,
         pcd_only,
-        mm_cond_mod, # used to init the encoder for the base model
+        mm_cond_mod,  # used to init the encoder for the base model
         rgb_pcd_only=False,
         num_inference_steps=None,
         visual=True,
         camera_names=RLBENCH_CAMERA_NAMES,
         pcd_names=RLBENCH_PCD_NAMES,
+        mm_pcd_only=True,  # if the mm models needs rgb values with pcd
         **kwargs,
     ):
         super().__init__()
@@ -66,6 +67,7 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         self.pcd_names = pcd_names
         self.pcd_only = pcd_only
         self.rgb_pcd_only = rgb_pcd_only
+        self.mm_pcd_only = mm_pcd_only
         self.kwargs = kwargs
 
         # init the encoder based on mm cond modality
@@ -73,7 +75,8 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         self.mm_backbones = {}
         if mm_cond_mod == "pcd":
             for pcd_name in BASE_PCD_NAMES:
-                self.mm_backbones[pcd_name] = DP3Encoder(pcd_only=MM_PCD_ONLY)
+                print(mm_pcd_only)
+                self.mm_backbones[pcd_name] = DP3Encoder(pcd_only=mm_pcd_only)
         elif mm_cond_mod == "vision":
             for cam in BASE_CAMERA_NAMES:
                 self.mm_backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
@@ -87,7 +90,9 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
             num_inference_steps = noise_scheduler.config.num_train_timesteps
         self.num_inference_steps = num_inference_steps
 
-    def get_model_pred(self, trajectory, t, c_rob, im=None, rgb=None, pcd=None, mm_cond=None):
+    def get_model_pred(
+        self, trajectory, t, c_rob, im=None, rgb=None, pcd=None, mm_cond=None
+    ):
         """Return model's prediction"""
 
         gdn = self.g_model(
@@ -159,12 +164,13 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
 
         rgb = {}
         for cam in self.camera_names:
-            rgb["rgb_obs_" + cam] = nobs_dict["rgb_obs_" + cam]
+            if cam.replace("rgb", "point_cloud") in self.pcd_names:
+                rgb["rgb_obs_" + cam] = nobs_dict["rgb_obs_" + cam]
 
         pcd = {}
         for pcd_name in self.pcd_names:
             pcd["pcd_obs_" + pcd_name] = nobs_dict["pcd_obs_" + pcd_name]
-        
+
         # get the cond emb for the base model
         mm_cond = self.get_mm_cond(nobs_dict)
 
@@ -182,8 +188,8 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         nsample = self.conditional_sample(
             condition_data=cond_data,
             c_rob=rob_obs,
-            im=im, # whole img rgb
-            rgb=rgb, # rgb for pts sampled using fps
+            im=im,  # whole img rgb
+            rgb=rgb,  # rgb for pts sampled using fps
             pcd=pcd,
             mm_cond=mm_cond,
             **self.kwargs,
@@ -219,7 +225,7 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         pcd = {}
         for pcd_name in self.pcd_names:
             pcd["pcd_obs_" + pcd_name] = nbatch["pcd_obs_" + pcd_name]
-        
+
         # get the cond emb for the base model
         mm_cond = self.get_mm_cond(nbatch)
 
@@ -240,10 +246,10 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
             trajectory=noisy_trajectory,
             t=timesteps,
             c_rob=rob_obs,
-            im=im, # whole img rgb
-            rgb=rgb, # rgb for pts sampled using fps
+            im=im,  # whole img rgb
+            rgb=rgb,  # rgb for pts sampled using fps
             pcd=pcd,
-            mm_cond=mm_cond
+            mm_cond=mm_cond,
         )
         pred_type = self.noise_scheduler.config.prediction_type
         if pred_type == "epsilon":
@@ -258,7 +264,6 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         loss = loss.mean()
         return loss
 
-
     def get_mm_cond(self, nbatch):
         """returns the cond emb for the base vision/pcd model"""
 
@@ -267,24 +272,20 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         env_obs = torch.tensor([], device=rob_obs.device)
         if self.env_obs_key in nbatch:
             env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
-        low_dim_cond = torch.concatenate(
-            [rob_obs, env_obs], axis=-1
-        )  # B, O_H, O_Dim
+        low_dim_cond = torch.concatenate([rob_obs, env_obs], axis=-1)  # B, O_H, O_Dim
 
         if self.mm_cond_mod == "pcd":
             pcd_cond = []
             for pcd_name in BASE_PCD_NAMES:
                 pcd = nbatch["pcd_obs_" + pcd_name]
                 B, O_H, N, C = pcd.shape
-                if not MM_PCD_ONLY:
+                if not self.mm_pcd_only:
                     rgb = nbatch["rgb_obs_" + pcd_name.replace("point_cloud", "rgb")]
-                    pcd = torch.concatenate((pcd, rgb), dim=-1) # cat along channel dim
+                    pcd = torch.concatenate((pcd, rgb), dim=-1)  # cat along channel dim
                 pcd = pcd.flatten(end_dim=1)  # merge B and O_H
                 features = self.mm_backbones[pcd_name](pcd)
                 pcd_cond.append(features)  # B*O_H, Hid_dim
-            pcd_cond = torch.concatenate(
-                pcd_cond, axis=-1
-            )  # B*O_H, Hid_dim*NUM_CAM
+            pcd_cond = torch.concatenate(pcd_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
             pcd_cond = pcd_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
             agg_cond = torch.concatenate([low_dim_cond, pcd_cond], axis=-1)
             agg_cond = agg_cond.flatten(start_dim=1)
@@ -297,9 +298,7 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
                 features = self.mm_backbones[cam](cam_img)
                 img_cond.append(features)  # B*O_H, Hid_dim
-            img_cond = torch.concatenate(
-                img_cond, axis=-1
-            )  # B*O_H, Hid_dim*NUM_CAM
+            img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
             img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
             agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
             agg_cond = agg_cond.flatten(start_dim=1)

@@ -53,7 +53,8 @@ class PcdRLBenchRollout(RLBenchRollout):
                 rgb_name = pcd_name.replace("point_cloud", "rgb")
                 rgb_array = rearrange(
                     torch.tensor(
-                        new_cam_viz["cam_obs_" + rgb_name]/ 255, device=self.roll_cfg.device
+                        new_cam_viz["cam_obs_" + rgb_name] / 255,
+                        device=self.roll_cfg.device,
                     ).unsqueeze(0),
                     "t c h w -> t h w c",
                 )
@@ -136,6 +137,7 @@ def main(cfg: OmegaConf):
     OmegaConf.resolve(cfg)
     rollout = PcdRLBenchRollout(cfg)
     rollout.run()
+
 
 # ++ckpt_tag=dit_10_dp3 models@_global_=pcd_dit ++datasets.filepath=stack_wine ++pcd_only=true
 if __name__ == "__main__":

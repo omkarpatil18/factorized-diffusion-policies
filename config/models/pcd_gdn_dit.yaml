@@ -30,6 +30,7 @@ policy:
   n_action_steps: ${n_action_steps}
   n_obs_steps: ${n_obs_steps}
   num_inference_steps: 8
+  mm_pcd_only: true
 
   img_enc:
     output_dim: 512
