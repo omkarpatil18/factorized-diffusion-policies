@@ -71,7 +71,7 @@ class RLBenchRollout(PolicyRollout):
             headless=not roll_cfg.gui,
         )
         env.launch()
-        task = env.get_task(task_file_to_task_class(roll_cfg.datasets.filepath))
+        task = env.get_task(task_file_to_task_class(roll_cfg.task_name))
         print(f"[.] Using cameras {self.camera_names}")
         env_max_reward = 1  # hardcoded as we don't do reward shaping
         episode_returns = []

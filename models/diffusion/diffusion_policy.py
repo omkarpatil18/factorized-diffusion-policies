@@ -136,6 +136,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 )  # B*O_H, Hid_dim*NUM_CAM
                 img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
                 agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+                # agg_cond = img_cond
             else:
                 agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
@@ -204,6 +205,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 )  # B*O_H, Hid_dim*NUM_CAM
                 img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
                 agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+                # agg_cond = img_cond
             else:
                 agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)

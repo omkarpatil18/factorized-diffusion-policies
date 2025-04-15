@@ -25,13 +25,44 @@ sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
 import robomimic.utils.log_utils as LogUtils
 import robomimic.utils.tensor_utils as TensorUtils
 
+
 class PcdRLBenchDataset(RLBenchDataset):
 
-    def __init__(self, data, env_obs_keys, rob_obs_keys, action_keys, frame_stack=1, seq_length=1, pad_frame_stack=True, pad_seq_length=True, get_pad_mask=False, cache_mode=None, mm=False, camera_names = ..., pcd_only=False, rgb_pcd_only=True, pcd_names: list = []):
+    def __init__(
+        self,
+        data,
+        env_obs_keys,
+        rob_obs_keys,
+        action_keys,
+        frame_stack=1,
+        seq_length=1,
+        pad_frame_stack=True,
+        pad_seq_length=True,
+        get_pad_mask=False,
+        cache_mode=None,
+        mm=False,
+        camera_names=...,
+        pcd_only=False,
+        rgb_pcd_only=True,
+        pcd_names: list = [],
+    ):
         self.pcd_names = pcd_names
         self.pcd_only = pcd_only
         self.rgb_pcd_only = rgb_pcd_only
-        super().__init__(data, env_obs_keys, rob_obs_keys, action_keys, frame_stack, seq_length, pad_frame_stack, pad_seq_length, get_pad_mask, cache_mode, mm, camera_names)
+        super().__init__(
+            data,
+            env_obs_keys,
+            rob_obs_keys,
+            action_keys,
+            frame_stack,
+            seq_length,
+            pad_frame_stack,
+            pad_seq_length,
+            get_pad_mask,
+            cache_mode,
+            mm,
+            camera_names,
+        )
 
     def get_item(self, index):
         """
@@ -93,24 +124,24 @@ class PcdRLBenchDataset(RLBenchDataset):
                     rgb_obs_seq = self.get_key_sequence_from_demo(
                         demo_id,
                         index_in_demo=index_in_demo,
-                        keys=["rgb_"+cam],
+                        keys=["rgb_" + cam],
                         num_frames_to_stack=self.n_frame_stack - 1,
                         seq_length=1,
                     )
-                    meta["rgb_obs_" + cam] = np.array(rgb_obs_seq["rgb_"+cam])
-            
+                    meta["rgb_obs_" + cam] = np.array(rgb_obs_seq["rgb_" + cam])
+
             # also send the whole img
             if not self.rgb_pcd_only:
                 for cam in self.camera_names:
                     cam_obs_seq = self.get_key_sequence_from_demo(
                         demo_id,
                         index_in_demo=index_in_demo,
-                        keys=["cam_"+cam],
+                        keys=["cam_" + cam],
                         num_frames_to_stack=self.n_frame_stack - 1,
                         seq_length=1,
                     )
-                    meta["cam_obs_" + cam] = np.array(cam_obs_seq["cam_"+cam])
-                
+                    meta["cam_obs_" + cam] = np.array(cam_obs_seq["cam_" + cam])
+
         # get pcd data
         for pcd_name in self.pcd_names:
             meta["pcd_obs_" + pcd_name] = self.get_key_sequence_from_demo(
@@ -167,7 +198,7 @@ class PcdRLBenchDataset(RLBenchDataset):
                 img_data = {key: np.array(data[key]) for key in cam_keys}
                 normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
 
-        pcd_data = {key: np.array(data[key]) for key in pcd_keys} # already a tensor
+        pcd_data = {key: np.array(data[key]) for key in pcd_keys}  # already a tensor
         normalizer.fit(data=pcd_data, last_n_dims=1, mode=mode, **kwargs)
         return normalizer
 
@@ -182,23 +213,27 @@ def get_datasets(**kwargs):
     if (not cfg.mm) and (not cfg.pcd_only):
         for cam in cfg.camera_names:
             if cam.replace("rgb", "point_cloud") in cfg.pcd_names:
-                data["rgb_"+cam] = []
+                data["rgb_" + cam] = []
         if not cfg.rgb_pcd_only:
             for cam in cfg.camera_names:
-                data["cam_"+cam] = []
+                data["cam_" + cam] = []
 
     for pcd_name in cfg.pcd_names:
         data[pcd_name] = []
 
     data["path"] = []
+    skipped = 0
     task_folder = join(DATA_DIR, cfg.folder.replace("_", ""), cfg.filepath)
     for dir in listdir(task_folder):  # variations
         eps_path = join(task_folder, dir, "episodes")
         with tqdm(total=len(listdir(eps_path))) as pbar:
             for ep in listdir(eps_path):  # episodes
+                if skipped < cfg.skip_data:
+                    skipped += 1
+                    continue
                 ep_path = join(eps_path, ep)
                 data["path"].append(ep_path)
-                
+
                 # store samples inds to get rgb
                 sampled_inds_dict = {}
 
@@ -224,15 +259,23 @@ def get_datasets(**kwargs):
                         pcd_data = np.array(data[pcd_name][-1])
                         context_features = einops.rearrange(
                             torch.tensor(pcd_data, device=device),
-                            "t x y c -> t (x y) c"
+                            "t x y c -> t (x y) c",
                         )
-                        sampled_inds = dgl_geo.farthest_point_sampler(context_features, 1024).long()
-                        expanded_sampled_inds = sampled_inds.unsqueeze(-1).expand(-1, -1, 3)
-                        sampled_inds_dict[pcd_name.replace("point_cloud", "")] = expanded_sampled_inds
+                        sampled_inds = dgl_geo.farthest_point_sampler(
+                            context_features, 1024
+                        ).long()
+                        expanded_sampled_inds = sampled_inds.unsqueeze(-1).expand(
+                            -1, -1, 3
+                        )
+                        sampled_inds_dict[pcd_name.replace("point_cloud", "")] = (
+                            expanded_sampled_inds
+                        )
                         sampled_context_features = torch.gather(
                             context_features, 1, expanded_sampled_inds
                         ).float()
-                        data[pcd_name][-1] = sampled_context_features.detach().cpu().numpy()
+                        data[pcd_name][-1] = (
+                            sampled_context_features.detach().cpu().numpy()
+                        )
 
                 if (not cfg.mm) and (not cfg.pcd_only):
                     for cam in cfg.camera_names:  # cameras
@@ -248,21 +291,30 @@ def get_datasets(**kwargs):
                         rgb_img_array = []
                         for img in cam_imgs:
                             im = np.asarray(cv2.imread(img), dtype=np.float32)
-                            rgb_img_array.append(im/255)
+                            rgb_img_array.append(im / 255)
                         rgb_img_array = np.array(rgb_img_array)
 
                         if cam.replace("rgb", "point_cloud") in cfg.pcd_names:
                             T, H, W, C = rgb_img_array.shape
-                            rgb_array = np.take_along_axis(rgb_img_array.reshape(T, -1, C), indices=sampled_inds_dict[cam.replace("rgb", "")].detach().cpu().numpy(), axis=1)
-                            data["rgb_"+cam].append(rgb_array)
+                            rgb_array = np.take_along_axis(
+                                rgb_img_array.reshape(T, -1, C),
+                                indices=sampled_inds_dict[cam.replace("rgb", "")]
+                                .detach()
+                                .cpu()
+                                .numpy(),
+                                axis=1,
+                            )
+                            data["rgb_" + cam].append(rgb_array)
 
                         # send the whole img, not just the sampled values
                         if not cfg.rgb_pcd_only:
-                            cam_array = np.einsum("t h w c -> t c h w", rgb_img_array)  # channel last
-                            data["cam_"+cam].append(cam_array)                        
+                            cam_array = np.einsum(
+                                "t h w c -> t c h w", rgb_img_array
+                            )  # channel last
+                            data["cam_" + cam].append(cam_array)
 
                 pbar.update(1)
-            
+
             # validate the data
             # cmd file num check: du -a | sed '/.*\.\/.*\/.*/!d' | cut -d/ -f2 | sort | uniq -c
             dataset_len = len(data[low_dim_keys[0]])
@@ -274,8 +326,10 @@ def get_datasets(**kwargs):
                             len(data[key][i]) == ep_len
                         ), f"unequal ep len for ep {data['path'][i]} for {key}"
 
+    print(f"XXX Skipped {skipped} datapoints")
+
     # train test split
-    mask = np.full(dataset_len, False)
+    mask = np.full(dataset_len, False) 
     mask[: int(dataset_len * 0.8)] = True
     # shuffling turned off so that cm training (= mm training
     # np.random.shuffle(mask)
@@ -284,6 +338,7 @@ def get_datasets(**kwargs):
 
     # few-shot spec
     train_dataset_len = len(train_data[low_dim_keys[0]])
+    assert cfg.max_demos <= train_dataset_len, "Not enough datapoints"
     fs_mask = np.full(train_dataset_len, False)
     fs_mask[: int(cfg.max_demos)] = True
     # shuffling turned off so that cm training (= mm training

@@ -19,7 +19,7 @@ import robomimic.utils.file_utils as FileUtils
 
 
 # code modified from robomimic
-def playback_dataset(dataset_path, write_video=False, cap_n=None):
+def playback_dataset(dataset_path, write_video=True, cap_n=None):
     # We fill in the automatic values
     env_meta = FileUtils.get_env_metadata_from_dataset(dataset_path=dataset_path)
     env_type = EnvUtils.get_env_type(env_meta=env_meta)
@@ -51,14 +51,7 @@ def playback_dataset(dataset_path, write_video=False, cap_n=None):
     if cap_n is not None:
         demos = demos[:cap_n]
 
-    # maybe dump video
-    video_writer = None
-    if write_video:
-        video_writer = imageio.get_writer(
-            os.path.join(DATA_DIR, "playback_dataset.mp4"), fps=20
-        )
-
-    for ind in range(len(demos)):
+    for ind in range(10):
         ep = demos[ind]
         print("Playing back episode: {}".format(ep))
 
@@ -69,6 +62,21 @@ def playback_dataset(dataset_path, write_video=False, cap_n=None):
             initial_state["model"] = f["data/{}".format(ep)].attrs["model_file"]
 
         actions = None
+
+        # maybe dump video
+        video_writer = None
+        if write_video:
+            video_writer = imageio.get_writer(
+                os.path.join(
+                    HOME,
+                    "src",
+                    "compositional_robotics",
+                    "envs",
+                    "outputs",
+                    f"playback_dataset_{ind}.mp4",
+                ),
+                fps=20,
+            )
 
         playback_trajectory_with_env(
             env=env,
@@ -90,8 +98,9 @@ def playback_dataset(dataset_path, write_video=False, cap_n=None):
 if __name__ == "__main__":
     playback_dataset(
         # dataset_path=f"{DATA_DIR}/robomimic/lift_low_dim.hdf5",
-        # dataset_path=f"{DATA_DIR}/robomimic/lift_low_dim.hdf5",
-        dataset_path=f"{DATA_DIR}/robomimic/square_low_dim.hdf5",
+        # dataset_path=f"{DATA_DIR}/robomimic/can_img.hdf5",
+        dataset_path=f"{DATA_DIR}robomimic/can_low_dim.hdf5",
+        # dataset_path=f"{DATA_DIR}/robomimic/square_low_dim.hdf5",
         # dataset_path=f"{DATA_DIR}/robomimic/toolhang_low_dim.hdf5",
         # write_video=True,
         # cap_n=4,

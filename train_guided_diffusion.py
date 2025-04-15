@@ -49,7 +49,7 @@ class TrainGuidedDiffusion(TrainDiffusion):
                         CKPT_DIR, "results", cfg.datasets.folder, cfg.datasets.filepath
                     ),
                     ckpt_name=cfg.mm_bb,
-                    # ckpt_tag=["latest.ckpt"]
+                    # ckpt_tag=["latest.ckpt"],
                     ckpt_tag=["min-val-loss", ".ckpt"],
                     # ckpt_tag=["min-test-action-mse-error", ".ckpt"],
                 )
