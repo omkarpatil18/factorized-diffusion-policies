@@ -51,11 +51,13 @@ policy:
     num_heads: 6 #${eval:'6 if ${codig} else 12'}
     camera_names: ${datasets.camera_names}
     pcd_names: ${datasets.pcd_names}
+    rgb_pcd_only: ${policy.rgb_pcd_only}
+    pcd_only: ${policy.pcd_only}
   
   m_model: # base model
     _target_: models.ctrl_diffusion.ctrl_dit.BaseDiT
     action_dim: ${action_dim}
-    obs_dim: ${eval:'(8 + ${policy.pcd_enc.output_dim}*1)*${n_obs_steps} if "${mm_cond_mod}"=="pcd" else (8 + ${policy.img_enc.output_dim}*1)*${n_obs_steps}'} # hardcoding num cams
+    obs_dim: ${eval:'(8 + ${policy.pcd_enc.output_dim}*1)*${n_obs_steps} if "${mm_cond_mod}"=="pcd" else ${eval:'(8 + ${policy.img_enc.output_dim}*1)*${n_obs_steps} if "${mm_cond_mod}"=="vision" else 8*${n_obs_steps}'}'} # terrible sin but works
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 

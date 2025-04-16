@@ -15,6 +15,7 @@ from models.unet.conv1d_components import make_zero_conv
 from models.gdn_diffusion.gdn_dit import GdnDiT
 from models.pcd_encoder.pointnet_extractor import DP3Encoder
 
+
 class PcdGdnDiT(nn.Module):
     """
     Implements learnable pcd/vision guidance
@@ -38,6 +39,8 @@ class PcdGdnDiT(nn.Module):
         in_channels=3,
         camera_names=RLBENCH_CAMERA_NAMES,
         pcd_names=RLBENCH_PCD_NAMES,
+        pcd_only= True,
+        rgb_pcd_only=False,
         **kwargs
     ):
         super().__init__()
@@ -47,33 +50,41 @@ class PcdGdnDiT(nn.Module):
         self.visual = visual
         self.camera_names = camera_names
         self.pcd_names = pcd_names
+        self.rgb_pcd_only = rgb_pcd_only
+        self.pcd_only = pcd_only
 
         """
         >> stacking temporal dim and different obs modalities horizontally
         >> separate patch embedders for different cameras/pcds
         """
-        self.x_img_embedders = nn.ModuleDict({})
-        for cam in camera_names:
-            self.x_img_embedders[cam] = PatchEmbed(
-                input_size,
-                patch_size,
-                in_channels,
-                hidden_size,
-                bias=True,
+        if not self.rgb_pcd_only:
+            self.x_img_embedders = nn.ModuleDict({})
+            for cam in camera_names:
+                self.x_img_embedders[cam] = PatchEmbed(
+                    input_size,
+                    patch_size,
+                    in_channels,
+                    hidden_size,
+                    bias=True,
+                )
+            num_patches = self.x_img_embedders[camera_names[0]].num_patches * len(
+                camera_names
             )
+        else:
+            num_patches = 0
 
         self.x_pcd_embedders = nn.ModuleDict({})
         for pcd_name in pcd_names:
-            self.x_pcd_embedders[pcd_name] = DP3Encoder(pcd_only=True, out_channels=hidden_size)
+            self.x_pcd_embedders[pcd_name] = DP3Encoder(
+                pcd_only=not self.pcd_only, out_channels=hidden_size
+            )
 
         self.x_rob_obs_embedder = nn.Linear(
             in_features=rob_obs_dim, out_features=hidden_size
         )
-        num_patches = self.x_img_embedders[camera_names[0]].num_patches * len(
-            camera_names
+        self.context_len = (
+            num_patches * n_obs_steps + len(pcd_names) * n_obs_steps + n_obs_steps
         )
-        self.context_len = num_patches * n_obs_steps + len(pcd_names)* n_obs_steps  + n_obs_steps
-
         # zero conv
         self.zero_wrap = nn.ModuleList(
             [
@@ -89,12 +100,6 @@ class PcdGdnDiT(nn.Module):
             torch.randn(1, self.context_len, hidden_size) * 0.02,
             requires_grad=True,
         )
-
-        # # Will use fixed sin-cos embedding:
-        # self.pos_embed = nn.Parameter(
-        #     torch.zeros(1, self.context_len, hidden_size),
-        #     requires_grad=False,
-        # )
 
         self.t_embedder = TimestepEmbedder(hidden_size)
         self.y_embedder = nn.Linear(
@@ -123,18 +128,13 @@ class PcdGdnDiT(nn.Module):
 
         self.apply(_basic_init)
 
-        # # Initialize (and freeze) pos_embed by sin-cos embedding:
-        # pos_embed = get_2d_sincos_pos_embed(
-        #     self.pos_embed.shape[-1], int(self.context_len**0.5)
-        # )
-        # self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
-
         # Initialize patch_embed like nn.Linear (instead of nn.Conv2d):
         if self.visual:
-            for cam in self.camera_names:
-                w = self.x_img_embedders[cam].proj.weight.data
-                nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
-                nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
+            if not self.rgb_pcd_only:
+                for cam in self.camera_names:
+                    w = self.x_img_embedders[cam].proj.weight.data
+                    nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
+                    nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
         else:
             nn.init.normal_(self.x_env_obs_embedder.weight, std=0.02)
 
@@ -162,31 +162,36 @@ class PcdGdnDiT(nn.Module):
         pcd: {pcd_name: (B, n_obs_steps, N, c)} dict of pcd obs
         """
         x_rob_obs = self.x_rob_obs_embedder(c_rob)  # N, n_obs_steps, hidden_dim
-        # img obs
-        x_im = []
-        for cam in self.camera_names:
-            cam_img = im["cam_obs_" + cam]
-            B, O_H, C, H, W = cam_img.shape
-            cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-            features = self.x_img_embedders[cam](cam_img)
-            x_im.append(
-                features.reshape(B, -1, self.hidden_size)
-            )  # B, O_H, Hid_dim
-        x_im = torch.concatenate(x_im, axis=1)  # B, O_H*NUM_CAM, Hid_dim
-
+        
         # pcd obs
         x_pcd = []
         for pcd_name in self.pcd_names:
             pc = pcd["pcd_obs_" + pcd_name]
             B, O_H, N, C = pc.shape
+            if self.pcd_only:
+                rg = rgb["rgb_obs_" + pcd_name.replace("point_cloud", "rgb")]
+                pc = torch.concatenate((pc, rg), dim=-1) # cat along channel dim
             pc = pc.flatten(end_dim=1)  # merge B and O_H
             features = self.x_pcd_embedders[pcd_name](pc)
-            x_pcd.append(
-                features.reshape(B, -1, self.hidden_size)
-            )  # B, O_H, Hid_dim
+            x_pcd.append(features.reshape(B, -1, self.hidden_size))  # B, O_H, Hid_dim
         x_pcd = torch.concatenate(x_pcd, axis=1)  # B, O_H*NUM_CAM, Hid_dim
 
-        x = torch.concatenate((x_im, x_pcd, x_rob_obs), dim=1)
+        # img obs
+        x_im = []
+        if not self.rgb_pcd_only:
+            for cam in self.camera_names:
+                cam_img = im["cam_obs_" + cam]
+                B, O_H, C, H, W = cam_img.shape
+                cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
+                features = self.x_img_embedders[cam](cam_img)
+                x_im.append(
+                    features.reshape(B, -1, self.hidden_size)
+                )  # B, O_H, Hid_dim
+            x_im = torch.concatenate(x_im, axis=1)  # B, O_H*NUM_CAM, Hid_dim
+            x = torch.concatenate((x_im, x_pcd, x_rob_obs), dim=1)
+        else:
+            x = torch.concatenate((x_pcd, x_rob_obs), dim=1)
+
         x += self.pos_embed
         cond = self.y_embedder(a)  # N, action_dim*O_H
 

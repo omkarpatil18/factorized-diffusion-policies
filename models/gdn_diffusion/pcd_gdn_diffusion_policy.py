@@ -77,14 +77,18 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
             for pcd_name in BASE_PCD_NAMES:
                 print(mm_pcd_only)
                 self.mm_backbones[pcd_name] = DP3Encoder(pcd_only=mm_pcd_only)
+            self.mm_backbones = nn.ModuleDict(self.mm_backbones)
+            for param in self.mm_backbones.parameters():
+                param.requires_grad = False
         elif mm_cond_mod == "vision":
             for cam in BASE_CAMERA_NAMES:
                 self.mm_backbones[cam] = replace_bn_with_gn(get_resnet("resnet18"))
-        else:
-            raise NotImplementedError
-        self.mm_backbones = nn.ModuleDict(self.mm_backbones)
-        for param in self.mm_backbones.parameters():
-            param.requires_grad = False
+            self.mm_backbones = nn.ModuleDict(self.mm_backbones)
+            for param in self.mm_backbones.parameters():
+                param.requires_grad = False
+        elif mm_cond_mod == "proprio":
+            print("=D=D=D No backbone used for proprio mm cond ...")
+            pass  # no backbone
 
         if num_inference_steps is None:
             num_inference_steps = noise_scheduler.config.num_train_timesteps
@@ -159,8 +163,9 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         # setup the cond modalities
         rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
         im = {}
-        for cam in self.camera_names:
-            im["cam_obs_" + cam] = nobs_dict["cam_obs_" + cam]
+        if not self.rgb_pcd_only:
+            for cam in self.camera_names:
+                im["cam_obs_" + cam] = nobs_dict["cam_obs_" + cam]
 
         rgb = {}
         for cam in self.camera_names:
@@ -214,8 +219,9 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
         # setup the cond modalities
         rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
         im = {}
-        for cam in self.camera_names:
-            im["cam_obs_" + cam] = nbatch["cam_obs_" + cam]
+        if not self.rgb_pcd_only:
+            for cam in self.camera_names:
+                im["cam_obs_" + cam] = nbatch["cam_obs_" + cam]
 
         rgb = {}
         for cam in self.camera_names:
@@ -301,6 +307,10 @@ class PcdGdnDiffusionPolicy(ModuleAttrMixin):
             img_cond = torch.concatenate(img_cond, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
             img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
             agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
+            agg_cond = agg_cond.flatten(start_dim=1)
+
+        elif self.mm_cond_mod == "proprio":
+            agg_cond = low_dim_cond
             agg_cond = agg_cond.flatten(start_dim=1)
 
         return agg_cond
