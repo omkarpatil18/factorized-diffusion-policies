@@ -1,0 +1,38 @@
+_target_: datasets.real_robot.get_datasets
+folder: real_robot
+filepath: block_pick
+# obs_dim: ${eval:'${get_rob_obs_dim:'${filepath}'} if ${mm} else ${get_rob_obs_dim:'${filepath}'} + ${get_env_obs_dim:'${filepath}'}'}
+# action_dim: ${get_action_dim:'${filepath}'}
+obs_dim: 9
+action_dim: 9
+n_obs_steps: 2
+n_action_steps: 16 
+max_demos: ${max_demos}
+visual: true
+
+# following are used from robomimic
+num_data_workers : 0  
+# One of ["all", "low_dim", or None]. Set to "all" to cache entire hdf5 in memory - this is 
+# by far the fastest for data loading. Set to "low_dim" to cache all non-image data. Set
+# to None to use no caching - in this case, every batch sample is retrieved via file i/o.
+# You should almost never set this to None, even for large image datasets.
+hdf5_cache_mode : "low_dim"
+
+# used for parallel data loading
+hdf5_use_swmr : True
+
+# length of experience sequence to fetch from the dataset
+# and whether to pad the beginning / end of the sequence at boundaries of trajectory in dataset
+seq_length : ${n_action_steps}
+pad_seq_length : True
+frame_stack : ${n_obs_steps}
+pad_frame_stack : True
+
+# keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
+# require additional keys from each trajectory in the hdf5, they should be specified here.
+action_keys : ["joint_states"]
+rob_obs_keys : ["joint_states"]
+env_obs_keys: []
+camera_names: ["wrist_rgb", "front_rgb"]
+# one of [None, "last"] - set to "last" to include goal observations in each batch
+goal_mode : null

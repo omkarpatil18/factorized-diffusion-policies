@@ -79,7 +79,9 @@ class LinearNormalizer(DictOfTensorMixin):
         ori_mode = mode
         if isinstance(data, dict):
             for key, value in data.items():
-                if "js" in key or "joint_position" in key:  # custom limits
+                if (
+                    "js" in key or "joint_position" in key or "joint_states" in key
+                ):  # custom limits
                     mode += "_joint"
                 if "gripper_open" in key:  # rlbench
                     mode += "_rlb_gripper"
