@@ -17,6 +17,7 @@ visual: ${datasets.visual}
 load_from: null # resume training
 pcd_only: false # only pcd data, no rgb
 mm_cond_mod: "proprio" # options: proprio, vision, pcd (cond for the base model)
+gdn1_bb: null # gdn1 backbone
 
 dataloader:
   batch_size: ${eval:'64 if ${visual} else 256'}
