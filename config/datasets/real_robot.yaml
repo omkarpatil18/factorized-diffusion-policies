@@ -33,6 +33,6 @@ pad_frame_stack : True
 action_keys : ["joint_states"]
 rob_obs_keys : ["joint_states"]
 env_obs_keys: []
-camera_names: ["wrist_rgb", "front_rgb"]
+camera_names: ["wrist_img", "front_img"]
 # one of [None, "last"] - set to "last" to include goal observations in each batch
 goal_mode : null

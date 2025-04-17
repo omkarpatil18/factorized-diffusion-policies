@@ -28,6 +28,8 @@ class RealRobotDataset(torch.utils.data.Dataset):
         max_demos,
         env_obs_keys,
         rob_obs_keys,
+        mm,
+        camera_names,
         frame_stack=1,
         seq_length=1,
         pad_frame_stack=True,
@@ -43,6 +45,9 @@ class RealRobotDataset(torch.utils.data.Dataset):
         self._hdf5_file = None
         self.max_demos = max_demos
         self.env_obs_keys = env_obs_keys
+        self.rob_obs_keys = rob_obs_keys
+        self.mm = mm
+        self.camera_names = camera_names
         self.rob_obs_keys = rob_obs_keys
 
         assert hdf5_cache_mode in ["all", "low_dim", None]
@@ -245,8 +250,7 @@ class RealRobotDataset(torch.utils.data.Dataset):
             return self.getitem_cache[index]
         return self.get_item(index)
 
-    def get_item(self, index):
-        """Overriding implementation of getitem from SequenceDataset."""
+    def get_low_dim_item(self, index):
 
         demo_id = self._index_to_demo_id[index]
         demo_start_index = self._demo_id_to_start_indices[demo_id]
@@ -273,7 +277,6 @@ class RealRobotDataset(torch.utils.data.Dataset):
             num_frames_to_stack=self.n_frame_stack - 1,
             seq_length=1,
         )
-
         rob_obs_seq, _ = self.get_sequence_from_demo(
             demo_id,
             index_in_demo=index_in_demo,
@@ -290,6 +293,34 @@ class RealRobotDataset(torch.utils.data.Dataset):
         meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
             (list(rob_obs_seq.values())), axis=1
         )
+        return meta
+
+    def get_item(self, index):
+        """Overriding implementation of getitem from SequenceDataset."""
+
+        demo_id = self._index_to_demo_id[index]
+        demo_start_index = self._demo_id_to_start_indices[demo_id]
+
+        # start at offset index if not padding for frame stacking
+        demo_index_offset = 0 if self.pad_frame_stack else (self.n_frame_stack - 1)
+        index_in_demo = index - demo_start_index + demo_index_offset
+
+        meta = self.get_low_dim_item(index)
+
+        # get images
+        if not self.mm:
+            for cam in self.camera_names:
+                cam_obs_seq, _ = self.get_sequence_from_demo(
+                    demo_id,
+                    index_in_demo=index_in_demo,
+                    keys=[cam],
+                    num_frames_to_stack=self.n_frame_stack - 1,
+                    seq_length=1,
+                )
+                meta["cam_obs_" + cam] = (
+                    np.moveaxis(np.array(cam_obs_seq[cam]), -1, -3)[..., ::-1] / 255.0
+                )
+
         return meta
 
     def get_sequence_from_demo(
@@ -359,13 +390,22 @@ class RealRobotDataset(torch.utils.data.Dataset):
 
         # iterate over the dataset
         for seq_idx in range(len(self)):
-            for key, val in self[seq_idx].items():
+            for key, val in self.get_low_dim_item(seq_idx).items():
                 data[key].append(val)
 
         data = {
             key: np.array(value) for key, value in data.items()
         }  # action is already normalized
         normalizer.fit(data=data, last_n_dims=1, mode=mode, **kwargs)
+
+        if not self.mm:
+            img_keys = []
+            for cam in self.camera_names:
+                img_keys.append("cam_obs_" + cam)
+            # use the first image in the dataset
+            img_data = self.get_item(0)
+            img_data = {key: img_data[key] for key in img_keys}
+            normalizer.fit(data=img_data, last_n_dims=3, mode=mode, **kwargs)
         return normalizer
 
 
@@ -385,6 +425,8 @@ def get_datasets(**kwargs):
         hdf5_cache_mode=config.hdf5_cache_mode,
         hdf5_use_swmr=config.hdf5_use_swmr,
         max_demos=config.max_demos,
+        mm=config.mm,
+        camera_names=config.camera_names,
     )
 
     train_dataset = RealRobotDataset(
