@@ -1,0 +1,54 @@
+defaults:
+  - models@_here_: dit
+  - datasets: real_robot
+  - _self_
+  # - override hydra/hydra_logging: disabled  
+  # - override hydra/job_logging: disabled 
+
+name: real_robot_rollout
+exp_name: codig
+num_rollouts: 10
+compose: false
+ckpt_tag: "dit"
+device: "cuda:0"
+num_inference_steps: 8
+gui: false
+save_video: false
+task_name: ${datasets.filepath} # filler
+action_keys: ${datasets.action_keys}
+env_obs_keys: ${datasets.env_obs_keys}
+rob_obs_keys: ${datasets.rob_obs_keys} 
+max_traj_len: 2000
+rollout_steps: 8
+max_demos: null # filler
+mm_bb: null # motion 
+mm: false # true only for mm-only rollouts
+comp_weights: null
+ula: false
+visual: ${datasets.visual}
+seed: 10042
+codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
+train_class: ${policy._target_}
+
+
+logging:
+  project: codig
+  resume: True
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}", "${ckpt_tag}", "${comp_weights}"]
+  id: null
+  group: null
+
+multi_run:
+  run_dir: rollout/results/${datasets.folder}/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}_${task_name}
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: rollout/results/${datasets.folder}/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}
+  sweep:
+    dir: rollout/results/${datasets.folder}/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${comp_weights}
+    subdir: ${hydra.job.num}

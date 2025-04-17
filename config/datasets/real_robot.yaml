@@ -1,6 +1,6 @@
 _target_: datasets.real_robot.get_datasets
 folder: real_robot
-filepath: block_pick
+filepath: block_pick_and_place
 # obs_dim: ${eval:'${get_rob_obs_dim:'${filepath}'} if ${mm} else ${get_rob_obs_dim:'${filepath}'} + ${get_env_obs_dim:'${filepath}'}'}
 # action_dim: ${get_action_dim:'${filepath}'}
 obs_dim: 9

@@ -153,7 +153,14 @@ class RealRobotDataset(torch.utils.data.Dataset):
             )
             # get obs
             for k in keys_in_memory:
-                all_data[ep][k] = hdf5_file["data/{}/{}".format(ep, k)][()]
+                if k == "joint_states":
+                    all_data[ep][k] = np.array(
+                        hdf5_file["data/{}/{}".format(ep, k)][()]
+                    )[:, 0, :]
+                else:
+                    all_data[ep][k] = np.array(
+                        hdf5_file["data/{}/{}".format(ep, k)][()]
+                    )
         return all_data
 
     def load_demo_info(self, demos=None):
