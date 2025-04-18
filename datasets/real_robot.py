@@ -1,5 +1,6 @@
 import os
 import sys
+import cv2
 import numpy as np
 import hydra
 import pathlib
@@ -8,6 +9,7 @@ from omegaconf import OmegaConf
 from types import SimpleNamespace
 import torch.utils.data
 from contextlib import contextmanager
+import torch.nn.functional as F
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import DATA_DIR, HOME, set_seed
@@ -320,6 +322,9 @@ class RealRobotDataset(torch.utils.data.Dataset):
                 meta["cam_obs_" + cam] = (
                     np.moveaxis(np.array(cam_obs_seq[cam]), -1, -3)[..., ::-1] / 255.0
                 )
+                # downsample_imgs(
+                #     np.moveaxis(np.array(cam_obs_seq[cam]), -1, -3)[..., ::-1] / 255.0
+                # )
 
         return meta
 
@@ -435,6 +440,18 @@ def get_datasets(**kwargs):
         rob_obs_keys=config.rob_obs_keys,
     )
     return train_dataset, None
+
+
+def downsample_imgs(imgs, size=(96, 96)):
+    return np.stack(
+        [
+            np.stack(
+                [cv2.resize(ch, size, interpolation=cv2.INTER_LINEAR) for ch in img],
+                axis=0,
+            )
+            for img in imgs
+        ]
+    )
 
 
 @hydra.main(

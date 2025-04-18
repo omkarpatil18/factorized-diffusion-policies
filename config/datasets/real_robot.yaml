@@ -3,14 +3,15 @@ folder: real_robot
 filepath: block_pick_and_place
 # obs_dim: ${eval:'${get_rob_obs_dim:'${filepath}'} if ${mm} else ${get_rob_obs_dim:'${filepath}'} + ${get_env_obs_dim:'${filepath}'}'}
 # action_dim: ${get_action_dim:'${filepath}'}
-obs_dim: 9
+obs_dim: ${eval:'9 if ${mm} else 9 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
 action_dim: 9
 n_obs_steps: 2
 n_action_steps: 16 
 max_demos: ${max_demos}
 visual: true
+mm: ${mm}
 
-# following are used from robomimic
+# following are used from robomimic  
 num_data_workers : 0  
 # One of ["all", "low_dim", or None]. Set to "all" to cache entire hdf5 in memory - this is 
 # by far the fastest for data loading. Set to "low_dim" to cache all non-image data. Set
