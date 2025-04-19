@@ -9,14 +9,15 @@ from typing import Optional, Callable, Any
 import copy
 import json
 import numbers
-import mujoco
+# import mujoco
 import re
 
-# HOME = "/home/local/ASUAD/opatil3/"
-# DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
-HOME = "/home/local/ASURITE/opatil3/"
-DATA_DIR = "/mount/scratch3/omkar/datasets/"
-CKPT_DIR = "/mount/scratch3/omkar/training"
+HOME = "/home/local/ASUAD/opatil3/"
+DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
+CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
+# HOME = "/home/local/ASURITE/opatil3/"
+# DATA_DIR = "/mount/scratch3/omkar/datasets/"
+# CKPT_DIR = "/mount/scratch3/omkar/training"
 
 RLBENCH_CAMERA_NAMES = [
     "front_rgb",
@@ -135,6 +136,8 @@ def get_rob_obs_dim(filepath):
         return 9
     if re.match(r"antmaze", filepath):
         return 16
+    if re.match(r"block_pick", filepath):
+        return 9
     # rlbench
     return 8
 
@@ -158,6 +161,8 @@ def get_action_dim(filepath):
         return 7
     if re.match(r"antmaze", filepath):
         return 8
+    if re.match(r"block_pick", filepath):
+        return 9
     # rlbench
     return 8
 
