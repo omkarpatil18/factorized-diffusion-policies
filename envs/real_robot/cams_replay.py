@@ -12,7 +12,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 from utils.misc import HOME
 
-TASK = "block_pick_and_place"
+TASK = "block_pick"
 h5_path = Path(f"{HOME}datasets/compositional_robotics/real_robot/{TASK}.h5")
 save_dir = Path(f"{HOME}/src/compositional_robotics/envs/outputs/real_robot/")
 save_dir.mkdir(exist_ok=True)
@@ -21,8 +21,8 @@ save_dir.mkdir(exist_ok=True)
 def stack_frames_side_by_side(front_imgs, wrist_imgs):
     stacked = []
     for f_img, w_img in zip(front_imgs, wrist_imgs):
-        f = Image.fromarray(f_img[..., ::-1])
-        w = Image.fromarray(w_img[..., ::-1])
+        f = Image.fromarray(f_img)
+        w = Image.fromarray(w_img)
 
         # Resize to same height
         target_h = min(f.height, w.height)
@@ -32,8 +32,7 @@ def stack_frames_side_by_side(front_imgs, wrist_imgs):
         combined = Image.new("RGB", (f.width + w.width, target_h))
         combined.paste(f, (0, 0))
         combined.paste(w, (f.width, 0))
-
-        stacked.append(np.array(combined))  # Convert RGB to BGR
+        stacked.append(np.array(combined))
     return stacked
 
 

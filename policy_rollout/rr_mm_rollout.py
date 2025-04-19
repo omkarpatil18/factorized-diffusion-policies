@@ -18,7 +18,7 @@ from policy_rollout.rollout import PolicyRollout
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
 sys.path.append(os.path.join(HOME, "src/robosuite"))  # for robomimic
 
-TASK = "block_pick_and_place"
+TASK = "block_pick"
 
 
 class RRMMRollout(PolicyRollout):

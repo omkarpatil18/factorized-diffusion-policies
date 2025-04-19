@@ -320,7 +320,7 @@ class RealRobotDataset(torch.utils.data.Dataset):
                     seq_length=1,
                 )
                 meta["cam_obs_" + cam] = (
-                    np.moveaxis(np.array(cam_obs_seq[cam]), -1, -3)[..., ::-1] / 255.0
+                    np.moveaxis(np.array(cam_obs_seq[cam]), -1, -3) / 255.0
                 )
                 # downsample_imgs(
                 #     np.moveaxis(np.array(cam_obs_seq[cam]), -1, -3)[..., ::-1] / 255.0

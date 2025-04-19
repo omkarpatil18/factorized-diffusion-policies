@@ -11,7 +11,7 @@ from bullet_robot_env import BulletRobotEnv
 sim_handle = BulletRobotEnv(gui=True)
 urdf_path = "/home/local/ASUAD/opatil3/src/compositional_robotics/envs/real_robot/franka_panda/panda.urdf"
 rid = sim_handle.load_robot(urdf_path)
-TASK = "block_pick_and_place"
+TASK = "block_pick"
 
 h5_path = Path(f"{HOME}datasets/compositional_robotics/real_robot/{TASK}.h5")
 
