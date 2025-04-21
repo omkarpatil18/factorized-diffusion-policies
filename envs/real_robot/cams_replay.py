@@ -12,17 +12,17 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "../.."))
 
 from utils.misc import HOME
 
-TASK = "block_pick"
+TASK = "put_block_in_bowl"
 h5_path = Path(f"{HOME}datasets/compositional_robotics/real_robot/{TASK}.h5")
-save_dir = Path(f"{HOME}/src/compositional_robotics/envs/outputs/real_robot/")
+save_dir = Path(f"{HOME}/src/compositional_robotics/envs/outputs/real_robot/{TASK}/")
 save_dir.mkdir(exist_ok=True)
 
 
 def stack_frames_side_by_side(front_imgs, wrist_imgs):
     stacked = []
     for f_img, w_img in zip(front_imgs, wrist_imgs):
-        f = Image.fromarray(f_img)
-        w = Image.fromarray(w_img)
+        f = Image.fromarray(f_img)  # [..., ::-1])
+        w = Image.fromarray(w_img)  # [..., ::-1])
 
         # Resize to same height
         target_h = min(f.height, w.height)

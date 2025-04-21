@@ -161,9 +161,9 @@ class RealRobotDataset(torch.utils.data.Dataset):
             # get obs
             for k in keys_in_memory:
                 if k == "joint_states":
-                    all_data[ep][k] = np.array(
-                        hdf5_file["data/{}/{}".format(ep, k)][()]
-                    )[:, 0, :]
+                    all_data[ep][k] = threshold_gripper(
+                        np.array(hdf5_file["data/{}/{}".format(ep, k)][()])[:, 0, :]
+                    )
                 else:
                     all_data[ep][k] = np.array(
                         hdf5_file["data/{}/{}".format(ep, k)][()]
@@ -269,8 +269,16 @@ class RealRobotDataset(torch.utils.data.Dataset):
             num_frames_to_stack=0,
             seq_length=self.seq_length,
         )
-        for key, val in action_seq.items():
-            meta["action_" + key] = val
+
+        meta["action_" + "_".join(self.dataset_keys)] = np.concatenate(
+            (
+                [
+                    action_seq["joint_states"][:, :-1],  # leave out the gripper obs
+                    action_seq["gripper_state"],
+                ]
+            ),
+            axis=1,
+        )
 
         env_obs_seq, _ = self.get_sequence_from_demo(
             demo_id,
@@ -385,11 +393,12 @@ class RealRobotDataset(torch.utils.data.Dataset):
 
     def get_normalizer(self, mode="limits", **kwargs):
         normalizer = LinearNormalizer()
-        data = {"action_" + key: [] for key in self.dataset_keys}
+        data = {
+            "action_" + "_".join(self.dataset_keys): [],
+            "rob_obs_" + "_".join(self.rob_obs_keys): [],
+        }
         if len(self.env_obs_keys) > 0:
             data["env_obs_" + "_".join(self.env_obs_keys)] = []
-        data["rob_obs_" + "_".join(self.rob_obs_keys)] = []
-
         # iterate over the dataset
         for seq_idx in range(len(self)):
             for key, val in self.get_low_dim_item(seq_idx).items():
@@ -437,6 +446,12 @@ def get_datasets(**kwargs):
         rob_obs_keys=config.rob_obs_keys,
     )
     return train_dataset, None
+
+
+def threshold_gripper(batch, threshold=0.039):
+    result = batch[:, :-1].copy()  # first 8 dims
+    result[:, -1] = (batch[:, -1] >= threshold).astype(float)
+    return result
 
 
 def downsample_imgs(imgs, size=(96, 96)):
