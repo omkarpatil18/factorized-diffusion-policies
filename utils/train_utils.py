@@ -54,15 +54,9 @@ class BaseTrainer:
             include_keys = tuple(self.include_keys) + ("_output_dir",)
 
         # to check if the job actually finished
-        if epoch and int(epoch) % 1000 == 0:
+        if epoch and int(epoch) % 100 == 0:
             # save ckpt with a different name
             path = pathlib.Path(self.output_dir).joinpath("checkpoints", f"{tag}_{int(epoch)}.ckpt")
-            open(
-                pathlib.Path(self.output_dir).joinpath(
-                    "checkpoints", f"epoch_{epoch}.txt"
-                ),
-                "w",
-            ).write("codig rocks")
 
         path.parent.mkdir(parents=False, exist_ok=True)
         payload = {"cfg": self.cfg, "state_dicts": dict(), "pickles": dict()}
