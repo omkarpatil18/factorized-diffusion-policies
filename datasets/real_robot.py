@@ -161,9 +161,12 @@ class RealRobotDataset(torch.utils.data.Dataset):
             # get obs
             for k in keys_in_memory:
                 if k == "joint_states":
-                    all_data[ep][k] = threshold_gripper(
-                        np.array(hdf5_file["data/{}/{}".format(ep, k)][()])[:, 0, :]
-                    )
+                    # all_data[ep][k] = threshold_gripper(
+                    #     np.array(hdf5_file["data/{}/{}".format(ep, k)][()])[:, 0, :]
+                    # )
+                    all_data[ep][k] = np.array(
+                        hdf5_file["data/{}/{}".format(ep, k)][()]
+                    )[:, 0, :]
                 else:
                     all_data[ep][k] = np.array(
                         hdf5_file["data/{}/{}".format(ep, k)][()]
@@ -270,15 +273,17 @@ class RealRobotDataset(torch.utils.data.Dataset):
             seq_length=self.seq_length,
         )
 
-        meta["action_" + "_".join(self.dataset_keys)] = np.concatenate(
-            (
-                [
-                    action_seq["joint_states"][:, :-1],  # leave out the gripper obs
-                    action_seq["gripper_state"],
-                ]
-            ),
-            axis=1,
-        )
+        # meta["action_" + "_".join(self.dataset_keys)] = np.concatenate(
+        #     (
+        #         [
+        #             action_seq["joint_states"][:, :-1],  # leave out the gripper obs
+        #             action_seq["gripper_state"],
+        #         ]
+        #     ),
+        #     axis=1,
+        # )
+        for key, val in action_seq.items():
+            meta["action_" + key] = val
 
         env_obs_seq, _ = self.get_sequence_from_demo(
             demo_id,

@@ -3,8 +3,12 @@ folder: real_robot
 filepath: put_block_in_bowl
 # obs_dim: ${eval:'${get_rob_obs_dim:'${filepath}'} if ${mm} else ${get_rob_obs_dim:'${filepath}'} + ${get_env_obs_dim:'${filepath}'}'}
 # action_dim: ${get_action_dim:'${filepath}'}
-obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
-action_dim: 8
+
+# obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
+# action_dim: 8
+obs_dim: ${eval:'9 if ${mm} else 9 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
+action_dim: 9
+
 n_obs_steps: 2
 n_action_steps: 16 
 max_demos: ${max_demos}
@@ -31,7 +35,10 @@ pad_frame_stack : True
 
 # keys from hdf5 to load into each batch, besides "obs" and "next_obs". If algorithms
 # require additional keys from each trajectory in the hdf5, they should be specified here.
-action_keys : ["joint_states", "gripper_state"]
+
+# action_keys : ["joint_states", "gripper_state"]
+# rob_obs_keys : ["joint_states"]
+action_keys : ["joint_states"]
 rob_obs_keys : ["joint_states"]
 env_obs_keys: []
 camera_names: ["wrist_img", "front_img"]
