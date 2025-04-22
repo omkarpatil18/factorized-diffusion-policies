@@ -136,7 +136,7 @@ def get_rob_obs_dim(filepath):
         return 9
     if re.match(r"antmaze", filepath):
         return 16
-    if re.match(r"block_pick", filepath):
+    if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl", filepath):
         return 9
     # rlbench
     return 8
@@ -161,7 +161,7 @@ def get_action_dim(filepath):
         return 7
     if re.match(r"antmaze", filepath):
         return 8
-    if re.match(r"block_pick", filepath):
+    if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl", filepath):
         return 9
     # rlbench
     return 8
