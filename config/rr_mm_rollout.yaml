@@ -18,8 +18,8 @@ task_name: ${datasets.filepath} # filler
 action_keys: ${datasets.action_keys}
 env_obs_keys: ${datasets.env_obs_keys}
 rob_obs_keys: ${datasets.rob_obs_keys} 
-max_traj_len: 2000
-rollout_steps: 8
+max_traj_len: 400
+rollout_steps: 16
 max_demos: null # filler
 mm_bb: null # motion 
 mm: false # true only for mm-only rollouts
