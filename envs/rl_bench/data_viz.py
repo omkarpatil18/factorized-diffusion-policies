@@ -11,7 +11,7 @@ import cv2
 import imageio
 
 # TASK_NAME = "empty_dishwasher"
-TASK_NAME = "reach_target"
+TASK_NAME = "close_red_jar"
 CAMERA_NAMES = [
     "front_rgb",
     "right_shoulder_rgb",
@@ -30,7 +30,7 @@ if not os.path.exists(save_dir):
     os.makedirs(save_dir)
 
 # read and store all cam imgs
-task_folder = join(DATA_DIR, "rlbench", TASK_NAME)
+task_folder = join(DATA_DIR, TASK_NAME)
 for dir in listdir(task_folder):  # variations
     eps_path = join(task_folder, dir, "episodes")
     for ep in listdir(eps_path):  # episodes
@@ -68,7 +68,7 @@ for eps_idx in range(num_eps):
     print("Generating demo viz")
     with imageio.get_writer(
         # f"{save_dir}/{eps_idx}.gif", mode="I", duration=0.1
-        f"{save_dir}/{eps_idx}.mp4",
+        f"{save_dir}/{eps_idx}.mp4",    
         fps=20,
     ) as writer:
         for im in list(ep_img_stack):

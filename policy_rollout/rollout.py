@@ -26,10 +26,11 @@ class PolicyRollout:
             self.train_class = TrainDiffusion
         ckpt_root, ckpt_path = get_model_ckpt(
             CKPT_DIR,
-            roll_cfg.datasets.filepath.replace("red_", "")
-            .replace("blue_", "")
-            .replace("dist_", ""),
-            [roll_cfg.ckpt_tag, "latest.ckpt"],
+            roll_cfg.datasets.filepath
+            # .replace("red_", "")
+            # .replace("blue_", "")
+            # .replace("dist_", "")
+            ,[roll_cfg.ckpt_tag, "latest.ckpt"]
         )
         if ckpt_path and not self.compose:
             # Override the rollout config with that of the training one

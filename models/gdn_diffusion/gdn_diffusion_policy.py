@@ -9,10 +9,7 @@ from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
 from models.tools.normalizer import LinearNormalizer
 from models.tools.module_attr_mixin import ModuleAttrMixin
-from models.img_encoder.resnet_backbone import build_resnet_backbone
-from models.tools.module_attr_mixin import ModuleAttrMixin
 from utils.misc import RLBENCH_CAMERA_NAMES
-
 
 class GdnDiffusionPolicy(ModuleAttrMixin):
     """Internal composition of motion and guidance models"""

@@ -49,6 +49,7 @@ class GdnDiT(nn.Module):
             >> stacking temporal dim and different obs modalities horizontally
             >> separate patch embedders for different cameras
             """
+            print(f"=== camera names for gdn model: {camera_names}")
             self.x_img_embedders = nn.ModuleDict({})
             for cam in camera_names:
                 self.x_img_embedders[cam] = PatchEmbed(

@@ -79,7 +79,7 @@ def show_res_robomimic(filepath):
     if len(found) > 0:
         for ckpt_root, ckpt_path in found:
             with h5py.File(ckpt_path, "r") as f:
-                data = {"rewards": [], "dones":[]}
+                data = {"rewards": [], "dones": []}
                 try:
                     for demo_key in list(f["data"].keys()):
                         for key in ["rewards", "dones"]:
@@ -93,7 +93,6 @@ def show_res_robomimic(filepath):
             res = {
                 "number of rollouts:": len(data["rewards"]),
                 "avg of total(sum) of episode reward": np.mean(total_rewards),
-
                 "avg of episode-avg reward": np.mean(avg_rewards),
             }
             print(f"<<<<<<<<<<<<<<< ==== Results for {ckpt_path} ==== >>>>>>>>>>>>>>>>")

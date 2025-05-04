@@ -24,6 +24,7 @@ from rlbench.backend import utils
 from rlbench.backend.const import *
 from rlbench.backend.utils import task_file_to_task_class
 from rlbench.environment import Environment
+from rlbench.noise_model import GaussianNoise
 
 
 def check_and_make(dir):
@@ -170,6 +171,20 @@ def run(i, lock, task_index, variation_count, results, file_lock, tasks, args):
     obs_config.overhead_camera.depth_in_meters = False
     obs_config.wrist_camera.depth_in_meters = False
     obs_config.front_camera.depth_in_meters = False
+
+    # # get noisy pcd values >>>>
+    # obs_config.right_shoulder_camera.depth_in_meters = True
+    # obs_config.left_shoulder_camera.depth_in_meters = True
+    # obs_config.overhead_camera.depth_in_meters = True
+    # obs_config.wrist_camera.depth_in_meters = True
+    # obs_config.front_camera.depth_in_meters = True
+
+    # obs_config.right_shoulder_camera.depth_noise = GaussianNoise(variance=0.01)
+    # obs_config.left_shoulder_camera.depth_noise = GaussianNoise(variance=0.01)
+    # obs_config.overhead_camera.depth_noise = GaussianNoise(variance=0.01)
+    # obs_config.wrist_camera.depth_noise = GaussianNoise(variance=0.01)
+    # obs_config.front_camera.depth_noise = GaussianNoise(variance=0.01)
+    # # <<<<
 
     # We want to save the masks as rgb encodings.
     obs_config.left_shoulder_camera.masks_as_one_channel = False
@@ -324,7 +339,7 @@ def parse_args():
     parser.add_argument(
         "--episodes_per_task",
         type=int,
-        default=100,
+        default=75,
         help="The number of episodes to collect per task.",
     )
     parser.add_argument(

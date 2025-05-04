@@ -14,12 +14,16 @@ from omegaconf import OmegaConf
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import get_max_traj_len, RLBENCH_CAMERA_NAMES
 from policy_rollout.rlbench_rollout import RLBenchRollout
-
+from datasets.pcd_rl_bench import add_isotropic_noise
 
 class PcdRLBenchRollout(RLBenchRollout):
     def __init__(self, roll_cfg):
         super().__init__(roll_cfg)
         self.pcd_names = self.base_policies[0].pcd_names
+        if roll_cfg.pcd_noise:
+            print(f"XXX Adding pcd noise with std {roll_cfg.pcd_noise}")
+        else:
+            print("XXX No pcd noise")
 
     def parse_obs(self, obs):
         """parses rlbench obs to extract information"""
@@ -39,6 +43,11 @@ class PcdRLBenchRollout(RLBenchRollout):
                 torch.tensor(pcd_data, device=self.roll_cfg.device),
                 "x y c -> (x y) c",
             ).unsqueeze(0)
+            if self.roll_cfg.pcd_noise:
+                context_features = add_isotropic_noise(
+                    context_features, noise_std=self.roll_cfg.pcd_noise
+                )
+
             sampled_inds = dgl_geo.farthest_point_sampler(context_features, 1024).long()
             expanded_sampled_inds = sampled_inds.unsqueeze(-1).expand(-1, -1, 3)
             sampled_context_features = torch.gather(

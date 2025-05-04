@@ -11,6 +11,7 @@ visual: true
 device: ${device}
 pcd_only: ${pcd_only}
 rgb_pcd_only: ${policy.rgb_pcd_only}
+pcd_noise: ${pcd_noise}
 
 # following are used from robomimic
 num_data_workers : 4  

@@ -221,6 +221,11 @@ def get_datasets(**kwargs):
     for pcd_name in cfg.pcd_names:
         data[pcd_name] = []
 
+    if cfg.pcd_noise:
+        print(f"XXX Adding pcd noise with std {cfg.pcd_noise}")
+    else:
+        print("XXX No pcd noise")
+
     data["path"] = []
     skipped = 0
     task_folder = join(DATA_DIR, cfg.folder.replace("_", ""), cfg.filepath)
@@ -228,91 +233,100 @@ def get_datasets(**kwargs):
         eps_path = join(task_folder, dir, "episodes")
         with tqdm(total=len(listdir(eps_path))) as pbar:
             for ep in listdir(eps_path):  # episodes
-                if skipped < cfg.skip_data:
-                    skipped += 1
-                    continue
-                ep_path = join(eps_path, ep)
-                data["path"].append(ep_path)
+                try:
+                    if skipped < cfg.skip_data:
+                        skipped += 1
+                        continue
+                    ep_path = join(eps_path, ep)
+                    data["path"].append(ep_path)
 
-                # store samples inds to get rgb
-                sampled_inds_dict = {}
+                    # store samples inds to get rgb
+                    sampled_inds_dict = {}
 
-                # read pkl file for low dim info and pcd
-                with open(join(ep_path, "low_dim_obs.pkl"), "rb") as f:
-                    low_dim_obs = pickle.load(f)
-                    for key in low_dim_keys:
-                        data[key].append([])
-                    for pcd_name in cfg.pcd_names:
-                        data[pcd_name].append([])
-
-                    for obs in low_dim_obs._observations:
+                    # read pkl file for low dim info and pcd
+                    with open(join(ep_path, "low_dim_obs.pkl"), "rb") as f:
+                        low_dim_obs = pickle.load(f)
                         for key in low_dim_keys:
-                            data[key][-1].append(obs.__dict__[key])
+                            data[key].append([])
                         for pcd_name in cfg.pcd_names:
-                            data[pcd_name][-1].append(obs.__dict__[pcd_name])
+                            data[pcd_name].append([])
 
-                    for key in low_dim_keys:
-                        data[key][-1] = np.array(data[key][-1])
-                        if len(data[key][-1].shape) < 2:
-                            data[key][-1] = np.expand_dims(data[key][-1], axis=1)
-                    for pcd_name in cfg.pcd_names:
-                        pcd_data = np.array(data[pcd_name][-1])
-                        context_features = einops.rearrange(
-                            torch.tensor(pcd_data, device=device),
-                            "t x y c -> t (x y) c",
-                        )
-                        sampled_inds = dgl_geo.farthest_point_sampler(
-                            context_features, 1024
-                        ).long()
-                        expanded_sampled_inds = sampled_inds.unsqueeze(-1).expand(
-                            -1, -1, 3
-                        )
-                        sampled_inds_dict[pcd_name.replace("point_cloud", "")] = (
-                            expanded_sampled_inds
-                        )
-                        sampled_context_features = torch.gather(
-                            context_features, 1, expanded_sampled_inds
-                        ).float()
-                        data[pcd_name][-1] = (
-                            sampled_context_features.detach().cpu().numpy()
-                        )
+                        for obs in low_dim_obs._observations:
+                            for key in low_dim_keys:
+                                data[key][-1].append(obs.__dict__[key])
+                            for pcd_name in cfg.pcd_names:
+                                data[pcd_name][-1].append(obs.__dict__[pcd_name])
 
-                if (not cfg.mm) and (not cfg.pcd_only):
-                    for cam in cfg.camera_names:  # cameras
-                        cam_folder = join(ep_path, cam)
-                        cam_imgs = sorted(
-                            [
-                                join(cam_folder, f)
-                                for f in listdir(cam_folder)
-                                if isfile(join(cam_folder, f))
-                            ],
-                            key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
-                        )
-                        rgb_img_array = []
-                        for img in cam_imgs:
-                            im = np.asarray(cv2.imread(img), dtype=np.float32)
-                            rgb_img_array.append(im / 255)
-                        rgb_img_array = np.array(rgb_img_array)
-
-                        if cam.replace("rgb", "point_cloud") in cfg.pcd_names:
-                            T, H, W, C = rgb_img_array.shape
-                            rgb_array = np.take_along_axis(
-                                rgb_img_array.reshape(T, -1, C),
-                                indices=sampled_inds_dict[cam.replace("rgb", "")]
-                                .detach()
-                                .cpu()
-                                .numpy(),
-                                axis=1,
+                        for key in low_dim_keys:
+                            data[key][-1] = np.array(data[key][-1])
+                            if len(data[key][-1].shape) < 2:
+                                data[key][-1] = np.expand_dims(data[key][-1], axis=1)
+                        for pcd_name in cfg.pcd_names:
+                            pcd_data = np.array(data[pcd_name][-1])
+                            context_features = einops.rearrange(
+                                torch.tensor(pcd_data, device=device),
+                                "t x y c -> t (x y) c",
                             )
-                            data["rgb_" + cam].append(rgb_array)
+                            if cfg.pcd_noise:
+                                context_features = add_isotropic_noise(
+                                    context_features, noise_std=cfg.pcd_noise
+                                )
 
-                        # send the whole img, not just the sampled values
-                        if not cfg.rgb_pcd_only:
-                            cam_array = np.einsum(
-                                "t h w c -> t c h w", rgb_img_array
-                            )  # channel last
-                            data["cam_" + cam].append(cam_array)
+                            # sample the pcd
+                            sampled_inds = dgl_geo.farthest_point_sampler(
+                                context_features, 1024
+                            ).long()
+                            expanded_sampled_inds = sampled_inds.unsqueeze(-1).expand(
+                                -1, -1, 3
+                            )
+                            sampled_inds_dict[pcd_name.replace("point_cloud", "")] = (
+                                expanded_sampled_inds
+                            )
+                            sampled_context_features = torch.gather(
+                                context_features, 1, expanded_sampled_inds
+                            ).float()
+                            data[pcd_name][-1] = (
+                                sampled_context_features.detach().cpu().numpy()
+                            )
 
+                    if (not cfg.mm) and (not cfg.pcd_only):
+                        for cam in cfg.camera_names:  # cameras
+                            cam_folder = join(ep_path, cam)
+                            cam_imgs = sorted(
+                                [
+                                    join(cam_folder, f)
+                                    for f in listdir(cam_folder)
+                                    if isfile(join(cam_folder, f))
+                                ],
+                                key=lambda x: int(x.rsplit("/")[-1].replace(".png", "")),
+                            )
+                            rgb_img_array = []
+                            for img in cam_imgs:
+                                im = np.asarray(cv2.imread(img), dtype=np.float32)
+                                rgb_img_array.append(im / 255)
+                            rgb_img_array = np.array(rgb_img_array)
+
+                            if cam.replace("rgb", "point_cloud") in cfg.pcd_names:
+                                T, H, W, C = rgb_img_array.shape
+                                rgb_array = np.take_along_axis(
+                                    rgb_img_array.reshape(T, -1, C),
+                                    indices=sampled_inds_dict[cam.replace("rgb", "")]
+                                    .detach()
+                                    .cpu()
+                                    .numpy(),
+                                    axis=1,
+                                )
+                                data["rgb_" + cam].append(rgb_array)
+
+                            # send the whole img, not just the sampled values
+                            if not cfg.rgb_pcd_only:
+                                cam_array = np.einsum(
+                                    "t h w c -> t c h w", rgb_img_array
+                                )  # channel last
+                                data["cam_" + cam].append(cam_array)
+                except Exception as e:
+                    print(f"!! Warning !! Corrupted episode {ep}: {e}")
+                    continue
                 pbar.update(1)
 
             # validate the data
@@ -367,6 +381,21 @@ def get_datasets(**kwargs):
     train_dataset = PcdRLBenchDataset(train_data, **ds_kwargs)
     val_dataset = PcdRLBenchDataset(val_data, **ds_kwargs)
     return train_dataset, val_dataset
+
+
+def add_isotropic_noise(batch_pcd, noise_std=0.01):
+    """
+    Add isotropic Gaussian noise (same std in x, y, z) to a batch of point clouds.
+
+    Args:
+        batch_pcd (torch.Tensor): (B, N, 3) tensor.
+        noise_std (float): Standard deviation for noise (meters).
+
+    Returns:
+        torch.Tensor: Noisy batch (B, N, 3).
+    """
+    noise = torch.randn_like(batch_pcd) * noise_std
+    return batch_pcd + noise
 
 
 @hydra.main(

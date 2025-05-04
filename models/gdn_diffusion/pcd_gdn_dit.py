@@ -39,7 +39,7 @@ class PcdGdnDiT(nn.Module):
         in_channels=3,
         camera_names=RLBENCH_CAMERA_NAMES,
         pcd_names=RLBENCH_PCD_NAMES,
-        pcd_only= True,
+        pcd_only=True,
         rgb_pcd_only=False,
         **kwargs
     ):
@@ -113,6 +113,16 @@ class PcdGdnDiT(nn.Module):
                 for _ in range(depth)
             ]
         )
+        # self.block_wrappers = nn.ModuleList(
+        #     [
+        #         nn.Linear(
+        #             hidden_size * self.context_len,
+        #             hidden_size * n_action_steps,
+        #             bias=True,
+        #         )
+        #         for _ in range(depth)
+        #     ]
+        # )
 
         self.hidden_size = hidden_size
         self.n_action_steps = n_action_steps
@@ -151,6 +161,10 @@ class PcdGdnDiT(nn.Module):
             nn.init.constant_(block.adaLN_modulation[-1].weight, 0)
             nn.init.constant_(block.adaLN_modulation[-1].bias, 0)
 
+        # for wrapper in self.block_wrappers:
+        #     nn.init.constant_(wrapper.weight, 0)
+        #     nn.init.constant_(wrapper.bias, 0)
+
     def forward(self, c_rob, t, a, im=None, rgb=None, pcd=None, **kwargs):
         """
         Forward pass of GdnDiT to return output of intermediate layers.
@@ -162,7 +176,7 @@ class PcdGdnDiT(nn.Module):
         pcd: {pcd_name: (B, n_obs_steps, N, c)} dict of pcd obs
         """
         x_rob_obs = self.x_rob_obs_embedder(c_rob)  # N, n_obs_steps, hidden_dim
-        
+
         # pcd obs
         x_pcd = []
         for pcd_name in self.pcd_names:
@@ -170,7 +184,7 @@ class PcdGdnDiT(nn.Module):
             B, O_H, N, C = pc.shape
             if self.pcd_only:
                 rg = rgb["rgb_obs_" + pcd_name.replace("point_cloud", "rgb")]
-                pc = torch.concatenate((pc, rg), dim=-1) # cat along channel dim
+                pc = torch.concatenate((pc, rg), dim=-1)  # cat along channel dim
             pc = pc.flatten(end_dim=1)  # merge B and O_H
             features = self.x_pcd_embedders[pcd_name](pc)
             x_pcd.append(features.reshape(B, -1, self.hidden_size))  # B, O_H, Hid_dim
@@ -213,6 +227,18 @@ class PcdGdnDiT(nn.Module):
             gdn.append(zero_w(x))
         return gdn
 
+        # gdn = []
+        # batch_size = x.shape[0]
+        # for block, block_wrapper in zip(self.blocks, self.block_wrappers):
+        #     x = block(x, c)
+        #     gdn.append(
+        #         block_wrapper(x.flatten(start_dim=1)).reshape(
+        #             batch_size,
+        #             self.n_action_steps,
+        #             self.hidden_size,  # assumes the same hidden size as the motion model
+        #         )
+        #     )
+        # return gdn
 
 def get_2d_sincos_pos_embed(embed_dim, grid_size, cls_token=False, extra_tokens=0):
     """

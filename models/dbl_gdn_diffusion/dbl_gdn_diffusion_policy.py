@@ -77,6 +77,7 @@ class DblGdnDiffusionPolicy(ModuleAttrMixin):
         if num_inference_steps is None:
             num_inference_steps = noise_scheduler.config.num_train_timesteps
         self.num_inference_steps = num_inference_steps
+        print(f"=D Training on cameras: {self.camera_names}")
 
     def get_model_pred(
         self, trajectory, t, c_rob, im=None, rgb=None, pcd=None

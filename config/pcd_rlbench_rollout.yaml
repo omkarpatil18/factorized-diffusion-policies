@@ -7,7 +7,7 @@ defaults:
 
 name: pcd_rlbench_rollout
 exp_name: pcd_codig
-num_rollouts: 100
+num_rollouts: 50
 compose: false
 ckpt_tag: "pcd_dit"
 device: "cuda:0"
@@ -35,6 +35,7 @@ ckpt_dir: null
 pcd_only: false
 mm_cond_mod: "pcd" # options: proprio, vision, pcd (cond for the base model)
 rgb_pcd_only: ${policy.rgb_pcd_only}
+pcd_noise: null
 
 logging:
   project: codig

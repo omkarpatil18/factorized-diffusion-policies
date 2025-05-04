@@ -46,6 +46,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.mm = mm  # motion model
         self.visual = visual
         self.camera_names = camera_names
+        print(f"=== camera names for dp-dit model: {camera_names}")
         self.kwargs = kwargs
 
         # resnet backbone

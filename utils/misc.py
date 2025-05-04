@@ -9,15 +9,16 @@ from typing import Optional, Callable, Any
 import copy
 import json
 import numbers
+
 # import mujoco
 import re
 
-HOME = "/home/local/ASUAD/opatil3/"
-DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
-CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
-# HOME = "/home/local/ASURITE/opatil3/"
-# DATA_DIR = "/mount/scratch3/omkar/datasets/"
-# CKPT_DIR = "/mount/scratch3/omkar/training"
+# HOME = "/home/local/ASUAD/opatil3/"
+# DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
+# CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
+HOME = "/home/local/ASURITE/opatil3/"
+DATA_DIR = "/mount/scratch3/omkar/datasets/"
+CKPT_DIR = "/mount/scratch3/omkar/training"
 
 RLBENCH_CAMERA_NAMES = [
     "front_rgb",
@@ -183,7 +184,9 @@ def get_max_traj_len(filepath):
     if re.match(r"antmaze", filepath):
         return 1000
     # rlbench long horizon
-    if re.match(r"empty_dishwasher|put_shoes_in_box|wipe_desk", filepath):
+    if re.match(
+        r"empty_dishwasher|put_shoes_in_box|wipe_desk|take_tray_out_of_oven", filepath
+    ):
         return 600
     if re.match(r"empty_container", filepath):
         return 800

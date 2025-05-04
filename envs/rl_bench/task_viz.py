@@ -31,10 +31,16 @@ from rlbench.tasks import (
     SetTheTable,
     WaterPlants,
     EmptyContainer,
+    PickAndLiftSmall,
+    OpenGrill,
+    TurnOvenOn,
+    MoveHanger,
+    TakeUmbrellaOutOfUmbrellaStand,
+    PutPlateInColoredDishRack
 )
 import time
 
-TASK = StackWine
+TASK = PutPlateInColoredDishRack
 
 obs_config = ObservationConfig()
 obs_config.set_all(True)
