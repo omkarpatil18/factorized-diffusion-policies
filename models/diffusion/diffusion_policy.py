@@ -122,6 +122,7 @@ class DiffusionPolicy(ModuleAttrMixin):
             low_dim_cond = torch.concatenate(
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
+            # low_dim_cond = env_obs
 
             if self.visual:
                 # img cond
@@ -191,6 +192,7 @@ class DiffusionPolicy(ModuleAttrMixin):
             low_dim_cond = torch.concatenate(
                 [rob_obs, env_obs], axis=-1
             )  # B, O_H, O_Dim
+            # low_dim_cond = env_obs
 
             if self.visual:
                 # img cond
