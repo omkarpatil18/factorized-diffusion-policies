@@ -146,6 +146,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 agg_cond = torch.concatenate(
                     [rob_obs, env_obs], axis=-1
                 )  # B, O_H, O_Dim
+        agg_cond = agg_cond.flatten(start_dim=1)
 
         # build input
         B, _, _ = nobs_dict[self.rob_obs_key].shape
@@ -213,7 +214,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 agg_cond = torch.concatenate(
                     [rob_obs, env_obs], axis=-1
                 )  # B, O_H, O_Dim
-
+        agg_cond = agg_cond.flatten(start_dim=1)
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
         bsz = trajectory.shape[0]

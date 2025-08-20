@@ -17,7 +17,7 @@ import re
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
 # CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
 HOME = "/home/local/ASURITE/opatil3/"
-DATA_DIR = "/mount/scratch3/omkar/datasets/"
+DATA_DIR = "/mount/scratch4/omkar/datasets/"
 CKPT_DIR = "/mount/scratch3/omkar/training"
 
 RLBENCH_CAMERA_NAMES = [
@@ -162,8 +162,8 @@ def get_action_dim(filepath):
         return 7
     if re.match(r"antmaze", filepath):
         return 8
-    if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl", filepath):
-        return 9
+    # if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl", filepath):
+    #     return 9
     # rlbench
     return 8
 

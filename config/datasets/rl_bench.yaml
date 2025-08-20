@@ -1,7 +1,7 @@
 _target_: datasets.rl_bench.get_datasets
 folder: rlbench
 filepath: open_box
-obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
+obs_dim: ${eval:'8 if ${mm} else ${eval:'${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'} if ${vm} else 8 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}'}
 # obs_dim: ${eval:'8 if ${mm} else ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
 action_dim: ${get_action_dim:'${datasets.filepath}'}
 n_obs_steps: 3
