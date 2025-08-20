@@ -43,24 +43,13 @@ class TrainGuidedDiffusion(TrainDiffusion):
         cfg = copy.deepcopy(self.cfg)
         if "mm_bb" in cfg and cfg.mm_bb is not None:
             assert not self.mm, "Cannot have a motion model backbone for an mm"
-            if cfg.mm_cond_mod == "pcd" or cfg.mm_cond_mod == "vision":
-                _, ckpt_path = get_model_ckpt(
-                    directory=os.path.join(
-                        CKPT_DIR, "results", cfg.datasets.folder, cfg.datasets.filepath
-                    ),
-                    ckpt_name=cfg.mm_bb,
-                    # ckpt_tag=["latest.ckpt"],
-                    ckpt_tag=["min-val-loss", ".ckpt"],
-                    # ckpt_tag=["min-test-action-mse-error", ".ckpt"],
-                )
-            else:
-                _, ckpt_path = get_model_ckpt(
-                    directory=CKPT_DIR,
-                    ckpt_name=cfg.mm_bb,
-                    # ckpt_tag=["latest.ckpt"],
-                    ckpt_tag=["min-val-loss", ".ckpt"],
-                    # ckpt_tag=["min-test-action-mse-error", ".ckpt"],
-                )
+            _, ckpt_path = get_model_ckpt(
+                directory=os.path.join(
+                    CKPT_DIR, "results", cfg.datasets.folder, cfg.datasets.filepath
+                ),
+                ckpt_name=cfg.mm_bb,
+                ckpt_tag=["min-val-loss", ".ckpt"],
+            )
 
             print(f"->->-> Initializing motion model weights from {ckpt_path}")
             self.load_checkpoint(

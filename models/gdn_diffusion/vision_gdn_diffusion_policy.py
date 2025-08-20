@@ -240,11 +240,11 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
         rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
         if self.visual:
             env_obs = []
-            for cam in self.camera_names:
+            for cam in self.mm_camera_names:
                 cam_img = nbatch["cam_obs_" + cam]
                 B, O_H, C, H, W = cam_img.shape
                 cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
-                features = self.backbones[cam](cam_img)
+                features = self.mm_backbones[cam](cam_img)
                 env_obs.append(features)  # B*O_H, Hid_dim
             env_obs = torch.concatenate(env_obs, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
             env_obs = env_obs.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM

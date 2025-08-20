@@ -38,7 +38,7 @@ class VisionGdnDiT(nn.Module):
         patch_size=96,
         in_channels=3,
         camera_names=RLBENCH_CAMERA_NAMES,
-        **kwargs
+        **kwargs,
     ):
         super().__init__()
         self.in_channels = in_channels
@@ -50,16 +50,17 @@ class VisionGdnDiT(nn.Module):
         >> stacking temporal dim and different obs modalities horizontally
         >> separate patch embedders for different cameras/pcds
         """
-        self.x_img_embedders = nn.ModuleDict({})
-        for cam in camera_names:
-            self.x_img_embedders[cam] = PatchEmbed(
-                input_size,
-                patch_size,
-                in_channels,
-                hidden_size,
-                bias=True,
-            )
-        if len(camera_names) > 0:
+        print(f">>>>> Camera names for gdn model: {self.camera_names}")
+        if camera_names is not None and len(camera_names) > 0:
+            self.x_img_embedders = nn.ModuleDict({})
+            for cam in camera_names:
+                self.x_img_embedders[cam] = PatchEmbed(
+                    input_size,
+                    patch_size,
+                    in_channels,
+                    hidden_size,
+                    bias=True,
+                )
             num_patches = self.x_img_embedders[camera_names[0]].num_patches * len(
                 camera_names
             )
@@ -114,11 +115,10 @@ class VisionGdnDiT(nn.Module):
 
         # Initialize patch_embed like nn.Linear (instead of nn.Conv2d):
         if self.visual:
-            if not self.rgb_pcd_only:
-                for cam in self.camera_names:
-                    w = self.x_img_embedders[cam].proj.weight.data
-                    nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
-                    nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
+            for cam in self.camera_names:
+                w = self.x_img_embedders[cam].proj.weight.data
+                nn.init.xavier_uniform_(w.view([w.shape[0], -1]))
+                nn.init.constant_(self.x_img_embedders[cam].proj.bias, 0)
         else:
             nn.init.normal_(self.x_env_obs_embedder.weight, std=0.02)
 

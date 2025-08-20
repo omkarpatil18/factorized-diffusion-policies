@@ -12,7 +12,7 @@ optimizer:
   weight_decay: 1e-3
 
 policy:
-  _target_: models.gdn_diffusion.vis_gdn_diffusion_policy.GdnDiffusionPolicy
+  _target_: models.gdn_diffusion.vision_gdn_diffusion_policy.VisionGdnDiffusionPolicy
   task_name: ${task_name}
   device: ${device}
   action_keys: ${datasets.action_keys}
@@ -29,7 +29,7 @@ policy:
     output_dim: 512
 
   model: # guidance model
-    _target_: models.gdn_diffusion.gdn_dit.GdnDiT
+    _target_: models.gdn_diffusion.vision_gdn_dit.VisionGdnDiT
     action_dim: ${action_dim}
     n_action_steps: ${n_action_steps}
     obs_dim: ${obs_dim}
@@ -45,7 +45,7 @@ policy:
   m_model: # motion model
     _target_: models.ctrl_diffusion.ctrl_dit.BaseDiT
     action_dim: ${action_dim}
-    obs_dim: ${eval:'(8 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'})*${n_obs_steps} if "${mm_cond_mod}"=="vision" else ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}*${n_obs_steps}'} # terrible sin but works
+    obs_dim: ${eval:'(8 + ${policy.img_enc.output_dim}*${eval:'len(${policy.mm_camera_names})'})*${n_obs_steps} if "${mm_cond_mod}"=="vision" else ${policy.img_enc.output_dim}*${eval:'len(${policy.mm_camera_names})'}*${n_obs_steps}'} # terrible sin but works
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 
