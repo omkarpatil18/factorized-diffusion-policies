@@ -46,7 +46,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
         self.mm = mm  # motion model
         self.vm = vm  # vision model
-        assert not self.mm and self.vm, "mm and vm cannot be both True"
+        assert not (self.mm and self.vm), "mm and vm cannot be both True"
         self.visual = visual
         self.camera_names = camera_names
         print(f"=== camera names for dp-dit model: {camera_names}")
