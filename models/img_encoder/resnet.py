@@ -4,7 +4,7 @@ import torch.nn as nn
 import torchvision
 
 
-def get_resnet(name: str, weights=None, **kwargs) -> nn.Module:
+def get_resnet(name: str, weights=None, output_dim=512, **kwargs) -> nn.Module:
     """
     name: resnet18, resnet34, resnet50
     weights: "IMAGENET1K_V1", None
@@ -15,7 +15,10 @@ def get_resnet(name: str, weights=None, **kwargs) -> nn.Module:
 
     # remove the final fully connected layer
     # for resnet18, the output dim should be 512
-    resnet.fc = torch.nn.Identity()
+    if output_dim!=512:
+        resnet.fc = torch.nn.Linear(in_features=512, out_features=output_dim)
+    else:
+        resnet.fc = torch.nn.Identity()
     return resnet
 
 
