@@ -19,6 +19,7 @@ policy:
   env_obs_keys: ${datasets.env_obs_keys}
   rob_obs_keys: ${datasets.rob_obs_keys}
   mm: ${mm}
+  vm: ${vm}
   visual: ${datasets.visual}
   camera_names: ${datasets.camera_names}
 

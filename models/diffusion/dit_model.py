@@ -304,15 +304,15 @@ class DiT(nn.Module):
         self.t_embedder = TimestepEmbedder(hidden_size)
         self.y_embedder = nn.Linear(in_features=obs_dim, out_features=hidden_size)
 
-        # Will use fixed sin-cos embedding:
-        self.pos_embed = nn.Parameter(
-            torch.zeros(1, n_action_steps, hidden_size), requires_grad=False
-        )
-        # # Will use learnable embeddings:
+        # # Will use fixed sin-cos embedding:
         # self.pos_embed = nn.Parameter(
-        #     torch.randn(1, n_action_steps, hidden_size) * 0.02,
-        #     requires_grad=True,
+        #     torch.zeros(1, n_action_steps, hidden_size), requires_grad=False
         # )
+        # Will use learnable embeddings:
+        self.pos_embed = nn.Parameter(
+            torch.randn(1, n_action_steps, hidden_size) * 0.02,
+            requires_grad=True,
+        )
 
         self.blocks = nn.ModuleList(
             [
@@ -337,12 +337,12 @@ class DiT(nn.Module):
 
         self.apply(_basic_init)
 
-        # Initialize (and freeze) pos_embed by sin-cos embedding:
-        pos_embed = get_1d_sincos_pos_embed_from_grid(
-            self.hidden_size,
-            np.arange(self.n_action_steps, dtype=np.float32),
-        )
-        self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
+        # # Initialize (and freeze) pos_embed by sin-cos embedding:
+        # pos_embed = get_1d_sincos_pos_embed_from_grid(
+        #     self.hidden_size,
+        #     np.arange(self.n_action_steps, dtype=np.float32),
+        # )
+        # self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
 
         # Initialize action and obs embedding:
         nn.init.normal_(self.x_embedder.weight, std=0.02)

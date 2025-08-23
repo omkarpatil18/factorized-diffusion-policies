@@ -84,8 +84,6 @@ from diffusers.training_utils import EMAModel
 from models.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
 from models.tools.lr_scheduler import get_scheduler
-from datasets import RoboMimicDataset, RLBenchDataset
-from torch.utils.data import ConcatDataset
 
 
 class TrainDiffusion(BaseTrainer):

@@ -26,6 +26,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         env_obs_keys,
         num_inference_steps=None,
         mm=False,
+        vm=False,  # vision only
         visual=True,
         camera_names=RLBENCH_CAMERA_NAMES,
         **kwargs,
@@ -44,6 +45,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         self.env_obs_key = "env_obs_" + "_".join(env_obs_keys)
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
         self.mm = mm  # motion model
+        self.vm = vm  # vision model
+        assert not (self.mm and self.vm), "mm and vm cannot be both True"
         self.visual = visual
         self.camera_names = camera_names
         print(f"=== camera names for dp-dit model: {camera_names}")
@@ -113,38 +116,37 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         # set cond
         agg_cond = None
-        if not self.mm:
-            # low dim cond
-            rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
-            env_obs = torch.tensor([], device=rob_obs.device)
-            if self.env_obs_key in nobs_dict:
-                env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
-            low_dim_cond = torch.concatenate(
-                [rob_obs, env_obs], axis=-1
-            )  # B, O_H, O_Dim
+        rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
+        mm_cond = rob_obs.flatten(start_dim=1)
 
+        if self.mm:  # motion model
+            agg_cond = rob_obs.flatten(start_dim=1)
+
+        else:  # get env conditioning
             if self.visual:
-                # img cond
-                img_cond = []
+                env_obs = []
                 for cam in self.camera_names:
                     cam_img = nobs_dict["cam_obs_" + cam]
                     B, O_H, C, H, W = cam_img.shape
                     cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
                     features = self.backbones[cam](cam_img)
-                    img_cond.append(features)  # B*O_H, Hid_dim
-                img_cond = torch.concatenate(
-                    img_cond, axis=-1
-                )  # B*O_H, Hid_dim*NUM_CAM
-                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
-                # agg_cond = img_cond
+                    env_obs.append(features)  # B*O_H, Hid_dim
+                env_obs = torch.concatenate(env_obs, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
+                env_obs = env_obs.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
             else:
-                agg_cond = low_dim_cond
-            agg_cond = agg_cond.flatten(start_dim=1)
-        else:
-            rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
-            agg_cond = rob_obs.flatten(start_dim=1)
-        mm_cond = rob_obs.flatten(start_dim=1)
+                env_obs = torch.tensor([], device=rob_obs.device)
+                if self.env_obs_key in nobs_dict:
+                    env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
+
+            if self.vm:  # vision-only model
+                agg_cond = env_obs
+
+            else:  # jointly conditioned model
+                rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
+                agg_cond = torch.concatenate(
+                    [rob_obs, env_obs], axis=-1
+                )  # B, O_H, O_Dim
+        agg_cond = agg_cond.flatten(start_dim=1)
 
         # build input
         B, _, _ = nobs_dict[self.rob_obs_key].shape
@@ -182,39 +184,37 @@ class DiffusionPolicy(ModuleAttrMixin):
         trajectory = nbatch[self.action_key]
 
         agg_cond = None
-        if not self.mm:
-            # low dim cond
-            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
-            env_obs = torch.tensor([], device=rob_obs.device)
-            if self.env_obs_key in nbatch:
-                env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
-            low_dim_cond = torch.concatenate(
-                [rob_obs, env_obs], axis=-1
-            )  # B, O_H, O_Dim
+        rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+        mm_cond = rob_obs.flatten(start_dim=1)
 
+        if self.mm:  # motion model
+            agg_cond = rob_obs.flatten(start_dim=1)
+
+        else:  # get env conditioning
             if self.visual:
-                # img cond
-                img_cond = []
+                env_obs = []
                 for cam in self.camera_names:
                     cam_img = nbatch["cam_obs_" + cam]
                     B, O_H, C, H, W = cam_img.shape
                     cam_img = cam_img.flatten(end_dim=1)  # merge B and O_H
                     features = self.backbones[cam](cam_img)
-                    img_cond.append(features)  # B*O_H, Hid_dim
-                img_cond = torch.concatenate(
-                    img_cond, axis=-1
-                )  # B*O_H, Hid_dim*NUM_CAM
-                img_cond = img_cond.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
-                agg_cond = torch.concatenate([low_dim_cond, img_cond], axis=-1)
-                # agg_cond = img_cond
+                    env_obs.append(features)  # B*O_H, Hid_dim
+                env_obs = torch.concatenate(env_obs, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
+                env_obs = env_obs.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
             else:
-                agg_cond = low_dim_cond
-            agg_cond = agg_cond.flatten(start_dim=1)
-        else:
-            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
-            agg_cond = rob_obs.flatten(start_dim=1)
-        mm_cond = rob_obs.flatten(start_dim=1)
+                env_obs = torch.tensor([], device=rob_obs.device)
+                if self.env_obs_key in nbatch:
+                    env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
 
+            if self.vm:  # vision-only model
+                agg_cond = env_obs
+
+            else:  # jointly conditioned model
+                rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+                agg_cond = torch.concatenate(
+                    [rob_obs, env_obs], axis=-1
+                )  # B, O_H, O_Dim
+        agg_cond = agg_cond.flatten(start_dim=1)
         # Sample noise that we'll add to the images
         noise = torch.randn(trajectory.shape, device=trajectory.device)
         bsz = trajectory.shape[0]
@@ -247,6 +247,7 @@ class DiffusionPolicy(ModuleAttrMixin):
         loss = loss.mean()
         return loss
 
+    # loss function for training output residual
     def compute_cond_loss(self, batch, mm_policy):
         """Loss function for learning guidance policy"""
         # normalize input

@@ -1,4 +1,4 @@
-"""Implements guided diffusion policy"""
+"""Implements guided diffusion policy for motion model base-models. Guidance is motion+img"""
 
 from typing import Dict
 import torch

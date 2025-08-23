@@ -56,7 +56,9 @@ class BaseTrainer:
         # to check if the job actually finished
         if epoch and int(epoch) % 1000 == 0:
             # save ckpt with a different name
-            path = pathlib.Path(self.output_dir).joinpath("checkpoints", f"{tag}_{int(epoch)}.ckpt")
+            path = pathlib.Path(self.output_dir).joinpath(
+                "checkpoints", f"{tag}_{int(epoch)}.ckpt"
+            )
 
         path.parent.mkdir(parents=False, exist_ok=True)
         payload = {"cfg": self.cfg, "state_dicts": dict(), "pickles": dict()}

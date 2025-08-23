@@ -21,6 +21,7 @@ rob_obs_keys: ${datasets.rob_obs_keys}
 rollout_steps: 15
 max_demos: null # filler
 mm: false # true only for mm-only rollouts
+vm: false
 mm_bb: null # motion 
 comp_weights: null
 max_traj_len: ${get_max_traj_len:'${datasets.filepath}'}
