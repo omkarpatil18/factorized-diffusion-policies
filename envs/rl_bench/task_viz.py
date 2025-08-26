@@ -36,11 +36,15 @@ from rlbench.tasks import (
     TurnOvenOn,
     MoveHanger,
     TakeUmbrellaOutOfUmbrellaStand,
-    PutPlateInColoredDishRack
+    PutPlateInColoredDishRack,
+    PushButton,
+    PressSwitch,
+    TakeToiletRollOffStand,
+    UnplugCharger
 )
 import time
 
-TASK = PutPlateInColoredDishRack
+TASK = PushButton
 
 obs_config = ObservationConfig()
 obs_config.set_all(True)

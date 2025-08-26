@@ -58,7 +58,9 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
         self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
         self.visual = visual
         self.camera_names = camera_names
-        assert mm_camera_names is not None, "mm_camera_names must be provided"
+        assert (
+            mm_camera_names is not None or "lowdim" in mm_cond_mod
+        ), "mm_camera_names must be provided if not lowdim"
         self.mm_camera_names = mm_camera_names
         print(f"*** mm camera names: {self.mm_camera_names}")
         self.kwargs = kwargs
@@ -253,7 +255,9 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
             if self.env_obs_key in nbatch:
                 env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
 
-        if self.mm_cond_mod == "vision_only":  # vision-only model
+        if (
+            self.mm_cond_mod == "vision_only" or self.mm_cond_mod == "lowdim_only"
+        ):  # vision-only model
             agg_cond = env_obs
 
         else:  # jointly conditioned model
