@@ -1,6 +1,7 @@
 _target_: datasets.robo_mimic.get_datasets
 folder: robomimic
 filepath: can_low_dim # option: lift_low_dim/can_low_dim/square_low_dim/toolhang_low_dim
+# obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'} if ${mm} else ${get_rob_obs_dim:'${datasets.filepath}'} + ${get_env_obs_dim:'${datasets.filepath}'}'}
 obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'} if ${mm} else ${eval:'${get_env_obs_dim:'${datasets.filepath}'} if ${vm} else ${get_rob_obs_dim:'${datasets.filepath}'} + ${get_env_obs_dim:'${datasets.filepath}'}'}'}
 action_dim: ${get_action_dim:'${datasets.filepath}'}
 n_obs_steps: 1

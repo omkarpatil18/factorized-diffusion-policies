@@ -23,6 +23,8 @@ rollout_steps: 8
 max_demos: null # filler
 mm_bb: null # motion 
 mm: false # true only for mm-only rollouts
+vm: false
+
 comp_weights: null
 ula: false
 visual: ${datasets.visual}

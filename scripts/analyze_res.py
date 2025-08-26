@@ -72,24 +72,25 @@ def show_res_d4rl(filepath):
         print("results not found!")
 
 
-def show_res_robomimic(filepath):
+def show_res_robomimic(filepath, tag="2025"):
     # works for any kind of file
-    found = get_stored_res(RES_DIR, filepath, ["results_ds.hdf5"])
+    found = get_stored_res(RES_DIR, filepath, ["results_ds.hdf5", tag])
     found = sorted(found, key=lambda x: x[1])
     if len(found) > 0:
         for ckpt_root, ckpt_path in found:
-            with h5py.File(ckpt_path, "r") as f:
-                data = {"rewards": [], "dones": []}
-                try:
+            print(ckpt_path)
+            try:
+                with h5py.File(ckpt_path, "r") as f:
+                    data = {"rewards": [], "dones":[]}
                     for demo_key in list(f["data"].keys()):
                         for key in ["rewards", "dones"]:
                             data[key].append(np.array(f["data"][demo_key][key]))
-                except Exception as exc:
-                    print(exc)
-                    continue
-                avg_rewards = [np.round(np.mean(r), 4) for r in data["rewards"]]
-                total_rewards = [np.sum(r) for r in data["rewards"]]
-
+                    avg_rewards = [np.round(np.mean(r), 4) for r in data["rewards"]]
+                    total_rewards = [np.sum(r) for r in data["rewards"]]
+            except Exception as exc:
+                print(exc)
+                continue
+                
             res = {
                 "number of rollouts:": len(data["rewards"]),
                 "avg of total(sum) of episode reward": np.mean(total_rewards),
@@ -102,16 +103,23 @@ def show_res_robomimic(filepath):
 
 
 if __name__ == "__main__":
-    show_res_d4rl(filepath="door_human")
+    # show_res_d4rl(filepath="door_human")
     # show_res_d4rl(filepath="hammer_human")
     # show_res_d4rl(filepath="pen_human")
     # show_res_d4rl(filepath="relocate_human")
     # show_res_d4rl(filepath="antmaze_umaze_v2")
 
-    # show_res(filepath="kitchen_complete_v0")
-    # show_res(filepath="kitchen_partial_v0")
-    # show_res(filepath="kitchen_mixed_v0")
+    # show_res_d4rl(filepath="kitchen_complete_v0")
+    # show_res_d4rl(filepath="kitchen_partial_v0")
+    show_res_d4rl(filepath="kitchen_mixed_v0")
     # show_res_robomimic(filepath="lift_low_dim")
-    # show_res_robomimic(filepath="can_low_dim")
-    # show_res_robomimic(filepath="square_low_dim")
-    # show_res_robomimic(filepath="toolhang_low_dim")
+    # show_res_robomimic(filepath="can_low_dim", tag="vx")
+    # show_res_robomimic(filepath="square_low_dim", tag="unet")
+    # show_res_robomimic(filepath="toolhang_low_dim", tag="cfg")
+
+
+    # show_res_robomimic(filepath="lift_img")
+    # show_res_robomimic(filepath="can_img", tag="dit_50")
+    # show_res_robomimic(filepath="square_img")
+    # show_res_robomimic(filepath="toolhang_img")
+

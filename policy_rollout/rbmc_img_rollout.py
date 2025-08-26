@@ -282,6 +282,6 @@ def main(cfg: OmegaConf):
     rollout.run()
 
 
-# conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0; python policy_rollout/robomimic_rollout.py ++ckpt_tag=dit_5_vf1 ++compose=true ++datasets.filepath='lift_low_dim' ++mm_bb
+# conda activate comp_robotics; CUDA_VISIBLE_DEVICES=0 python policy_rollout/rbmc_img_rollout.py --multirun ++seed=10042,100142,1001542 ++ckpt_tag=dit_50_gmodlsc models@_global_=gdn_dit_linear ++datasets.filepath='can_img'
 if __name__ == "__main__":
     main()

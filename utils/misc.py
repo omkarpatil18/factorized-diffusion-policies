@@ -15,10 +15,10 @@ import re
 
 # HOME = "/home/local/ASUAD/opatil3/"
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
-# CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
-HOME = "/home/local/ASURITE/opatil3/"
-DATA_DIR = "/mount/scratch4/omkar/datasets/"
-CKPT_DIR = "/mount/scratch3/omkar/training"
+HOME = "/home/opatil3/"
+# DATA_DIR = "/home/opatil3/datasets/"
+DATA_DIR = "/scratch/opatil3/datasets/"
+CKPT_DIR = "/scratch/opatil3/training/"
 
 RLBENCH_CAMERA_NAMES = [
     "front_rgb",
@@ -137,8 +137,8 @@ def get_rob_obs_dim(filepath):
         return 9
     if re.match(r"antmaze", filepath):
         return 16
-    # if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl", filepath):
-    #     return 9
+    if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open", filepath):
+        return 9
     # rlbench
     return 8
 
@@ -162,8 +162,8 @@ def get_action_dim(filepath):
         return 7
     if re.match(r"antmaze", filepath):
         return 8
-    # if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl", filepath):
-    #     return 9
+    if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open", filepath):
+        return 9
     # rlbench
     return 8
 
@@ -171,9 +171,9 @@ def get_action_dim(filepath):
 # for rollout- following diffusion policy
 def get_max_traj_len(filepath):
     # robomimic
-    if re.fullmatch(r"(can|square|lift)_low_dim", filepath):
+    if re.fullmatch(r"(can|square|lift)_(low_dim|img)", filepath):
         return 400
-    if re.fullmatch(r"(toolhang)_low_dim", filepath):
+    if re.fullmatch(r"(toolhang)_(low_dim|img)", filepath):
         return 700
     # kitchen
     if re.match(r"kitchen_(complete|partial|mixed)_", filepath):
@@ -196,7 +196,7 @@ def get_max_traj_len(filepath):
 
 def get_4n_dim(dim):
     """converts the dim into a multiple of 4 for unet"""
-    return int(dim) + 4 - int(dim) % 4
+    return int(dim) + (4 - int(dim) % 4)%4
 
 
 class JsonLogger:

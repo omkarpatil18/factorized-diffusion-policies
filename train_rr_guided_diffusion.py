@@ -57,7 +57,7 @@ class TrainGuidedDiffusion(TrainDiffusion):
                 _, ckpt_path = get_model_ckpt(
                     directory=CKPT_DIR,
                     ckpt_name=cfg.mm_bb,
-                    ckpt_tag=["latest_200.ckpt"],
+                    ckpt_tag=[self.cfg.mm_ckpt_tag],
                     # ckpt_tag=["min-val-loss", ".ckpt"],
                     # ckpt_tag=["min-test-action-mse-error", ".ckpt"],
                 )
