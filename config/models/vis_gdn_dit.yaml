@@ -45,7 +45,7 @@ policy:
   m_model: # motion model
     _target_: models.ctrl_diffusion.ctrl_dit.BaseDiT
     action_dim: ${action_dim}
-    obs_dim: ${eval:'(8 + ${policy.img_enc.output_dim}*${eval:'len(${policy.mm_camera_names})'})*${n_obs_steps} if "${mm_cond_mod}"=="vision" else ${policy.img_enc.output_dim}*${eval:'len(${policy.mm_camera_names})'}*${n_obs_steps}'} # terrible sin but works
+    obs_dim: ${eval:'(${get_rob_obs_dim:'${datasets.filepath}'} + ${policy.img_enc.output_dim}*${eval:'len(${policy.mm_camera_names})'})*${n_obs_steps} if "${mm_cond_mod}"=="vision" else ${policy.img_enc.output_dim}*${eval:'len(${policy.mm_camera_names})'}*${n_obs_steps}'} # terrible sin but works
     n_obs_steps: ${n_obs_steps}
     n_action_steps: ${n_action_steps}
 

@@ -1,0 +1,33 @@
+_target_: datasets.m3l.get_datasets
+folder: m3l
+# filepath can be a stem (resolved under DATA_DIR/folder) or an absolute path to the HDF5
+filepath: insertion
+
+# M3L defaults: actions (3)
+obs_dim: ${eval:'3 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
+action_dim: 3
+n_obs_steps: 1
+n_action_steps: 1
+max_demos: ${max_demos}
+mm: ${mm}
+vm: ${vm}
+visual: true
+
+# data loading
+num_data_workers: 4
+cache_mode: "all"
+
+# sequence construction
+seq_length: ${n_action_steps}
+pad_seq_length: True
+frame_stack: ${n_obs_steps}
+pad_frame_stack: True
+get_pad_mask: true
+
+# keys
+action_keys: ["actions"]
+rob_obs_keys: ["qpos"]
+env_obs_keys: []
+camera_names: ["image", "tactile_left", "tactile_right"]
+
+goal_mode: null

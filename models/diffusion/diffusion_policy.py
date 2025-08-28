@@ -116,11 +116,11 @@ class DiffusionPolicy(ModuleAttrMixin):
 
         # set cond
         agg_cond = None
-        rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
-        mm_cond = rob_obs.flatten(start_dim=1)
-
+        mm_cond = None
         if self.mm:  # motion model
-            agg_cond = rob_obs.flatten(start_dim=1)
+            rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
+            mm_cond = rob_obs.flatten(start_dim=1)
+            agg_cond = mm_cond
 
         else:  # get env conditioning
             if self.visual:
@@ -134,7 +134,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 env_obs = torch.concatenate(env_obs, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
                 env_obs = env_obs.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
             else:
-                env_obs = torch.tensor([], device=rob_obs.device)
+                env_obs = torch.tensor([], device=self.device)
                 if self.env_obs_key in nobs_dict:
                     env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
 
@@ -149,7 +149,8 @@ class DiffusionPolicy(ModuleAttrMixin):
         agg_cond = agg_cond.flatten(start_dim=1)
 
         # build input
-        B, _, _ = nobs_dict[self.rob_obs_key].shape
+        first_key = next(iter(nobs_dict))
+        B = nobs_dict[first_key].shape[0]
         Da = self.action_dim
         Ta = self.n_action_steps
         self.roll_cfg = kwargs.get("roll_cfg", None)
@@ -184,11 +185,11 @@ class DiffusionPolicy(ModuleAttrMixin):
         trajectory = nbatch[self.action_key]
 
         agg_cond = None
-        rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
-        mm_cond = rob_obs.flatten(start_dim=1)
-
+        mm_cond = None
         if self.mm:  # motion model
-            agg_cond = rob_obs.flatten(start_dim=1)
+            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+            mm_cond = rob_obs.flatten(start_dim=1)
+            agg_cond = mm_cond
 
         else:  # get env conditioning
             if self.visual:
@@ -202,7 +203,7 @@ class DiffusionPolicy(ModuleAttrMixin):
                 env_obs = torch.concatenate(env_obs, axis=-1)  # B*O_H, Hid_dim*NUM_CAM
                 env_obs = env_obs.reshape(B, O_H, -1)  # B, O_H, Hid_dim*NUM_CAM
             else:
-                env_obs = torch.tensor([], device=rob_obs.device)
+                env_obs = torch.tensor([], device=self.device)
                 if self.env_obs_key in nbatch:
                     env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
 

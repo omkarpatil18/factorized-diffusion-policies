@@ -226,9 +226,10 @@ class RLBenchDataset(Dataset):
             meta["env_obs_" + "_".join(self.env_obs_keys)] = np.concatenate(
                 (list(env_obs_seq.values())), axis=1
             )
-        meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
-            (list(rob_obs_seq.values())), axis=1
-        )
+        if len(self.rob_obs_keys) > 0:
+            meta["rob_obs_" + "_".join(self.rob_obs_keys)] = np.concatenate(
+                (list(rob_obs_seq.values())), axis=1
+            )
 
         # handle camera obs
         if not self.mm:
@@ -333,8 +334,9 @@ class RLBenchDataset(Dataset):
         normalizer = LinearNormalizer()
         data = {
             "action_" + "_".join(self.action_keys): [],
-            "rob_obs_" + "_".join(self.rob_obs_keys): [],
         }
+        if len(self.rob_obs_keys) > 0:
+            data["rob_obs_" + "_".join(self.rob_obs_keys)] = []
         if len(self.env_obs_keys) > 0:
             data["env_obs_" + "_".join(self.env_obs_keys)] = []
         low_dim_keys = list(data.keys())

@@ -31,14 +31,14 @@ class VisionGdnDiT(nn.Module):
         hidden_size=384,
         depth=12,
         num_heads=6,
-        mlp_ratio=4,
-        visual=True,
-        # patch embed params
-        input_size=96,
-        patch_size=96,
-        in_channels=3,
-        camera_names=RLBENCH_CAMERA_NAMES,
-        **kwargs,
+    mlp_ratio=4,
+    visual=True,
+    # patch embed params (can be int or list/tuple per camera)
+    input_size=[32, 32, 64],
+    patch_size=[32, 32, 64],
+    in_channels=3,
+    camera_names=RLBENCH_CAMERA_NAMES,
+    **kwargs,
     ):
         super().__init__()
         self.in_channels = in_channels
@@ -51,26 +51,26 @@ class VisionGdnDiT(nn.Module):
         >> separate patch embedders for different cameras/pcds
         """
         print(f">>>>> Camera names for gdn model: {self.camera_names}")
-        if camera_names is not None and len(camera_names) > 0:
+        if camera_names and len(camera_names) > 0:
             self.x_img_embedders = nn.ModuleDict({})
-            for cam in camera_names:
-                self.x_img_embedders[cam] = PatchEmbed(
-                    input_size,
-                    patch_size,
-                    in_channels,
-                    hidden_size,
-                    bias=True,
-                )
-            num_patches = self.x_img_embedders[camera_names[0]].num_patches * len(
-                camera_names
-            )
+            num_patches = 0
+            for i, cam in enumerate(camera_names):
+                sz = input_size[i] if isinstance(input_size, (list, tuple)) else input_size
+                ps = patch_size[i] if isinstance(patch_size, (list, tuple)) else patch_size
+                self.x_img_embedders[cam] = PatchEmbed(sz, ps, in_channels, hidden_size, bias=True)
+                num_patches += self.x_img_embedders[cam].num_patches
         else:
             num_patches = 0
 
-        self.x_rob_obs_embedder = nn.Linear(
-            in_features=rob_obs_dim, out_features=hidden_size
-        )
-        self.context_len = num_patches * n_obs_steps + n_obs_steps
+        self.rob_obs_dim = rob_obs_dim
+        if rob_obs_dim > 0:
+            self.x_rob_obs_embedder = nn.Linear(
+                in_features=rob_obs_dim, out_features=hidden_size
+            )
+            self.context_len = num_patches * n_obs_steps + n_obs_steps
+        else:
+            self.x_rob_obs_embedder = None
+            self.context_len = num_patches * n_obs_steps
         # zero conv
         self.zero_wrap = nn.ModuleList(
             [
@@ -124,7 +124,8 @@ class VisionGdnDiT(nn.Module):
 
         # Initialize label embedding table:
         nn.init.normal_(self.y_embedder.weight, std=0.02)
-        nn.init.normal_(self.x_rob_obs_embedder.weight, std=0.02)
+        if self.rob_obs_dim > 0:
+            nn.init.normal_(self.x_rob_obs_embedder.weight, std=0.02)
 
         # Initialize timestep embedding MLP:
         nn.init.normal_(self.t_embedder.mlp[0].weight, std=0.02)
@@ -145,7 +146,10 @@ class VisionGdnDiT(nn.Module):
         im: {cam: (B, n_obs_steps, c, h, w)} dict of img obs
         pcd: {pcd_name: (B, n_obs_steps, N, c)} dict of pcd obs
         """
-        x_rob_obs = self.x_rob_obs_embedder(c_rob)  # N, n_obs_steps, hidden_dim
+        if self.rob_obs_dim > 0:
+            x_rob_obs = self.x_rob_obs_embedder(c_rob)  # N, n_obs_steps, hidden_dim
+        else:
+            x_rob_obs = None
 
         # img obs
         x_im = []
@@ -157,8 +161,12 @@ class VisionGdnDiT(nn.Module):
             x_im.append(features.reshape(B, -1, self.hidden_size))  # B, O_H, Hid_dim
         if len(x_im) > 0:
             x_im = torch.concatenate(x_im, axis=1)  # B, O_H*NUM_CAM, Hid_dim
-            x = torch.concatenate((x_im, x_rob_obs), dim=1)
+            if x_rob_obs is not None:
+                x = torch.concatenate((x_im, x_rob_obs), dim=1)
+            else:
+                x = x_im
         else:
+            assert x_rob_obs is not None, "No input obs to the model"
             x = x_rob_obs
 
         x += self.pos_embed

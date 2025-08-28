@@ -16,9 +16,10 @@ import re
 # HOME = "/home/local/ASUAD/opatil3/"
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
 HOME = "/home/opatil3/"
-# DATA_DIR = "/home/opatil3/datasets/"
-DATA_DIR = "/scratch/opatil3/datasets/"
-CKPT_DIR = "/scratch/opatil3/training/"
+DATA_DIR = "/home/opatil3/datasets/"
+CKPT_DIR = "/home/opatil3/src/compositional_robotics/training"
+# DATA_DIR = "/scratch/opatil3/datasets/"
+# CKPT_DIR = "/scratch/opatil3/training/"
 
 RLBENCH_CAMERA_NAMES = [
     "front_rgb",
@@ -137,6 +138,8 @@ def get_rob_obs_dim(filepath):
         return 9
     if re.match(r"antmaze", filepath):
         return 16
+    if re.match(r"(vertical_holder|triangle_holder|square_holder|insertion)", filepath):
+        return 3
     if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open", filepath):
         return 9
     # rlbench
@@ -190,6 +193,8 @@ def get_max_traj_len(filepath):
         return 600
     if re.match(r"empty_container", filepath):
         return 800
+    if re.match(r"(vertical_holder|triangle_holder|square_holder|insertion)", filepath):
+        return 200
     # rlbench single task
     return 300
 

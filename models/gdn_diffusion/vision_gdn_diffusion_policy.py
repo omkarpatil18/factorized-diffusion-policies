@@ -55,7 +55,9 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
             action_keys
         )  # inputs can be merged in the dataset
         self.env_obs_key = "env_obs_" + "_".join(env_obs_keys)
-        self.rob_obs_key = "rob_obs_" + "_".join(rob_obs_keys)
+        self.rob_obs_key = (
+            "rob_obs_" + "_".join(rob_obs_keys) if len(rob_obs_keys) > 0 else None
+        )
         self.visual = visual
         self.camera_names = camera_names
         assert mm_camera_names is not None, "mm_camera_names must be provided"
@@ -142,18 +144,23 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
         nobs_dict = self.normalizer.normalize(obs_dict)
 
         # x
-        rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
         env_obs, im = None, None
+        rob_obs = None
         if self.visual:
             im = {}
             for cam in self.camera_names:
                 im["cam_obs_" + cam] = nobs_dict["cam_obs_" + cam]
         else:
-            env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
+            if self.env_obs_key in nobs_dict:
+                env_obs = nobs_dict[self.env_obs_key]  # B, O_H, O_EnvDim
+        if self.rob_obs_key is not None and self.rob_obs_key in nobs_dict:
+            rob_obs = nobs_dict[self.rob_obs_key]  # B, O_H, O_RobDim
+
+        # infer B and O_H
+        B = obs_dict[next(iter(obs_dict))].shape[0]
         mm_cond = self.get_mm_cond(nobs_dict)
 
         # build input
-        B, _, _ = nobs_dict[self.rob_obs_key].shape
         Da = self.action_dim
         Ta = self.n_action_steps
         self.roll_cfg = kwargs.get("roll_cfg", None)
@@ -190,14 +197,17 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
         trajectory = nbatch[self.action_key]
 
         # x
-        rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
         env_obs, im = None, None
+        rob_obs = None
         if self.visual:
             im = {}
             for cam in self.camera_names:
                 im["cam_obs_" + cam] = nbatch["cam_obs_" + cam]
         else:
-            env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
+            if self.env_obs_key in nbatch:
+                env_obs = nbatch[self.env_obs_key]  # B, O_H, O_EnvDim
+        if self.rob_obs_key is not None and self.rob_obs_key in nbatch:
+            rob_obs = nbatch[self.rob_obs_key]
         mm_cond = self.get_mm_cond(nbatch)
 
         # Sample noise that we'll add to the images
@@ -237,7 +247,10 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
 
     def get_mm_cond(self, nbatch):
         """returns the cond emb for the base vision/pcd/tactile model"""
-        rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+        # prefer visual cond if configured
+        rob_obs = None
+        if self.rob_obs_key is not None and self.rob_obs_key in nbatch:
+            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
         if self.visual:
             env_obs = []
             for cam in self.mm_camera_names:
@@ -257,7 +270,7 @@ class VisionGdnDiffusionPolicy(ModuleAttrMixin):
             agg_cond = env_obs
 
         else:  # jointly conditioned model
-            rob_obs = nbatch[self.rob_obs_key]  # B, O_H, O_RobDim
+            assert rob_obs is not None, "No robot obs for joint conditioning"
             agg_cond = torch.concatenate([rob_obs, env_obs], axis=-1)  # B, O_H, O_Dim
         agg_cond = agg_cond.flatten(start_dim=1)
         return agg_cond
