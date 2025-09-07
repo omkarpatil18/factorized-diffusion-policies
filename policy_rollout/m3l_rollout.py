@@ -94,13 +94,19 @@ if __name__ == "__main__":
     parser.add_argument(
         "--env",
         type=str,
-        default="tactile_envs/Insertion-v0",
+        default="HandManipulateEggRotateFixed-v1",
         choices=[
             "tactile_envs/Insertion-v0",
             "Door",
             "HandManipulateBlockRotateZFixed-v1",
             "HandManipulateEggRotateFixed-v1",
             "HandManipulatePenRotateFixed-v1",
+            # shorthand aliases
+            "door",
+            "block_rotate",
+            "egg_rotate",
+            "pen_rotate",
+            "insertion",
         ],
     )
     parser.add_argument("--n_envs", type=int, default=8)
@@ -123,6 +129,17 @@ if __name__ == "__main__":
     )
     config = parser.parse_args()
 
+    # Map shorthand alias to canonical env name
+    alias_map = {
+        "door": "Door",
+        "block_rotate": "HandManipulateBlockRotateZFixed-v1",
+        "egg_rotate": "HandManipulateEggRotateFixed-v1",
+        "pen_rotate": "HandManipulatePenRotateFixed-v1",
+        "insertion": "tactile_envs/Insertion-v0",
+    }
+    if config.env in alias_map:
+        config.env = alias_map[config.env]
+
     set_random_seed(config.seed)
 
     num_tactiles = 0
@@ -134,9 +151,6 @@ if __name__ == "__main__":
             "HandManipulatePenRotateFixed-v1",
         ):
             num_tactiles = 1
-
-    show_highres = True
-
     n_episodes = 50
     n_steps = 200
 
@@ -146,13 +160,13 @@ if __name__ == "__main__":
 
     objects = [
         "square",
-        # "triangle",
-        # "horizontal",
-        # "vertical",
-        # "trapezoidal",
-        # "rhombus",
+        "triangle",
+        "horizontal",
+        "vertical",
+        "trapezoidal",
+        "rhombus",
     ]
-    holders = ["holder1"] #, "holder2", "holder3"]
+    holders = ["holder1", "holder2", "holder3"]
 
     env = envs.make_env(
         config.env,
@@ -219,6 +233,7 @@ if __name__ == "__main__":
             cam["cam_obs_tactile_right"][0, -1] = tr
 
     success_count = 0
+    episode_rewards = []  # store cumulative reward per episode
     for j in range(n_episodes):
         seed = np.random.randint(0, 1000)
         print("seed: ", seed)
@@ -235,6 +250,7 @@ if __name__ == "__main__":
 
         i = 0
         ep_success = False
+        ep_reward = 0.0
         while i < n_steps:
             # predict horizon of actions
             with torch.inference_mode():
@@ -248,7 +264,8 @@ if __name__ == "__main__":
             for h in range(act_h.shape[0]):
                 action = act_h[h]
                 obs, reward, terminated, truncated, info = env.step(action)
-                done = terminated or truncated
+                r_scalar = float(np.asarray(reward).sum())
+                ep_reward += r_scalar
                 i += 1
 
                 # update histories
@@ -259,28 +276,38 @@ if __name__ == "__main__":
                         qpos_hist = np.roll(qpos_hist, shift=-1, axis=1)
                         qpos_hist[0, -1] = rs["qpos"][:3].astype(np.float32)
 
-                # viz
-                img_tactile1 = show_tactile(obs["tactile"][ -1, :3], name="tactile1")
-                img_tactile2 = show_tactile(obs["tactile"][ -1, 3:], name="tactile2")
-                if show_highres:
-                    img = env.unwrapped.render(highres=True)
-                    cv2.imshow("img", img[:, :, ::-1])
-                else:
-                    cv2.imshow("img", obs["image"][ -1, :, :, ::-1])
-                cv2.waitKey(1)
+                # # viz
+                # img_tactile1 = show_tactile(obs["tactile"][ -1, :3], name="tactile1")
+                # # img_tactile2 = show_tactile(obs["tactile"][ -1, 3:], name="tactile2")
+                # show_highres = False
+                # if show_highres:
+                #     img = env.unwrapped.render(highres=True)
+                #     cv2.imshow("img", img[:, :, ::-1])
+                # else:
+                #     cv2.imshow("img", obs["image"][ -1, :, :, ::-1])
+                # cv2.waitKey(1)
 
-                if done:
-                    print("Done")
+                if bool(info.get("is_success", False)) and not ep_success:
                     ep_success = True
+                    print(">>> Success")
+                if terminated or truncated:
+                    print("> Truncated/Terminated")
                     break
-            if done:
+            if terminated or truncated:
                 break
 
         print("Number of steps: ", i)
         print("frequency: ", i / (time.time() - tic))
         success_count += int(ep_success)
-        print(f"Episode {j} success: {ep_success}")
+        episode_rewards.append(ep_reward)
+        print(f"Episode {j} success: {ep_success} | reward: {ep_reward:.3f}")
     print(f"Success rate: {success_count}/{n_episodes} = {100.0*success_count/n_episodes:.1f}%")
+    er = np.array(episode_rewards)
+    print(
+        "Reward stats -> mean: {:.3f} std: {:.3f} min: {:.3f} max: {:.3f}".format(
+            er.mean(), er.std(), er.min(), er.max()
+        )
+    )
     n_steps = 200
 
     
