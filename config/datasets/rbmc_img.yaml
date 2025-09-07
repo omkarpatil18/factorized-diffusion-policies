@@ -1,7 +1,8 @@
 _target_: datasets.robo_mimic.get_datasets
 folder: robomimic
 filepath: can_img # option: lift_img/can_img/square_img/toolhang_img
-obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'} if ${mm} else ${get_rob_obs_dim:'${datasets.filepath}'} + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
+# obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'} if ${mm} else ${get_rob_obs_dim:'${datasets.filepath}'} + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}
+obs_dim: ${eval:'9 if ${mm} else ${eval:'${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'} if ${vm} else 9 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}'}
 action_dim: ${get_action_dim:'${datasets.filepath}'}
 n_obs_steps: 2
 n_action_steps: 16
