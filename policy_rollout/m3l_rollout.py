@@ -59,13 +59,14 @@ def show_tactile(tactile, size=(480, 480), max_shear=0.05, max_pressure=0.1, nam
 def get_robot_state(env):
     """Best-effort getter for robot state from wrapped env.
 
-    Tries common Mujoco access patterns across Gymnasium, robotics, and robosuite:
+    Tries common Mujoco access patterns across Gymnasium/Robotics:
     - env.data.qpos/qvel
     - env.sim.data.qpos/qvel
+    Also supports legacy `mj_data` attributes as fallback.
     Unwraps typical wrappers via successive `.env` attributes.
     """
     base = env
-    for _ in range(10):
+    for _ in range(12):
         try:
             if hasattr(base, "env"):
                 base = base.env
@@ -76,12 +77,21 @@ def get_robot_state(env):
 
     qpos = None
     qvel = None
-    if hasattr(base, "mj_data") and hasattr(base.mj_data, "qpos"):
-        qpos = np.array(base.mj_data.qpos).copy()
-        qvel = np.array(base.mj_data.qvel).copy()
-    elif hasattr(base, "sim") and hasattr(base.sim, "mj_data") and hasattr(base.sim.mj_data, "qpos"):
-        qpos = np.array(base.sim.mj_data.qpos).copy()
-        qvel = np.array(base.sim.mj_data.qvel).copy()
+    try:
+        if hasattr(base, "data") and hasattr(base.data, "qpos"):
+            qpos = np.array(base.data.qpos).copy()
+            qvel = np.array(base.data.qvel).copy()
+        elif hasattr(base, "sim") and hasattr(base.sim, "data") and hasattr(base.sim.data, "qpos"):
+            qpos = np.array(base.sim.data.qpos).copy()
+            qvel = np.array(base.sim.data.qvel).copy()
+        elif hasattr(base, "mj_data") and hasattr(base.mj_data, "qpos"):
+            qpos = np.array(base.mj_data.qpos).copy()
+            qvel = np.array(base.mj_data.qvel).copy()
+        elif hasattr(base, "sim") and hasattr(base.sim, "mj_data") and hasattr(base.sim.mj_data, "qpos"):
+            qpos = np.array(base.sim.mj_data.qpos).copy()
+            qvel = np.array(base.sim.mj_data.qvel).copy()
+    except Exception:
+        pass
     return {"qpos": qpos, "qvel": qvel}
 
 
@@ -244,9 +254,9 @@ if __name__ == "__main__":
         qpos_hist = None
         rs = get_robot_state(env)
         if rs["qpos"] is not None:
-            q0 = rs["qpos"][:3].astype(np.float32)
-            q = np.tile(q0[None, :], (n_obs_steps, 1))  # (T,3)
-            qpos_hist = q[None, ...]  # (1,T,3)
+            q0 = rs["qpos"][:24].astype(np.float32)
+            q = np.tile(q0[None, :], (n_obs_steps, 1))  # (T,24)
+            qpos_hist = q[None, ...]  # (1,T,24)
 
         i = 0
         ep_success = False
@@ -274,7 +284,7 @@ if __name__ == "__main__":
                     rs = get_robot_state(env)
                     if rs["qpos"] is not None:
                         qpos_hist = np.roll(qpos_hist, shift=-1, axis=1)
-                        qpos_hist[0, -1] = rs["qpos"][:3].astype(np.float32)
+                        qpos_hist[0, -1] = rs["qpos"][:24].astype(np.float32)
 
                 # # viz
                 # img_tactile1 = show_tactile(obs["tactile"][ -1, :3], name="tactile1")

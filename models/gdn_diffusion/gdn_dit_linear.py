@@ -32,8 +32,8 @@ class GdnDiTLinear(nn.Module):
         mlp_ratio=4,
         visual=True,
         # patch embed params
-        input_size=84,
-        patch_size=84,
+        input_size=[64,32],
+        patch_size=[64,32],
         in_channels=3,
         camera_names=RLBENCH_CAMERA_NAMES,
         **kwargs
@@ -50,19 +50,14 @@ class GdnDiTLinear(nn.Module):
             >> separate patch embedders for different cameras
             """
             self.x_img_embedders = nn.ModuleDict({})
-            for cam in camera_names:
-                self.x_img_embedders[cam] = PatchEmbed(
-                    input_size,
-                    patch_size,
-                    in_channels,
-                    hidden_size,
-                    bias=True,
-                )
+            num_patches = 0
+            for i, cam in enumerate(camera_names):
+                sz = input_size[i] if isinstance(input_size, (list, tuple)) else input_size
+                ps = patch_size[i] if isinstance(patch_size, (list, tuple)) else patch_size
+                self.x_img_embedders[cam] = PatchEmbed(sz, ps, in_channels, hidden_size, bias=True)
+                num_patches += self.x_img_embedders[cam].num_patches
             self.x_rob_obs_embedder = nn.Linear(
                 in_features=rob_obs_dim, out_features=hidden_size
-            )
-            num_patches = self.x_img_embedders[camera_names[0]].num_patches * len(
-                camera_names
             )
             self.context_len = num_patches * n_obs_steps + n_obs_steps
         else:

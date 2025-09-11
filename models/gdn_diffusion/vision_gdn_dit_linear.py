@@ -34,8 +34,8 @@ class VisionGdnDiTLinear(nn.Module):
     mlp_ratio=4,
     visual=True,
     # patch embed params (can be int or list/tuple per camera)
-    input_size=[32, 32, 64],
-    patch_size=[32, 32, 64],
+    input_size=[64,32],
+    patch_size=[64,32],
     in_channels=3,
     camera_names=RLBENCH_CAMERA_NAMES,
     **kwargs,

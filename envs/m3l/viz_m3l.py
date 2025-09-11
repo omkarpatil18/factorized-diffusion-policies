@@ -147,7 +147,7 @@ def export_first_frames(h5: h5py.File, out_dir: str, num_frames: int = 10):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser("Show / inspect collected HDF5 rollouts")
-    parser.add_argument('--h5', type=str, default=str(DATA_DIR / "egg_rotate.h5"), help='Path to the HDF5 file')
+    parser.add_argument('--h5', type=str, default=str(DATA_DIR / "block_rotate.h5"), help='Path to the HDF5 file')
     parser.add_argument('--list', action='store_true', help='List trajectories and shapes')
     parser.add_argument('--traj', type=str, default=None, help="Trajectory key to play, e.g. 'traj_00000' (omit to play first)")
     parser.add_argument('--play', action='store_true', help='Play trajectory with OpenCV imshow')

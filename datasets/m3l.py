@@ -80,23 +80,24 @@ def get_datasets(**kwargs) -> Tuple[RLBenchDataset, RLBenchDataset]:
             T = a.shape[0]
 
             # camera tensors: channel-first, float32 in [0,1] if possible
-            if "image" in camera_names and imgs is not None:
-                im = np.asarray(imgs, dtype=np.float32)  # (T,H,W,3), RGB
-                if im.max() > 1.0:
-                    im = im / 255.0
-                im = np.einsum("t h w c -> t c h w", im)
-                data["image"].append(im)
-            if "tactile_left" in camera_names and tact_l is not None:
-                tl = np.asarray(tact_l, dtype=np.float32)  # (T,3,Ht,Wt) or (3,Ht,Wt)?
-                if tl.ndim == 3:
-                    # stored as (3,Ht,Wt) without time -> tile to T if possible
-                    tl = np.tile(tl[None, ...], (T, 1, 1, 1))
-                data["tactile_left"].append(tl)
-            if "tactile_right" in camera_names and tact_r is not None:
-                tr = np.asarray(tact_r, dtype=np.float32)
-                if tr.ndim == 3:
-                    tr = np.tile(tr[None, ...], (T, 1, 1, 1))
-                data["tactile_right"].append(tr)
+            if not cfg.mm:
+                if "image" in camera_names and imgs is not None:
+                    im = np.asarray(imgs, dtype=np.float32)  # (T,H,W,3), RGB
+                    if im.max() > 1.0:
+                        im = im / 255.0
+                    im = np.einsum("t h w c -> t c h w", im)
+                    data["image"].append(im)
+                if "tactile_left" in camera_names and tact_l is not None:
+                    tl = np.asarray(tact_l, dtype=np.float32)  # (T,3,Ht,Wt) or (3,Ht,Wt)?
+                    if tl.ndim == 3:
+                        # stored as (3,Ht,Wt) without time -> tile to T if possible
+                        tl = np.tile(tl[None, ...], (T, 1, 1, 1))
+                    data["tactile_left"].append(tl)
+                if "tactile_right" in camera_names and tact_r is not None:
+                    tr = np.asarray(tact_r, dtype=np.float32)
+                    if tr.ndim == 3:
+                        tr = np.tile(tr[None, ...], (T, 1, 1, 1))
+                    data["tactile_right"].append(tr)
 
             # finally actions
             data["actions"].append(a)
@@ -109,7 +110,7 @@ def get_datasets(**kwargs) -> Tuple[RLBenchDataset, RLBenchDataset]:
                 # ensure data key exists based on config
                 if "qpos" not in data:
                     data["qpos"] = []
-                data["qpos"].append(q[:, :3])
+                data["qpos"].append(q[:, :24])
 
     # validate consistency
     dataset_len = len(data["actions"])

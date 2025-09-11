@@ -141,7 +141,7 @@ def get_rob_obs_dim(filepath):
     if re.match(r"(vertical_holder|triangle_holder|square_holder|insertion|door)", filepath):
         return 0
     if re.match(r"(block|egg)_rotate", filepath):
-        return 0
+        return 24
     if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open", filepath):
         return 9
     # rlbench
