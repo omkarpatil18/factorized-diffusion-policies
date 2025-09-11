@@ -4,13 +4,11 @@ exp_name: smolvla_rlbench_rollout
 num_rollouts: 50
 ckpt_tag: "smolvla"
 device: "cuda:0"
-num_inference_steps: 8
 gui: False
 rec_every: 10 # rec every x rollouts
-rollout_steps: 5
+rollout_steps: 10
 max_traj_len: ${get_max_traj_len:'${task_name}'}
-replay_ds: 0 # 0 is none; 1 is replaying the scene; 
-# 2 is replaying the scene and the action
+replay_ds: 0 # 0 is none; 1 is replaying the scene; # 2 is replaying the scene and the action
 seed: 10042
 ckpt_dir: null
 n_obs_steps: 1

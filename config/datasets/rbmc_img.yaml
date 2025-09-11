@@ -1,4 +1,4 @@
-_target_: datasets.robo_mimic.get_datasets
+_target_: th_datasets.robo_mimic.get_datasets
 folder: robomimic
 filepath: can_img # option: lift_img/can_img/square_img/toolhang_img
 # obs_dim: ${eval:'${get_rob_obs_dim:'${datasets.filepath}'} if ${mm} else ${get_rob_obs_dim:'${datasets.filepath}'} + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}

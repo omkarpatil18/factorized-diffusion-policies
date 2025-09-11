@@ -24,7 +24,7 @@ from models.act.act_policy import ACTPolicy
 from models.tools.pytorch_util import dict_apply, optimizer_to
 from utils.checkpoint_util import TopKCheckpointManager
 from models.tools.lr_scheduler import get_scheduler
-from datasets import RoboMimicDataset, RLBenchDataset
+from th_datasets import RoboMimicDataset, RLBenchDataset
 from diffusers.training_utils import EMAModel
 from torch.utils.data import ConcatDataset
 

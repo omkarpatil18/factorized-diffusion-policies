@@ -3,7 +3,7 @@ import os
 import numpy as np
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from datasets.lasa import DataSet
+from th_datasets.lasa import DataSet
 
 
 def plot_model(data):

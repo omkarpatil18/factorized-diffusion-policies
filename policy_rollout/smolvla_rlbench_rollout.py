@@ -116,6 +116,7 @@ class SmolVLARLBenchRollout:
                 low_dim_obs = np.expand_dims(np.concatenate(rob_obs, axis=1), 0)
                 low_dim_obs = np.repeat(low_dim_obs, roll_cfg.n_obs_steps, axis=1)
                 # loop over the environment
+                self.vla_policy.reset()  # clears internal queues
                 while steps < roll_cfg.max_traj_len and not terminate:
                     # get action from policy or demos
                     if roll_cfg.replay_ds > 1:

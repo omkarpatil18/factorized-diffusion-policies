@@ -34,15 +34,11 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 from lerobot.configs import parser
 from lerobot.configs.train import TrainPipelineConfig
-from lerobot.configs.default import DatasetConfig
-from lerobot.datasets.factory import make_dataset
+from lerobot.configs.default import DatasetConfig, WandBConfig
 from lerobot.datasets.sampler import EpisodeAwareSampler
 from lerobot.datasets.utils import cycle
-from lerobot.datasets.lerobot_dataset import LeRobotDatasetMetadata
 from lerobot.envs.factory import make_env
 from lerobot.optim.factory import make_optimizer_and_scheduler
-from lerobot.policies.factory import make_policy
-from lerobot.policies.pretrained import PreTrainedPolicy
 from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
 from lerobot.policies.utils import get_device_from_parameters
 from lerobot.scripts.eval import eval_policy
@@ -62,7 +58,7 @@ from lerobot.utils.utils import (
     init_logging,
 )
 from lerobot.utils.wandb_utils import WandBLogger
-from datasets.lerobot_rl_bench import get_datasets  # noqa: E402
+from th_datasets.lerobot_rl_bench import get_datasets  # noqa: E402
 from models.vla.smol_vla import SmolVLAPolicy2 as SmolVlaPolicy  # noqa: E402
 from lerobot.configs.types import PolicyFeature, FeatureType  # noqa: E402
 
@@ -248,7 +244,7 @@ def train(cfg: TrainPipelineConfig):
     policy.train()
 
     train_metrics = {
-        "loss": AverageMeter("loss", ":.3f"),
+        "loss": AverageMeter("loss", ":.6f"),
         "grad_norm": AverageMeter("grdn", ":.3f"),
         "lr": AverageMeter("lr", ":0.1e"),
         "update_s": AverageMeter("updt_s", ":.3f"),
@@ -372,10 +368,11 @@ def main():
         job_name=job_name,
         dataset=DatasetConfig(repo_id="rlbench_local"),
         policy=SmolVLAConfig(push_to_hub=False),
-        steps=50_000,
+        steps=100_000,
         batch_size=64,
-        eval_freq=50_000,
-        save_freq=10_000,
+        eval_freq=100_000,
+        save_freq=20_000,
+        wandb=WandBConfig(enable=True, project="codig", disable_artifact=True),
     )
     train(default_cfg)
 

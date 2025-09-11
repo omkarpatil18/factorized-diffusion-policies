@@ -332,18 +332,13 @@ class LeRobotRLBenchDataset(Dataset):
 
 
 # --------------------
-# Defaults (no Hydra)
 DEFAULTS = {
     "folder": "rlbench",
     "filepath": "open_door",
     "action_keys": ["joint_positions", "gripper_open"],
     "rob_obs_keys": ["joint_positions", "gripper_open"],
     "env_obs_keys": [],
-    # "camera_names": RLBENCH_CAMERA_NAMES,
-    "camera_names": [
-        "front_rgb",
-        "wrist_rgb",
-    ],
+    "camera_names": ["front_rgb", "wrist_rgb"],
     "frame_stack": 1,
     "seq_length": 50,
     "pad_frame_stack": True,
@@ -357,19 +352,6 @@ DEFAULTS = {
 def get_datasets(**overrides):
     """Build train/val datasets using module defaults; overrides via kwargs are optional."""
     cfg = {**DEFAULTS, **overrides}
-    # normalize lists (avoid accidental tuples)
-    cfg["action_keys"] = (
-        list(cfg["action_keys"]) if cfg["action_keys"] is not None else []
-    )
-    cfg["rob_obs_keys"] = (
-        list(cfg["rob_obs_keys"]) if cfg["rob_obs_keys"] is not None else []
-    )
-    cfg["env_obs_keys"] = (
-        list(cfg["env_obs_keys"]) if cfg["env_obs_keys"] is not None else []
-    )
-    cfg["camera_names"] = (
-        list(cfg["camera_names"]) if cfg["camera_names"] is not None else []
-    )
 
     # init the storage
     low_dim_keys = list(
@@ -451,6 +433,16 @@ def get_datasets(**overrides):
         for key in train_data.keys()
     }
 
+    # Map raw task identifiers to richer natural language prompts for language-conditioning
+    TASK_PROMPTS = {
+        "stack_wine": "Pick up the wine bottle and place it into the holder",
+        "sweep_to_dustpan": "Pick up the broom and sweep to the dustpan",
+    }
+    raw_task = cfg["filepath"]
+    task_prompt = TASK_PROMPTS.get(
+        raw_task.replace("pc_", ""), raw_task.replace("pc_", "").replace("_", " ")
+    )
+
     ds_kwargs = dict(
         action_keys=cfg["action_keys"],
         frame_stack=cfg["frame_stack"],
@@ -463,7 +455,7 @@ def get_datasets(**overrides):
         rob_obs_keys=cfg["rob_obs_keys"],
         mm=cfg["mm"],
         camera_names=cfg["camera_names"],
-        task_str=f"{cfg['filepath']}",
+        task_str=task_prompt,
     )
     train_dataset = LeRobotRLBenchDataset(train_data, **ds_kwargs)
     val_dataset = LeRobotRLBenchDataset(val_data, **ds_kwargs)
