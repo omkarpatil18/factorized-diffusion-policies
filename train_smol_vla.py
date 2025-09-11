@@ -30,7 +30,6 @@ from torch.optim import Optimizer
 from utils.misc import HOME
 
 sys.path.append(f"{HOME}/src/lerobot/")
-sys.path.append(f"{HOME}/src/compositional_robotics/th_datasets/")
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 from lerobot.configs import parser
@@ -63,7 +62,7 @@ from lerobot.utils.utils import (
     init_logging,
 )
 from lerobot.utils.wandb_utils import WandBLogger
-from lerobot_rl_bench import get_datasets  # noqa: E402
+from datasets.lerobot_rl_bench import get_datasets  # noqa: E402
 from models.vla.smol_vla import SmolVLAPolicy2 as SmolVlaPolicy  # noqa: E402
 from lerobot.configs.types import PolicyFeature, FeatureType  # noqa: E402
 
@@ -178,7 +177,7 @@ def train(cfg: TrainPipelineConfig):
             shape=tuple(sample["action"].shape),
         )
         features["action"] = action_feature
-        cfg.policy.input_features = {"action": action_feature}
+        cfg.policy.output_features = {"action": action_feature}
     cfg.policy.input_features = features
 
     # Create environment used for evaluating checkpoints during training on simulation data.

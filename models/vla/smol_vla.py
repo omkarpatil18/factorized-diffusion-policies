@@ -176,7 +176,7 @@ class SmolVLAPolicy2(PreTrainedPolicy):
         )
 
         # Unpad actions
-        original_action_dim = self.config.action_feature.shape[0]
+        original_action_dim = 8 # hardcoding
         actions = actions[:, :, :original_action_dim]
 
         actions = self.unnormalize_outputs({ACTION: actions})[ACTION]
