@@ -11,7 +11,14 @@ import pathlib
 from torch.utils.data import Dataset
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, set_seed, get_model_ckpt, RLBENCH_CAMERA_NAMES
+from utils.misc import (
+    DATA_DIR,
+    HOME,
+    set_seed,
+    get_model_ckpt,
+    RLBENCH_CAMERA_NAMES,
+    TASK_PROMPTS,
+)
 from models.tools.normalizer import LinearNormalizer
 
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
@@ -416,7 +423,7 @@ def get_datasets(**overrides):
 
     # train test split
     mask = np.full(dataset_len, False)
-    mask[: int(dataset_len * 0.8)] = True
+    mask[: int(dataset_len * 1)] = True
     # shuffling turned off so that cm training (= mm training
     # np.random.shuffle(mask)
     train_data = {key: list(itertools.compress(data[key], mask)) for key in data.keys()}
@@ -433,11 +440,6 @@ def get_datasets(**overrides):
         for key in train_data.keys()
     }
 
-    # Map raw task identifiers to richer natural language prompts for language-conditioning
-    TASK_PROMPTS = {
-        "stack_wine": "Pick up the wine bottle and place it into the holder",
-        "sweep_to_dustpan": "Pick up the broom and sweep to the dustpan",
-    }
     raw_task = cfg["filepath"]
     task_prompt = TASK_PROMPTS.get(
         raw_task.replace("pc_", ""), raw_task.replace("pc_", "").replace("_", " ")

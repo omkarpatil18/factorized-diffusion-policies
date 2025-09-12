@@ -29,6 +29,7 @@ from utils.misc import (
     save_videos,
     get_max_traj_len,
     RLBENCH_CAMERA_NAMES,
+    TASK_PROMPTS,
 )
 
 sys.path.append(f"{HOME}/src/lerobot/")
@@ -247,9 +248,14 @@ class SmolVLARLBenchRollout:
         with torch.no_grad():
             device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
             # Build observation dict and convert all numpy arrays to torch tensors on the target device
+            # Use human-readable language prompt for the task
+            raw_task = self.roll_cfg.task_name.replace("pc_", "")
+            task_prompt = TASK_PROMPTS.get(
+                raw_task, raw_task.replace("_", " ")
+            )
             obs_dict = {
                 "observation.state": rob_obs_history,
-                "task": "pc_" + self.roll_cfg.task_name,
+                "task": task_prompt,
                 **kwargs,
             }
             for k, v in list(obs_dict.items()):

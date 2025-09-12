@@ -368,7 +368,7 @@ def main():
         job_name=job_name,
         dataset=DatasetConfig(repo_id="rlbench_local"),
         policy=SmolVLAConfig(push_to_hub=False),
-        steps=100_000,
+        steps=60_006,
         batch_size=64,
         eval_freq=100_000,
         save_freq=20_000,

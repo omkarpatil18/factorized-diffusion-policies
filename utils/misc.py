@@ -25,6 +25,12 @@ HOME = "/home/local/ASURITE/opatil3/"
 DATA_DIR = "/mount/scratch4/omkar/datasets/"
 CKPT_DIR = "/mount/scratch3/omkar/training"
 
+TASK_PROMPTS = {
+    "stack_wine": "Pick up the wine bottle and place it into the holder",
+    "sweep_to_dustpan": "Pick up the broom and sweep to the dustpan",
+}
+
+
 RLBENCH_CAMERA_NAMES = [
     "front_rgb",
     "right_shoulder_rgb",
