@@ -32,8 +32,8 @@ class GdnDiTLinear(nn.Module):
         mlp_ratio=4,
         visual=True,
         # patch embed params
-        input_size=96,
-        patch_size=96,
+        input_size=84,
+        patch_size=84,
         in_channels=3,
         camera_names=RLBENCH_CAMERA_NAMES,
         **kwargs

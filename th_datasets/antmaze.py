@@ -13,7 +13,7 @@ from utils.misc import DATA_DIR, HOME, get_rob_obs_dim, get_rob_obs_mask
 
 # Handle external imports
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
-from datasets.d4rl import D4RLDataset
+from th_datasets.d4rl import D4RLDataset
 import robomimic.utils.file_utils as FileUtils
 
 

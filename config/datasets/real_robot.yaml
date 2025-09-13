@@ -1,4 +1,4 @@
-_target_: datasets.real_robot.get_datasets
+_target_: th_datasets.real_robot.get_datasets
 folder: real_robot
 filepath: put_block_in_bowl
 # obs_dim: ${eval:'${get_rob_obs_dim:'${filepath}'} if ${mm} else ${get_rob_obs_dim:'${filepath}'} + ${get_env_obs_dim:'${filepath}'}'}

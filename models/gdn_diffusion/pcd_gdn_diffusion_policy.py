@@ -1,4 +1,4 @@
-"""Implements guided diffusion policy"""
+"""Implements guided diffusion policy for pcd/vision base-models. Guidance is pcd+rgb or pcd+img"""
 
 from typing import Dict
 import torch

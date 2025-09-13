@@ -9,9 +9,10 @@ from utils.misc import DATA_DIR, HOME
 
 import cv2
 import imageio
+import pickle
 
 # TASK_NAME = "empty_dishwasher"
-TASK_NAME = "close_red_jar"
+TASK_NAME = "open_door"
 CAMERA_NAMES = [
     "front_rgb",
     "right_shoulder_rgb",
@@ -19,6 +20,7 @@ CAMERA_NAMES = [
     "overhead_rgb",
     "wrist_rgb",
 ]
+low_dim_keys = ["joint_positions", "joint_velocities", "gripper_open", "gripper_pose"]
 
 data = {}
 for cam in CAMERA_NAMES:
@@ -30,7 +32,7 @@ if not os.path.exists(save_dir):
     os.makedirs(save_dir)
 
 # read and store all cam imgs
-task_folder = join(DATA_DIR, TASK_NAME)
+task_folder = join(DATA_DIR, "rlbench", TASK_NAME)
 for dir in listdir(task_folder):  # variations
     eps_path = join(task_folder, dir, "episodes")
     for ep in listdir(eps_path):  # episodes
@@ -55,6 +57,18 @@ for dir in listdir(task_folder):  # variations
             #     img_array.append(imageio.imread(img))
             data[cam].append(img_array)
 
+        # with open(join(ep_path, "low_dim_obs.pkl"), "rb") as f:
+        #     low_dim_obs = pickle.load(f)
+        #     for key in low_dim_keys:
+        #         data[key].append([])
+        #     for obs in low_dim_obs._observations:
+        #         for key in low_dim_keys:
+        #             data[key][-1].append(obs.__dict__[key])
+        #     for key in low_dim_keys:
+        #         data[key][-1] = np.array(data[key][-1])
+        #         if len(data[key][-1].shape) < 2:
+        #             data[key][-1] = np.expand_dims(data[key][-1], axis=1)
+
 # cat all cam imgs
 eps_imgs = []
 num_eps = 10
@@ -68,7 +82,7 @@ for eps_idx in range(num_eps):
     print("Generating demo viz")
     with imageio.get_writer(
         # f"{save_dir}/{eps_idx}.gif", mode="I", duration=0.1
-        f"{save_dir}/{eps_idx}.mp4",    
+        f"{save_dir}/{eps_idx}.mp4",
         fps=20,
     ) as writer:
         for im in list(ep_img_stack):

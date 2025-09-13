@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from torch.utils.data import Dataset
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from utils.misc import DATA_DIR, HOME, set_seed, get_model_ckpt
+from utils.misc import DATA_DIR, HOME, set_seed, get_model_ckpt, RLBENCH_CAMERA_NAMES
 from models.tools.normalizer import LinearNormalizer
 
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
@@ -361,6 +361,7 @@ class RLBenchDataset(Dataset):
 
 def get_datasets(**kwargs):
     cfg = SimpleNamespace(**kwargs)  # for attribute access
+    cfg.camera_names = RLBENCH_CAMERA_NAMES
 
     # init the storage
     low_dim_keys = list(set([*cfg.env_obs_keys, *cfg.rob_obs_keys, *cfg.action_keys]))
@@ -390,7 +391,7 @@ def get_datasets(**kwargs):
                     video_array = []
                     for img in cam_imgs:
                         im = np.asarray(cv2.imread(img), dtype=np.float32)
-                        im = np.einsum("h w c -> c h w", im/255)  # channel last
+                        im = np.einsum("h w c -> c h w", im / 255)  # channel last
                         video_array.append(im)
                     video_array = np.array(video_array)
                     data[cam].append(video_array)

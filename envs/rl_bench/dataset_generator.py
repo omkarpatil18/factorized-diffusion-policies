@@ -172,20 +172,6 @@ def run(i, lock, task_index, variation_count, results, file_lock, tasks, args):
     obs_config.wrist_camera.depth_in_meters = False
     obs_config.front_camera.depth_in_meters = False
 
-    # # get noisy pcd values >>>>
-    # obs_config.right_shoulder_camera.depth_in_meters = True
-    # obs_config.left_shoulder_camera.depth_in_meters = True
-    # obs_config.overhead_camera.depth_in_meters = True
-    # obs_config.wrist_camera.depth_in_meters = True
-    # obs_config.front_camera.depth_in_meters = True
-
-    # obs_config.right_shoulder_camera.depth_noise = GaussianNoise(variance=0.01)
-    # obs_config.left_shoulder_camera.depth_noise = GaussianNoise(variance=0.01)
-    # obs_config.overhead_camera.depth_noise = GaussianNoise(variance=0.01)
-    # obs_config.wrist_camera.depth_noise = GaussianNoise(variance=0.01)
-    # obs_config.front_camera.depth_noise = GaussianNoise(variance=0.01)
-    # # <<<<
-
     # We want to save the masks as rgb encodings.
     obs_config.left_shoulder_camera.masks_as_one_channel = False
     obs_config.right_shoulder_camera.masks_as_one_channel = False
@@ -339,7 +325,7 @@ def parse_args():
     parser.add_argument(
         "--episodes_per_task",
         type=int,
-        default=75,
+        default=150,
         help="The number of episodes to collect per task.",
     )
     parser.add_argument(
