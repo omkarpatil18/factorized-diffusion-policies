@@ -117,6 +117,10 @@ if __name__ == "__main__":
             "egg_rotate",
             "pen_rotate",
             "insertion",
+            # insertion variants
+            "square_holder1",
+            "triangle_holder2",
+            "vertical_holder3",
         ],
     )
     parser.add_argument("--n_envs", type=int, default=8)
@@ -138,6 +142,7 @@ if __name__ == "__main__":
         "--device", type=str, default=("cuda:0" if torch.cuda.is_available() else "cpu")
     )
     config = parser.parse_args()
+    env_choice_raw = config.env  # preserve original selection for object/holder config
 
     # Map shorthand alias to canonical env name
     alias_map = {
@@ -168,15 +173,25 @@ if __name__ == "__main__":
         "use_latch": config.use_latch,
     }
 
-    objects = [
-        "square",
-        "triangle",
-        "horizontal",
-        "vertical",
-        "trapezoidal",
-        "rhombus",
-    ]
-    holders = ["holder1", "holder2", "holder3"]
+    # Configure insertion objects/holders per requested variant
+    if env_choice_raw in ("insertion", "tactile_envs/Insertion-v0"):
+        objects = ["square", "triangle", "horizontal", "vertical", "trapezoidal", "rhombus"]
+        holders = ["holder1", "holder2", "holder3"]
+    elif env_choice_raw == "square_holder1":
+        objects = ["square"]
+        holders = ["holder1"]
+    elif env_choice_raw == "triangle_holder2":
+        objects = ["triangle"]
+        holders = ["holder2"]
+    elif env_choice_raw == "vertical_holder3":
+        objects = ["vertical"]
+        holders = ["holder3"]
+    else:
+        # default minimal set (ignored by non-insertion envs)
+        objects = ["square"]
+        holders = ["holder1"]
+
+    print(f"Using env {config.env} with objects {objects} and holders {holders} | state_type: {config.state_type} | num_tactiles: {num_tactiles}")
 
     env = envs.make_env(
         config.env,
@@ -254,9 +269,9 @@ if __name__ == "__main__":
         qpos_hist = None
         rs = get_robot_state(env)
         if rs["qpos"] is not None:
-            q0 = rs["qpos"][:24].astype(np.float32)
-            q = np.tile(q0[None, :], (n_obs_steps, 1))  # (T,24)
-            qpos_hist = q[None, ...]  # (1,T,24)
+            q0 = rs["qpos"][:3].astype(np.float32)
+            q = np.tile(q0[None, :], (n_obs_steps, 1))  # (T,3)
+            qpos_hist = q[None, ...]  # (1,T,3)
 
         i = 0
         ep_success = False
@@ -284,7 +299,7 @@ if __name__ == "__main__":
                     rs = get_robot_state(env)
                     if rs["qpos"] is not None:
                         qpos_hist = np.roll(qpos_hist, shift=-1, axis=1)
-                        qpos_hist[0, -1] = rs["qpos"][:24].astype(np.float32)
+                        qpos_hist[0, -1] = rs["qpos"][:3].astype(np.float32)
 
                 # # viz
                 # img_tactile1 = show_tactile(obs["tactile"][ -1, :3], name="tactile1")

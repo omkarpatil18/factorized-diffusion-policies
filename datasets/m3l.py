@@ -110,7 +110,7 @@ def get_datasets(**kwargs) -> Tuple[RLBenchDataset, RLBenchDataset]:
                 # ensure data key exists based on config
                 if "qpos" not in data:
                     data["qpos"] = []
-                data["qpos"].append(q[:, :24])
+                data["qpos"].append(q[:, :3]) # xyz
 
     # validate consistency
     dataset_len = len(data["actions"])
