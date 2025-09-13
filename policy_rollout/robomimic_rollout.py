@@ -23,12 +23,18 @@ from utils.misc import (
 from policy_rollout.rollout import PolicyRollout
 
 # Handle external imports
+sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
+sys.path.append(os.path.join(HOME, "src/robosuite"))  # for robomimic
+
 import robomimic
 import robomimic.utils.env_utils as EnvUtils
 import robomimic.utils.file_utils as FileUtils
 import robomimic.utils.tensor_utils as TensorUtils
 import robomimic.utils.obs_utils as ObsUtils
 from robomimic.scripts.playback_dataset import DEFAULT_CAMERAS
+import robosuite
+import robosuite.utils.camera_utils as CU
+from robosuite.controllers import load_controller_config
 
 
 class RobomimicRollout(PolicyRollout):
@@ -46,10 +52,21 @@ class RobomimicRollout(PolicyRollout):
         )
         env_meta = FileUtils.get_env_metadata_from_dataset(dataset_path=dataset_path)
         env_type = EnvUtils.get_env_type(env_meta=env_meta)
-        env_meta = FileUtils.get_env_metadata_from_dataset(dataset_path=dataset_path)
         self.env = EnvUtils.create_env_from_metadata(
             env_meta=env_meta, render=roll_cfg.gui, render_offscreen=not roll_cfg.gui
         )
+
+        # self.env = robosuite.make(
+        #     "Lift",
+        #     robots=["Panda"],
+        #     controller_configs=load_controller_config(default_controller="OSC_POSE"),
+        #     has_renderer=roll_cfg.gui,    
+        #     has_offscreen_renderer=not roll_cfg.gui,
+        #     ignore_done=True,
+        #     use_camera_obs=False,
+        #     reward_shaping=False,
+        #     control_freq=20,
+        # )
         dummy_spec = dict(
             obs=dict(
                 low_dim=["robot0_eef_pos"],

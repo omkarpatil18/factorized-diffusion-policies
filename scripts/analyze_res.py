@@ -109,9 +109,9 @@ if __name__ == "__main__":
     # show_res_d4rl(filepath="relocate_human")
     # show_res_d4rl(filepath="antmaze_umaze_v2")
 
-    # show_res_d4rl(filepath="kitchen_complete_v0")
+    show_res_d4rl(filepath="kitchen_complete_v0")
     # show_res_d4rl(filepath="kitchen_partial_v0")
-    show_res_d4rl(filepath="kitchen_mixed_v0")
+    # show_res_d4rl(filepath="kitchen_mixed_v0")
     # show_res_robomimic(filepath="lift_low_dim")
     # show_res_robomimic(filepath="can_low_dim", tag="vx")
     # show_res_robomimic(filepath="square_low_dim", tag="unet")

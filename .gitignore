@@ -169,3 +169,5 @@ training/*
 rollout/*
 img_res/*
 */resources/*
+smolvla_rlbench_train
+.vscode/settings.json

@@ -1,0 +1,40 @@
+name: smolvla_rlbench_rollout
+task_name: pc_stack_wine
+exp_name: smolvla_rlbench_rollout
+num_rollouts: 50
+ckpt_tag: "smolvla"
+device: "cuda:0"
+gui: False
+rec_every: 10 # rec every x rollouts
+rollout_steps: 10
+max_traj_len: ${get_max_traj_len:'${task_name}'}
+replay_ds: 0 # 0 is none; 1 is replaying the scene; # 2 is replaying the scene and the action
+seed: 10042
+ckpt_dir: null
+n_obs_steps: 1
+n_action_steps: 50
+rob_obs_keys: ["joint_positions", "gripper_open"]
+camera_names: ["front_rgb", "wrist_rgb"]
+
+
+logging:
+  project: codig
+  resume: True
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}", "${ckpt_tag}"]
+  id: null
+  group: null
+
+multi_run:
+  run_dir: rollout/results/smolvla/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}_${task_name}
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: rollout/results/smolvla/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}
+  sweep:
+    dir: rollout/results/smolvla/${task_name}/o${n_obs_steps}_r${rollout_steps}/${now:%Y.%m.%d-%H.%M.%S}_${ckpt_tag}
+    subdir: ${hydra.job.num}

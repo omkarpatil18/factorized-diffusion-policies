@@ -1,4 +1,4 @@
-_target_: datasets.pcd_rl_bench.get_datasets
+_target_: th_datasets.pcd_rl_bench.get_datasets
 folder: rlbench
 filepath: open_box
 obs_dim: ${eval:'8 if ${mm} else 8 + ${policy.pcd_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}

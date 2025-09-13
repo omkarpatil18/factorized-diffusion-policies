@@ -15,11 +15,21 @@ import re
 
 # HOME = "/home/local/ASUAD/opatil3/"
 # DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
+# DATA_DIR = "/home/opatil3/datasets/"
+
 HOME = "/home/opatil3/"
 DATA_DIR = "/home/opatil3/datasets/"
 CKPT_DIR = "/home/opatil3/src/compositional_robotics/training"
-# DATA_DIR = "/scratch/opatil3/datasets/"
-# CKPT_DIR = "/scratch/opatil3/training/"
+
+# HOME = "/home/local/ASURITE/opatil3/"
+# DATA_DIR = "/mount/scratch4/omkar/datasets/"
+# CKPT_DIR = "/mount/scratch3/omkar/training"
+
+TASK_PROMPTS = {
+    "stack_wine": "Pick up the wine bottle and place it into the holder",
+    "sweep_to_dustpan": "Pick up the broom and sweep to the dustpan",
+}
+
 
 RLBENCH_CAMERA_NAMES = [
     "front_rgb",
@@ -211,7 +221,7 @@ def get_max_traj_len(filepath):
 
 def get_4n_dim(dim):
     """converts the dim into a multiple of 4 for unet"""
-    return int(dim) + (4 - int(dim) % 4)%4
+    return int(dim) + (4 - int(dim) % 4) % 4
 
 
 class JsonLogger:

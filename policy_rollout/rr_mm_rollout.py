@@ -18,8 +18,6 @@ from policy_rollout.rollout import PolicyRollout
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
 sys.path.append(os.path.join(HOME, "src/robosuite"))  # for robomimic
 
-TASK = "block_pick"
-
 
 class RRMMRollout(PolicyRollout):
     """Deterministic rollout for MM trained on real robot data"""
@@ -36,7 +34,9 @@ class RRMMRollout(PolicyRollout):
     def run(self):
         roll_cfg = self.roll_cfg
 
-        h5_path = Path(f"{HOME}datasets/compositional_robotics/real_robot/{TASK}.h5")
+        h5_path = Path(
+            f"{HOME}datasets/compositional_robotics/real_robot/{self.roll_cfg.datasets.filepath}.h5"
+        )
         with h5py.File(h5_path, "r") as f:
             for ep_key in f["data"].keys():  # e.g. data_0, data_1, ...
                 ep_group = f["data"][ep_key]
@@ -89,5 +89,6 @@ def main(cfg: OmegaConf):
     rollout.run()
 
 
+# ++ckpt_tag=mma1_block_pick ++mm=true ++datasets.filepath=block_pick
 if __name__ == "__main__":
     main()

@@ -1,4 +1,4 @@
-_target_: datasets.rl_bench.get_datasets
+_target_: th_datasets.rl_bench.get_datasets
 folder: rlbench
 filepath: open_box
 obs_dim: ${eval:'8 if ${mm} else ${eval:'${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'} if ${vm} else 8 + ${policy.img_enc.output_dim}*${eval:'len(${datasets.camera_names})'}'}'}
