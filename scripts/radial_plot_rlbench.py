@@ -2,6 +2,10 @@
 import math
 import numpy as np
 import matplotlib.pyplot as plt
+
+# Embed TrueType fonts in PDF/PS for better compatibility
+plt.rcParams["pdf.fonttype"] = 42
+plt.rcParams["ps.fonttype"] = 42
 from matplotlib.lines import Line2D
 from textwrap import fill
 
@@ -142,7 +146,7 @@ def plot_radar(demo_key, outfile_png, outfile_pdf, rmax=100, tick_step=10):
         alpha=0.15,
     )
 
-    (line_dit,) = ax.plot(angles_closed, dit_m_c, linewidth=2, label="DiT")
+    (line_dit,) = ax.plot(angles_closed, dit_m_c, linewidth=2, label="DP-DiT")
     (line_fdp,) = ax.plot(angles_closed, fdp_m_c, linewidth=2, label="FDP")
 
     # Navy markers for both FDP types
@@ -152,10 +156,10 @@ def plot_radar(demo_key, outfile_png, outfile_pdf, rmax=100, tick_step=10):
                 [a],
                 [r],
                 marker=("^" if t == "pv" else "s"),
-                s=40,
+                s=81,  # medium size markers (points^2)
                 zorder=5,
-                facecolors="navy",
-                edgecolors="navy",
+                facecolors="maroon",
+                edgecolors="maroon",
             )
 
     # No title
@@ -168,20 +172,20 @@ def plot_radar(demo_key, outfile_png, outfile_pdf, rmax=100, tick_step=10):
             [0],
             marker="^",
             linestyle="none",
-            markersize=7,
+            markersize=9,  # match medium scatter markers
             label="FDP: prop>vis",
-            markerfacecolor="navy",
-            markeredgecolor="navy",
+            markerfacecolor="maroon",
+            markeredgecolor="maroon",
         ),
         Line2D(
             [0],
             [0],
             marker="s",
             linestyle="none",
-            markersize=7,
+            markersize=9,  # match medium scatter markers
             label="FDP: vis>prop",
-            markerfacecolor="navy",
-            markeredgecolor="navy",
+            markerfacecolor="maroon",
+            markeredgecolor="maroon",
         ),
     ]
     # ax.legend(

@@ -11,6 +11,10 @@ mpl.rcParams.update(
     }
 )
 import matplotlib.pyplot as plt
+
+# Embed TrueType fonts in PDF/PS for better compatibility
+plt.rcParams["pdf.fonttype"] = 42
+plt.rcParams["ps.fonttype"] = 42
 import numpy as np
 
 # Models and Colors

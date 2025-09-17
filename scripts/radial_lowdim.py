@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 import math, numpy as np, matplotlib.pyplot as plt
+
+# Embed TrueType fonts in PDF/PS for better compatibility
+plt.rcParams["pdf.fonttype"] = 42
+plt.rcParams["ps.fonttype"] = 42
 from matplotlib.lines import Line2D
 from textwrap import fill
 
@@ -148,7 +152,7 @@ def plot_grouped_radial(out_png, out_pdf, rmax=100, tick_step=10):
     ax.fill_between(angles_closed, dit_low_c, dit_high_c, alpha=0.30)
     ax.fill_between(angles_closed, fdp_low_c, fdp_high_c, alpha=0.15)
 
-    (line_dit,) = ax.plot(angles_closed, dit_m_c, linewidth=2, label="DiT")
+    (line_dit,) = ax.plot(angles_closed, dit_m_c, linewidth=2, label="DP-DiT")
     (line_fdp,) = ax.plot(angles_closed, fdp_m_c, linewidth=2, label="FDP")
 
     for a, r, tg in zip(angles, fdp_m, tags):
@@ -157,10 +161,10 @@ def plot_grouped_radial(out_png, out_pdf, rmax=100, tick_step=10):
                 [a],
                 [r],
                 marker=("^" if tg == "pv" else "s"),
-                s=40,
+                s=81,  # medium size to match rlbench style
                 zorder=6,
-                facecolors="navy",
-                edgecolors="navy",
+                facecolors="maroon",
+                edgecolors="maroon",
             )
 
     # Remove extra DiT point markers to match reference style
@@ -168,6 +172,7 @@ def plot_grouped_radial(out_png, out_pdf, rmax=100, tick_step=10):
     #     if np.isfinite(r):
     #         ax.plot([a], [r], marker="o", markersize=3, color=line_dit.get_color())
 
+    # Legend: keep four simple entries and place them on one row so markers sit beside labels
     leg = ax.legend(
         handles=[
             line_dit,
@@ -177,25 +182,30 @@ def plot_grouped_radial(out_png, out_pdf, rmax=100, tick_step=10):
                 [0],
                 marker="^",
                 linestyle="none",
-                markersize=7,
+                markersize=9,
                 label="FDP: prop>vis",
-                markerfacecolor="navy",
-                markeredgecolor="navy",
+                markerfacecolor="maroon",
+                markeredgecolor="maroon",
             ),
             Line2D(
                 [0],
                 [0],
                 marker="s",
                 linestyle="none",
-                markersize=7,
+                markersize=9,
                 label="FDP: vis>prop",
-                markerfacecolor="navy",
-                markeredgecolor="navy",
+                markerfacecolor="maroon",
+                markeredgecolor="maroon",
             ),
         ],
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.12),
-        fontsize=20,
+    bbox_to_anchor=(0.5, 1.06),
+    ncol=2,
+    fontsize=20,
+    columnspacing=0.6,
+    handletextpad=0.4,
+    labelspacing=0.3,
+    borderaxespad=0.2,
     )
     # Keep circle size identical to rlbench by excluding legend from layout calculations
     try:

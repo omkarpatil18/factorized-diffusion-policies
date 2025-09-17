@@ -12,12 +12,16 @@ Left = RLBench, Right = robomimic.
 import numpy as np
 import matplotlib.pyplot as plt
 
+# Embed TrueType fonts in PDF/PS for better compatibility
+plt.rcParams["pdf.fonttype"] = 42
+plt.rcParams["ps.fonttype"] = 42
+
 # Style to match radial plots (bump label and legend sizes)
 plt.rcParams.update(
     {
-        "font.size": 12,
-        "axes.labelsize": 20,  # was 16
-        "legend.fontsize": 20,  # was 16
+        "font.size": 16,
+        "axes.labelsize": 24,  # was 16
+        "legend.fontsize": 24,  # was 16
     }
 )
 
@@ -29,6 +33,9 @@ MODEL_COLORS = {
     "POCO": "#d62728",  # red
     "FDP": "sandybrown",  # navy to match radial plots
 }
+
+# Display names for legend
+DISPLAY_LABELS = {"DiT": "DP-DiT", "UNet": "DP-UNet"}
 
 # ---------------- Data ----------------
 RLBench = {
@@ -301,7 +308,14 @@ def plot_side_by_side(
         if m in agg_left:
             xs, ys, es = agg_left[m]
             color = MODEL_COLORS.get(m, None)
-            ax.plot(xs, ys, marker="o", linewidth=2, label=m, color=color)
+            ax.plot(
+                xs,
+                ys,
+                marker="o",
+                linewidth=2,
+                label=DISPLAY_LABELS.get(m, m),
+                color=color,
+            )
             ax.fill_between(xs, ys - es, ys + es, color=color, alpha=0.15)
     style_axis(ax, ylabel=True)
     if left_title:
@@ -312,7 +326,14 @@ def plot_side_by_side(
         if m in agg_right:
             xs, ys, es = agg_right[m]
             color = MODEL_COLORS.get(m, None)
-            ax2.plot(xs, ys, marker="o", linewidth=2, label=m, color=color)
+            ax2.plot(
+                xs,
+                ys,
+                marker="o",
+                linewidth=2,
+                label=DISPLAY_LABELS.get(m, m),
+                color=color,
+            )
             ax2.fill_between(xs, ys - es, ys + es, color=color, alpha=0.15)
     style_axis(ax2, ylabel=False)
     if right_title:

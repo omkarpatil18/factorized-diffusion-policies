@@ -1,4 +1,5 @@
 import sys
+import os
 import gymnasium as gym
 from stable_baselines3.common.utils import set_random_seed
 import torch
@@ -7,9 +8,9 @@ import numpy as np
 import time
 import cv2
 
-sys.path.append("/home/opatil3/src/M3L")
-sys.path.append("/home/opatil3/src/tactile_envs")
-sys.path.append("/home/opatil3/src/compositional_robotics")
+sys.path.append("/home/local/ASUAD/opatil3/src/M3L")
+sys.path.append("/home/local/ASUAD/opatil3/src/tactile_envs")
+sys.path.append("/home/local/ASUAD/opatil3/src/compositional_robotics")
 import envs
 import tactile_envs
 from train_diffusion import TrainDiffusion
@@ -334,5 +335,3 @@ if __name__ == "__main__":
         )
     )
     n_steps = 200
-
-    

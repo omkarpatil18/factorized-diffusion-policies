@@ -11,7 +11,11 @@ Outputs: PNG + PDF in the current directory
 import numpy as np
 import matplotlib.pyplot as plt
 
-FONTSIZE = 20
+# Embed TrueType fonts in PDF/PS for better compatibility
+plt.rcParams["pdf.fonttype"] = 42
+plt.rcParams["ps.fonttype"] = 42
+
+FONTSIZE = 24
 # ---------------- Data ----------------
 # Structure: task -> condition -> { "DiT": (mean, std), "FDP (prop>vis)": (mean, std) }
 DATA = {
@@ -88,16 +92,39 @@ def plot_grouped_bars(
                 align="center",
             )
 
+        # Add subtle shading behind specific condition groups (Color, Distractors)
+        # Determine group center positions (x + mean offset)
+        group_centers = x + np.mean(offsets)
+        # Unified dark green shade for both highlighted conditions
+        dark_green_shade = (0.10, 0.45, 0.15, 0.45)
+        shade_targets = {"Color": dark_green_shade, "Distractors": dark_green_shade}
+        for idx, cond in enumerate(conditions):
+            if cond in shade_targets:
+                # Span one group width (approx bar_width * len(models) * 1.3 for padding)
+                span_half = bar_width * len(models) * 0.75
+                ax.axvspan(
+                    group_centers[idx] - span_half,
+                    group_centers[idx] + span_half,
+                    color=shade_targets[cond],
+                    zorder=0,
+                )
+
         # Center tick labels under the bar pairs
         ax.set_xticks(x + np.mean(offsets))
-        ax.set_xticklabels(
+        tick_texts = ax.set_xticklabels(
             conditions,
             rotation=30,
             ha="right",
             rotation_mode="anchor",
             fontsize=FONTSIZE,
-            # fontweight="bold",
         )
+        # Bold specific condition labels for emphasis
+        for txt in tick_texts:
+            raw = txt.get_text()
+            label_str = raw.lower()
+            if "color" in label_str or "distractor" in label_str:
+                txt.set_fontweight("bold")
+                txt.set_color((0.05, 0.35, 0.12))  # dark green text
         ax.set_ylim(*ylim)
         ax.set_yticks(np.arange(0, 101, 20))
         ax.tick_params(axis="y", labelsize=FONTSIZE)
@@ -108,6 +135,9 @@ def plot_grouped_bars(
 
     # Shared legend across the top
     handles, labels = axes[0].get_legend_handles_labels()
+    # Map display names without changing data keys
+    display_map = {"DiT": "DP-DiT"}
+    labels = [display_map.get(l, l) for l in labels]
     fig.legend(
         handles,
         labels,

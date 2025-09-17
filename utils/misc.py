@@ -13,13 +13,13 @@ import numbers
 # import mujoco
 import re
 
-# HOME = "/home/local/ASUAD/opatil3/"
-# DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
-# DATA_DIR = "/home/opatil3/datasets/"
+HOME = "/home/local/ASUAD/opatil3/"
+DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
+CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
 
-HOME = "/home/opatil3/"
-DATA_DIR = "/home/opatil3/datasets/"
-CKPT_DIR = "/home/opatil3/src/compositional_robotics/training"
+# HOME = "/home/opatil3/"
+# DATA_DIR = "/home/opatil3/datasets/"
+# CKPT_DIR = "/home/opatil3/src/compositional_robotics/training"
 
 # HOME = "/home/local/ASURITE/opatil3/"
 # DATA_DIR = "/mount/scratch4/omkar/datasets/"
@@ -148,11 +148,16 @@ def get_rob_obs_dim(filepath):
         return 9
     if re.match(r"antmaze", filepath):
         return 16
-    if re.match(r"(vertical_holder|triangle_holder|square_holder|insertion|door)", filepath):
+    if re.match(
+        r"(vertical_holder|triangle_holder|square_holder|insertion|door)", filepath
+    ):
         return 0
     if re.match(r"(block|egg)_rotate", filepath):
         return 24
-    if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open", filepath):
+    if re.match(
+        r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open",
+        filepath,
+    ):
         return 9
     # rlbench
     return 8
@@ -183,7 +188,10 @@ def get_action_dim(filepath):
         return 20
     if re.fullmatch(r"(door)", filepath):
         return 7
-    if re.match(r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open", filepath):
+    if re.match(
+        r"block_pick|put_block_in_bowl|pour_in_bowl|block_in_bowl100|softtoy_in_drawer|cloth_fold|div_put_block|drawer_open",
+        filepath,
+    ):
         return 9
     # rlbench
     return 8
@@ -211,7 +219,9 @@ def get_max_traj_len(filepath):
         return 600
     if re.match(r"empty_container", filepath):
         return 800
-    if re.match(r"(vertical_holder|triangle_holder|square_holder|insertion|door)", filepath):
+    if re.match(
+        r"(vertical_holder|triangle_holder|square_holder|insertion|door)", filepath
+    ):
         return 200
     if re.match(r"(block|egg)_rotate", filepath):
         return 100
