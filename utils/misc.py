@@ -13,21 +13,22 @@ import numbers
 # import mujoco
 import re
 
-HOME = "/home/local/ASUAD/opatil3/"
-DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
-CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
+# HOME = "/home/local/ASUAD/opatil3/"
+# DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
+# CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
 
 # HOME = "/home/opatil3/"
 # DATA_DIR = "/home/opatil3/datasets/"
 # CKPT_DIR = "/home/opatil3/src/compositional_robotics/training"
 
-# HOME = "/home/local/ASURITE/opatil3/"
-# DATA_DIR = "/mount/scratch4/omkar/datasets/"
-# CKPT_DIR = "/mount/scratch3/omkar/training"
+HOME = "/home/local/ASURITE/opatil3/"
+DATA_DIR = "/mount/scratch4/omkar/datasets/"
+CKPT_DIR = "/mount/scratch3/omkar/training"
 
 TASK_PROMPTS = {
     "stack_wine": "Pick up the wine bottle and place it into the holder",
     "sweep_to_dustpan": "Pick up the broom and sweep to the dustpan",
+    "turn_tap": "Turn the tap",
 }
 
 
