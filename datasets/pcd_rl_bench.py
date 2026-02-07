@@ -19,7 +19,7 @@ import dgl.geometry as dgl_geo
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import DATA_DIR, HOME, set_seed, get_model_ckpt
 from models.tools.normalizer import LinearNormalizer
-from th_datasets.rl_bench import RLBenchDataset
+from datasets.rl_bench import RLBenchDataset
 
 sys.path.append(os.path.join(HOME, "src/robomimic"))  # for robomimic
 import robomimic.utils.log_utils as LogUtils

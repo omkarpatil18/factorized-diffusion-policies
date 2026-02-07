@@ -58,7 +58,7 @@ from lerobot.utils.utils import (
     init_logging,
 )
 from lerobot.utils.wandb_utils import WandBLogger
-from th_datasets.lerobot_rl_bench import get_datasets  # noqa: E402
+from datasets.lerobot_rl_bench import get_datasets  # noqa: E402
 from models.vla.smol_vla import SmolVLAPolicy2 as SmolVlaPolicy  # noqa: E402
 from lerobot.configs.types import PolicyFeature, FeatureType  # noqa: E402
 
