@@ -13,17 +13,10 @@ import numbers
 # import mujoco
 import re
 
-# HOME = "/home/local/ASUAD/opatil3/"
-# DATA_DIR = os.path.join(HOME, "datasets/compositional_robotics")
-# CKPT_DIR = os.path.join(HOME, "src/compositional_robotics/training")
-
-# HOME = "/home/opatil3/"
-# DATA_DIR = "/home/opatil3/datasets/"
-# CKPT_DIR = "/home/opatil3/src/compositional_robotics/training"
-
-HOME = "/home/local/ASURITE/opatil3/"
-DATA_DIR = "/mount/scratch4/omkar/datasets/"
-CKPT_DIR = "/mount/scratch3/omkar/training"
+# Set these paths according to your environment
+HOME = os.environ.get("HOME", os.path.expanduser("~"))
+DATA_DIR = os.environ.get("DATA_DIR", os.path.join(HOME, "datasets"))
+CKPT_DIR = os.environ.get("CKPT_DIR", os.path.join(HOME, "checkpoints"))
 
 TASK_PROMPTS = {
     "stack_wine": "Pick up the wine bottle and place it into the holder",

@@ -1,5 +1,3 @@
-"""RLBench rollout code only works for obs history=1"""
-
 import os
 import sys
 import copy
@@ -105,7 +103,7 @@ class RLBenchRollout(PolicyRollout):
                     rob_obs.append(robs)
 
                 cam_viz = self.init_visual_obs(obs=obs)
-                video_frames.append(copy.deepcopy(cam_viz))
+                video_f rames.append(copy.deepcopy(cam_viz))
 
                 # repeat for obs horizon and add batch dim
                 low_dim_obs = np.expand_dims(np.concatenate(rob_obs, axis=1), 0)

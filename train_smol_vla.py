@@ -1,3 +1,5 @@
+"""Code from lerobot"""
+
 #!/usr/bin/env python
 
 # Copyright 2024 The HuggingFace Inc. team. All rights reserved.
@@ -58,7 +60,7 @@ from lerobot.utils.utils import (
     init_logging,
 )
 from lerobot.utils.wandb_utils import WandBLogger
-from datasets.lerobot_rl_bench import get_datasets  # noqa: E402
+from ds.lerobot_rl_bench import get_datasets  # noqa: E402
 from models.vla.smol_vla import SmolVLAPolicy2 as SmolVlaPolicy  # noqa: E402
 from lerobot.configs.types import PolicyFeature, FeatureType  # noqa: E402
 

@@ -10,15 +10,14 @@ exp_name: codig
 device: "cuda:0"  
 max_demos: null # all = null
 mm_bb: null # null implies indep training
-mm: false # only true while training a mm
-vm: false
+mm: false # only true while training a mm (motion model)
+vm: false # only true when training a vision only model
 full_name: ${model_name}_${max_demos}_${tag}
 codig: ${eval:'${mm} or ${eval:'"${mm_bb}"!="None"'}'}
 visual: ${datasets.visual}
 load_from: null # resume training
 pcd_only: false # only pcd data, no rgb
 mm_cond_mod: "proprio" # options: proprio, vision, pcd (cond for the base model)
-gdn1_bb: null # gdn1 backbone
 pcd_noise: null
 
 dataloader:

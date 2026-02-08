@@ -14,7 +14,7 @@ from omegaconf import OmegaConf
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.misc import get_max_traj_len, RLBENCH_CAMERA_NAMES
 from policy_rollout.rlbench_rollout import RLBenchRollout
-from datasets.pcd_rl_bench import add_isotropic_noise
+from ds.pcd_rl_bench import add_isotropic_noise
 
 class PcdRLBenchRollout(RLBenchRollout):
     def __init__(self, roll_cfg):

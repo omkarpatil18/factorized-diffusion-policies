@@ -1,4 +1,4 @@
-_target_: th_datasets.m3l.get_datasets
+_target_: ds.m3l.get_datasets
 folder: m3l
 # filepath can be a stem (resolved under DATA_DIR/folder) or an absolute path to the HDF5
 filepath: insertion
