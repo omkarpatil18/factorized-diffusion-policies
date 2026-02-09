@@ -11,7 +11,7 @@
 [[Paper]](https://arxiv.org/abs/2509.16830) [[Project Website]](https://fdp-policy.github.io/fdp-policy/)
 
 <p align="center">
-  <img src="https://fdp-policy.github.io/fdp-policy/resources/images/approach.png" width="90%">
+  <img src="media/method.png" width="90%">
 </p>
 
 ---
@@ -31,7 +31,7 @@ FDP achieves modality prioritization by factorizing the observational conditioni
 ## Method Overview
 
 <p align="center">
-  <img src="https://fdp-policy.github.io/fdp-policy/resources/images/method.png" width="90%">
+  <img src="media/arch.png" width="90%">
 </p>
 
 FDP learns a **base policy** (π<sub>base</sub>) using prioritized input modalities and a **residual policy** (π<sub>res</sub>) that captures the effect of remaining modalities. The base and residual model outputs are composed to obtain samples from the full conditional action distribution. Key design choices:
@@ -76,6 +76,9 @@ Depending on which benchmarks you want to use, additional setup may be required:
 ---
 
 ## Repository Structure
+
+<details>
+<summary>Click to expand</summary>
 
 ```
 factorized-diffusion-policies/
@@ -163,6 +166,8 @@ factorized-diffusion-policies/
 ├── environment.yml               # Conda environment specification
 └── LICENSE                       # MIT License
 ```
+
+</details>
 
 ---
 
